@@ -1,3 +1,8 @@
+> **Liquid Glass（液态玻璃）主题层**：本 fork 新增 iOS 27 Liquid Glass 风格主题层，
+> 见 [`liquid-glass/`](./liquid-glass/README.md)，预览站 https://qinfeng0214.github.io/ant-design/ ，
+> agent skill（智能体技能包）见 [`skills/antd-liquid-glass/`](./skills/antd-liquid-glass/SKILL.md)。
+> 非 Apple（苹果）或 Ant Design 官方出品。
+
 <div align="center"><a name="readme-top"></a>
 
 <img height="180" src="https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg">
