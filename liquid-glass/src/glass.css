@@ -65,7 +65,6 @@ html[data-lg-variant='clear'] {
 }
 
 /* ---------- 真折射：浮层与导航（内容/高频控件不挂，保性能） ---------- */
-html.lg-refraction .lg-glass,
 html.lg-refraction .ant-modal-content,
 html.lg-refraction .ant-drawer-content,
 html.lg-refraction .ant-dropdown-menu,
@@ -79,6 +78,10 @@ html.lg-refraction .ant-menu.ant-menu-root,
 html.lg-refraction .ant-segmented {
   /* 位移先行、轻模糊收尾：模糊太重会把折射弯折糊掉 */
   backdrop-filter: url(#lg-refraction) blur(5px) saturate(190%) brightness(1.06);
+}
+/* 通用玻璃面（顶栏/侧边栏等大面积导航）用弱折射，避免全宽条带拉出色带 */
+html.lg-refraction .lg-glass {
+  backdrop-filter: url(#lg-refraction-bar) blur(8px) saturate(185%) brightness(1.05);
 }
 .ant-modal-content { border-radius: 24px !important; }
 .ant-drawer-content { border-radius: 24px 0 0 24px; }

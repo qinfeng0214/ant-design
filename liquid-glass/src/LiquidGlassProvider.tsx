@@ -7,6 +7,9 @@ import {
 } from './theme';
 import { LiquidGlassFilter } from './LiquidGlassFilter';
 
+/** 折射引擎：svg 真折射（默认）/ webgl 预留接口 / off 关闭只留毛玻璃 */
+export type LiquidGlassEngine = 'svg' | 'webgl' | 'off';
+
 export interface LiquidGlassProviderProps {
   appearance?: LiquidGlassAppearance;
   /** regular（常规版）适合文字多的浮层；clear（清透版）适合照片/视频上方的控件 */
@@ -20,6 +23,15 @@ export interface LiquidGlassProviderProps {
    * 关闭后浮层退回普通毛玻璃；降低透明度时自动禁用。
    */
   refraction?: boolean;
+  /**
+   * 折射引擎（可插拔，组件层不动）：
+   * - 'svg'（默认）：SVG 位移滤镜真折射，适用于 web Chrome、Tauri Windows
+   *   （WebView2/Chromium）、Electron。
+   * - 'webgl'：预留接口，将来 macOS 客户端（WKWebView）或形状融合动画时实现；
+   *   当前选中回退 svg 并在控制台提示未实现。
+   * - 'off'：关闭折射，只留令牌加毛玻璃基底。
+   */
+  engine?: LiquidGlassEngine;
   /** 折射位移强度，越大边缘弯折越明显，默认 72 */
   refractionStrength?: number;
   children: ReactNode;
@@ -30,10 +42,22 @@ export function LiquidGlassProvider({
   variant = 'regular',
   tint = 0.55,
   reduceTransparency = false,
-  refraction = true,
+  refraction,
+  engine,
   refractionStrength = 72,
   children,
 }: LiquidGlassProviderProps) {
+  const effectiveEngine: LiquidGlassEngine =
+    engine ?? (refraction === false ? 'off' : 'svg');
+
+  useEffect(() => {
+    if (effectiveEngine === 'webgl') {
+      console.warn(
+        '[antd-liquid-glass] WebGL 折射引擎为预留接口，尚未实现，已回退 SVG 引擎。',
+      );
+    }
+  }, [effectiveEngine]);
+
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.lgAppearance = appearance;
@@ -46,7 +70,7 @@ export function LiquidGlassProvider({
     <ConfigProvider theme={createLiquidGlassTheme(appearance)}>
       <App>
         <LiquidGlassFilter
-          enabled={refraction && !reduceTransparency}
+          enabled={effectiveEngine !== 'off' && !reduceTransparency}
           strength={refractionStrength}
         />
         {children}

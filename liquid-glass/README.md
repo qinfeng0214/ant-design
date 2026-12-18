@@ -48,10 +48,22 @@ export default function App() {
 - `variant`：`regular`（常规版）或 `clear`（清透版）
 - `tint`：玻璃滑杆，0 极清透到 1 完全着色
 - `reduceTransparency`：降低透明度兜底开关
-- `refraction` / `refractionStrength`：真折射开关（默认开）与位移强度（默认 72），以 Chrome（谷歌浏览器）为准
+- `engine`：折射引擎 `svg`（默认真折射）/ `webgl`（预留）/ `off`（毛玻璃），见下文架构
+- `refractionStrength`：位移强度（默认 72），以 Chrome（谷歌浏览器）为准
 
 只想要令牌时可用 `createLiquidGlassTheme(appearance)` 生成
 ConfigProvider（全局配置组件）的 theme（主题）对象。
+
+## 架构（三层，折射引擎可插拔）
+
+1. 令牌层：`createLiquidGlassTheme` 设计令牌（系统色、圆角、胶囊控件）。
+2. 毛玻璃基底：`glass.css` 半透明材质、边缘高光、弹簧动效，关折射时独立成立。
+3. 折射引擎：`engine` 参数切换，组件层不动。
+   - `svg`（默认）：SVG 位移滤镜真折射。适用于 web Chrome、Tauri Windows
+     （WebView2/Chromium 内核）、Electron。
+   - `webgl`：预留接口。将来 macOS 客户端（WKWebView）或形状融合动画时补实现；
+     当前选中回退 `svg` 并在控制台提示未实现。
+   - `off`：关闭折射，只留令牌加毛玻璃。
 
 ## 覆盖组件
 

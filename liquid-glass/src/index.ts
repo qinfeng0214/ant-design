@@ -1,4 +1,8 @@
-export { LiquidGlassProvider, type LiquidGlassProviderProps } from './LiquidGlassProvider';
+export {
+  LiquidGlassProvider,
+  type LiquidGlassEngine,
+  type LiquidGlassProviderProps,
+} from './LiquidGlassProvider';
 export {
   LiquidGlassFilter,
   LG_REFRACTION_FILTER_ID,

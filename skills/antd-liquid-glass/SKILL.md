@@ -44,10 +44,22 @@ import { LiquidGlassProvider } from 'antd-liquid-glass';
    - `variant`：默认 `regular`；只有控件浮在照片视频上才用 `clear`。
    - `tint`：玻璃滑杆 0 极清透到 1 完全着色，默认 0.55；给用户暴露时做成滑杆。
    - `reduceTransparency`：降低透明度开关，低端设备或可读性投诉时开启（同时禁用折射）。
-   - `refraction`：真折射开关，默认开，Provider 自动挂载滤镜、零配置；
+   - `engine`：折射引擎 `svg`（默认真折射，Provider 自动挂载、零配置）/
+     `webgl`（预留，选中回退 svg 并控制台提示）/ `off`（毛玻璃）；
      `refractionStrength` 调位移强度（默认 72）。以 Chrome（谷歌浏览器）为准。
 5. 不要硬改 antd 组件源码；定制走设计令牌（`createLiquidGlassTheme`）加 `glass.css` 覆盖层，
    保持可与上游同步。
+
+## 架构（三层，折射引擎可插拔）
+
+1. 令牌层：`createLiquidGlassTheme` 设计令牌（系统色、圆角、胶囊控件）。
+2. 毛玻璃基底：`glass.css` 半透明材质、边缘高光、弹簧动效，关折射时独立成立。
+3. 折射引擎：`engine` 参数切换，组件层不动。
+   - `svg`（默认）：SVG 位移滤镜真折射。适用于 web Chrome、Tauri Windows
+     （WebView2/Chromium 内核）、Electron。
+   - `webgl`：预留接口。将来 macOS 客户端（WKWebView）或形状融合动画时补实现；
+     当前选中回退 `svg` 并在控制台提示未实现。
+   - `off`：关闭折射，只留令牌加毛玻璃。
 
 ## 组件映射（玻璃上哪一层）
 

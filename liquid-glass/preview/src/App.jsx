@@ -89,7 +89,7 @@ export default function App() {
   const [variant, setVariant] = useState('regular');
   const [tint, setTint] = useState(55);
   const [reduce, setReduce] = useState(false);
-  const [refraction, setRefraction] = useState(true);
+  const [engine, setEngine] = useState('svg');
   const [modalOpen, setModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [active, setActive] = useState('quick-start');
@@ -142,7 +142,7 @@ export default function App() {
       variant={variant}
       tint={tint / 100}
       reduceTransparency={reduce}
-      refraction={refraction}
+      engine={engine}
     >
       <div className={`bg${dark ? ' dark' : ''}`}>
         <header className="topbar lg-glass">
@@ -235,7 +235,7 @@ export default function App() {
             <section className="demo-card theme-card" id="theme" data-spy>
               <div className="demo-head">
                 <h3>主题定制</h3>
-                <p>对应官方主题编辑器与 iOS 27 的玻璃滑杆：调整后整页控件与浮层实时生效。折射开关对照真折射（边缘弯折加色散）与普通毛玻璃，以 Chrome（谷歌浏览器）为准。</p>
+                <p>对应官方主题编辑器与 iOS 27 的玻璃滑杆：调整后整页控件与浮层实时生效。折射引擎对照：SVG（矢量图形）真折射、WebGL（网页图形库，预留接口，选中回退 SVG）、关闭即普通毛玻璃；以 Chrome（谷歌浏览器）为准。</p>
               </div>
               <div className="demo-body">
                 <div className="controls">
@@ -263,8 +263,16 @@ export default function App() {
                     <span className="label tint-value">{tint}</span>
                   </div>
                   <div className="group">
-                    <span className="label">折射（真折射/毛玻璃）</span>
-                    <Switch checked={refraction} onChange={setRefraction} />
+                    <span className="label">折射引擎</span>
+                    <Segmented
+                      value={engine}
+                      onChange={setEngine}
+                      options={[
+                        { label: 'SVG 真折射', value: 'svg' },
+                        { label: 'WebGL（预留）', value: 'webgl' },
+                        { label: '关闭（毛玻璃）', value: 'off' },
+                      ]}
+                    />
                   </div>
                   <div className="group">
                     <span className="label">降低透明度</span>
@@ -273,7 +281,7 @@ export default function App() {
                 </div>
               </div>
               <div className="demo-codebar">
-                <pre className="code">{`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${(tint / 100).toFixed(2)}} refraction={${refraction}} reduceTransparency={${reduce}} />`}</pre>
+                <pre className="code">{`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${(tint / 100).toFixed(2)}} engine="${engine}" reduceTransparency={${reduce}} />`}</pre>
               </div>
             </section>
 

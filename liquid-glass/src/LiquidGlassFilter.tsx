@@ -19,7 +19,7 @@ const MAP_SIZE = 256;
 const HALF = 0.94;
 const CORNER = 0.22;
 /** 折射带宽度：距边缘多远开始弯折（归一化） */
-const BAND = 0.34;
+const BAND = 0.22;
 
 function roundedBoxSdf(x: number, y: number): number {
   const qx = Math.abs(x) - HALF + CORNER;
@@ -96,11 +96,11 @@ export function LiquidGlassFilter({ enabled = true, strength = 72 }: LiquidGlass
 
   if (!enabled || !mapUrl) return null;
 
-  const channel = (scale: number, matrix: string, result: string) => (
+  const channel = (scale: number, matrix: string, result: string, map: string) => (
     <>
       <feDisplacementMap
         in="SourceGraphic"
-        in2="lg-map"
+        in2={map}
         scale={scale}
         xChannelSelector="R"
         yChannelSelector="G"
@@ -110,6 +110,32 @@ export function LiquidGlassFilter({ enabled = true, strength = 72 }: LiquidGlass
     </>
   );
 
+  const filterDef = (id: string, scale: number, prefix: string) => (
+    <filter
+      id={id}
+      x="-20%"
+      y="-20%"
+      width="140%"
+      height="140%"
+      colorInterpolationFilters="sRGB"
+    >
+      <feImage
+        href={mapUrl}
+        x="0"
+        y="0"
+        width="100%"
+        height="100%"
+        preserveAspectRatio="none"
+        result={`${prefix}-map`}
+      />
+      {channel(scale, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', `${prefix}-r`, `${prefix}-map`)}
+      {channel(scale * 0.92, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', `${prefix}-g`, `${prefix}-map`)}
+      {channel(scale * 0.84, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', `${prefix}-b`, `${prefix}-map`)}
+      <feBlend in={`${prefix}-r`} in2={`${prefix}-g`} mode="screen" result={`${prefix}-rg`} />
+      <feBlend in={`${prefix}-rg`} in2={`${prefix}-b`} mode="screen" />
+    </filter>
+  );
+
   return (
     <svg
       aria-hidden="true"
@@ -117,29 +143,9 @@ export function LiquidGlassFilter({ enabled = true, strength = 72 }: LiquidGlass
       style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
     >
       <defs>
-        <filter
-          id={LG_REFRACTION_FILTER_ID}
-          x="-20%"
-          y="-20%"
-          width="140%"
-          height="140%"
-          colorInterpolationFilters="sRGB"
-        >
-          <feImage
-            href={mapUrl}
-            x="0"
-            y="0"
-            width="100%"
-            height="100%"
-            preserveAspectRatio="none"
-            result="lg-map"
-          />
-          {channel(strength, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'lg-r')}
-          {channel(strength * 0.92, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'lg-g')}
-          {channel(strength * 0.84, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'lg-b')}
-          <feBlend in="lg-r" in2="lg-g" mode="screen" result="lg-rg" />
-          <feBlend in="lg-rg" in2="lg-b" mode="screen" />
-        </filter>
+        {filterDef(LG_REFRACTION_FILTER_ID, strength, 'lg')}
+        {/* 导航条专用弱折射：全宽/全高条带用全强度会拉出色带 */}
+        {filterDef('lg-refraction-bar', strength * 0.38, 'lgb')}
       </defs>
     </svg>
   );
