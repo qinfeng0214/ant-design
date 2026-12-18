@@ -1,0 +1,1 @@
+{"description":"Ant Design iOS 27 Liquid Glass theme layer","exports":{".":"./src/index.ts","./glass.css":"./src/glass.css"},"license":"MIT","main":"src/index.ts","name":"antd-liquid-glass","peerDependencies":{"antd":"^6.0.0","react":"^18.0.0 || ^19.0.0","react-dom":"^18.0.0 || ^19.0.0"},"type":"module","version":"0.1.0"}
