@@ -1,5 +1,10 @@
 export { LiquidGlassProvider, type LiquidGlassProviderProps } from './LiquidGlassProvider';
 export {
+  LiquidGlassFilter,
+  LG_REFRACTION_FILTER_ID,
+  type LiquidGlassFilterProps,
+} from './LiquidGlassFilter';
+export {
   createLiquidGlassTheme,
   type LiquidGlassAppearance,
   type LiquidGlassVariant,

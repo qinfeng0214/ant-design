@@ -6,7 +6,9 @@
  *  - 清透版（clear）：高度半透明，适合浮在照片/视频上的控件。
  *  - 外观随用户设置变化：--lg-tint 对应 iOS 27 的玻璃滑杆
  *    （0 = 极清透，1 = 完全着色）；另有降低透明度/增强对比度兜底。
- * 网页端 backdrop-filter 只是近似：无真折射透镜效果，边缘高光靠描边+内阴影模拟。
+ * 折射（以 Chrome 为准）：LiquidGlassFilter 生成圆角矩形 SDF 位移贴图，
+ * 经 SVG feDisplacementMap + backdrop-filter: url(#lg-refraction) 实现
+ * 边缘弯折与色散；html.lg-refraction 时浮层/导航挂折射，关掉即毛玻璃。
  */
 :root {
   --lg-tint: 0.55; /* 玻璃滑杆：0 极清透 ↔ 1 完全着色 */
@@ -51,10 +53,32 @@ html[data-lg-variant='clear'] {
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
   backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
   border: 1px solid var(--lg-border);
+  /* 边缘镜面高光：上亮下暗的 inset 阴影组（iOS 27：高光略亮、边缘略深） */
   box-shadow:
-    inset 0 1px 0 var(--lg-highlight),
-    inset 0 -1px 0 var(--lg-edge-dark),
+    inset 0 1px 1px var(--lg-highlight),
+    inset 1px 0 1px rgba(255, 255, 255, 0.28),
+    inset -1px 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 14px 22px -16px rgba(255, 255, 255, 0.55),
+    inset 0 -14px 22px -16px var(--lg-edge-dark),
+    inset 0 -1px 1px var(--lg-edge-dark),
     var(--lg-shadow);
+}
+
+/* ---------- 真折射：浮层与导航（内容/高频控件不挂，保性能） ---------- */
+html.lg-refraction .lg-glass,
+html.lg-refraction .ant-modal-content,
+html.lg-refraction .ant-drawer-content,
+html.lg-refraction .ant-dropdown-menu,
+html.lg-refraction .ant-popover-inner,
+html.lg-refraction .ant-select-dropdown,
+html.lg-refraction .ant-picker-dropdown .ant-picker-panel-container,
+html.lg-refraction .ant-message-notice-content,
+html.lg-refraction .ant-notification-notice,
+html.lg-refraction .ant-tooltip-inner,
+html.lg-refraction .ant-menu.ant-menu-root,
+html.lg-refraction .ant-segmented {
+  /* 位移先行、轻模糊收尾：模糊太重会把折射弯折糊掉 */
+  backdrop-filter: url(#lg-refraction) blur(5px) saturate(190%) brightness(1.06);
 }
 .ant-modal-content { border-radius: 24px !important; }
 .ant-drawer-content { border-radius: 24px 0 0 24px; }
@@ -82,14 +106,26 @@ html[data-lg-variant='clear'] {
 .ant-btn {
   -webkit-backdrop-filter: blur(14px) saturate(var(--lg-saturate));
   backdrop-filter: blur(14px) saturate(var(--lg-saturate));
-  box-shadow: inset 0 1px 0 var(--lg-highlight), 0 2px 10px rgba(0, 0, 0, 0.08);
-  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  box-shadow:
+    inset 0 1px 1px var(--lg-highlight),
+    inset 0 -8px 14px -10px var(--lg-edge-dark),
+    0 2px 10px rgba(0, 0, 0, 0.08);
+  /* 弹簧曲线（过冲）：按压收缩、松开轻微膨胀回弹 */
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.18s ease,
+    box-shadow 0.18s ease;
 }
 .ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-text):not(.ant-btn-link) {
   background: var(--lg-glass-bg) !important;
   border-color: var(--lg-border) !important;
 }
-.ant-btn:active { transform: scale(0.97); }
+.ant-btn:hover { transform: scale(1.03); }
+.ant-btn:active {
+  transform: scale(0.94);
+  transition-duration: 0.12s;
+  transition-timing-function: cubic-bezier(0.34, 1.3, 0.64, 1);
+}
 .ant-btn-primary { border: 1px solid rgba(255, 255, 255, 0.35) !important; }
 
 .ant-input,
@@ -109,18 +145,44 @@ html[data-lg-variant='clear'] {
   box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.28), inset 0 1px 0 var(--lg-highlight) !important;
 }
 
-.ant-switch { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18); }
+.ant-switch {
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+}
+/* 开关滑块：透镜式高光（内高光+边缘亮边+投影） */
+.ant-switch .ant-switch-handle { transition: all 0.4s cubic-bezier(0.34, 1.45, 0.64, 1); }
 .ant-switch .ant-switch-handle::before {
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.82));
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    inset 0 -4px 7px -4px rgba(0, 0, 0, 0.22),
+    inset 1px 0 1px rgba(255, 255, 255, 0.8),
+    inset -1px 0 1px rgba(255, 255, 255, 0.6);
 }
 .ant-slider .ant-slider-rail { background: rgba(118, 118, 128, 0.25) !important; }
 .ant-slider .ant-slider-handle::after {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
 }
 .ant-segmented { border-radius: 999px !important; padding: 3px; }
+/* 分段控件选中块：透镜式高光，滑动带弹簧感 */
+.ant-segmented .ant-segmented-thumb {
+  border-radius: 999px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -6px 10px -6px rgba(0, 0, 0, 0.18),
+    inset 1px 0 1px rgba(255, 255, 255, 0.7),
+    inset -1px 0 1px rgba(255, 255, 255, 0.5);
+}
 .ant-segmented .ant-segmented-item-selected {
   border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14), inset 0 1px 0 var(--lg-highlight);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -6px 10px -6px rgba(0, 0, 0, 0.18);
 }
 .ant-tabs .ant-tabs-ink-bar { height: 3px; border-radius: 999px; }
 .ant-menu { background: transparent; }

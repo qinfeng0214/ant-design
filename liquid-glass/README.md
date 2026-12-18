@@ -48,6 +48,7 @@ export default function App() {
 - `variant`：`regular`（常规版）或 `clear`（清透版）
 - `tint`：玻璃滑杆，0 极清透到 1 完全着色
 - `reduceTransparency`：降低透明度兜底开关
+- `refraction` / `refractionStrength`：真折射开关（默认开）与位移强度（默认 72），以 Chrome（谷歌浏览器）为准
 
 只想要令牌时可用 `createLiquidGlassTheme(appearance)` 生成
 ConfigProvider（全局配置组件）的 theme（主题）对象。
@@ -60,10 +61,9 @@ Pagination、Alert，以及 message/notification（轻提示/通知）样式。
 
 ## 已知限制
 
-- 网页端 backdrop-filter（背景模糊滤镜）只是近似：无真折射透镜效果，
-  边缘高光靠描边与内阴影模拟。
-- 大面积玻璃会增加浏览器合成开销；低端设备建议开启降低透明度。
-- Safari（苹果浏览器）需 `-webkit-` 前缀，样式层已包含。
+- 折射以 Chrome（谷歌浏览器）为准：SDF 位移贴图加 SVG 滤镜实现边缘弯折与色散，
+  只挂浮层与导航；关掉 `refraction` 即退回毛玻璃。
+- 大面积玻璃与折射会增加浏览器合成开销；低端设备建议开启降低透明度。
 
 ## 本地预览
 

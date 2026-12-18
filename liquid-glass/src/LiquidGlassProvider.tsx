@@ -5,6 +5,7 @@ import {
   type LiquidGlassAppearance,
   type LiquidGlassVariant,
 } from './theme';
+import { LiquidGlassFilter } from './LiquidGlassFilter';
 
 export interface LiquidGlassProviderProps {
   appearance?: LiquidGlassAppearance;
@@ -13,6 +14,14 @@ export interface LiquidGlassProviderProps {
   /** 玻璃滑杆：0 = 极清透，1 = 完全着色（对应 iOS 27 设置里的滑杆） */
   tint?: number;
   reduceTransparency?: boolean;
+  /**
+   * 真折射（边缘弯折+色散），默认开。以 Chrome 为准：
+   * 通过 backdrop-filter: url() 挂 SVG 位移滤镜实现，零配置自动挂载。
+   * 关闭后浮层退回普通毛玻璃；降低透明度时自动禁用。
+   */
+  refraction?: boolean;
+  /** 折射位移强度，越大边缘弯折越明显，默认 72 */
+  refractionStrength?: number;
   children: ReactNode;
 }
 
@@ -21,6 +30,8 @@ export function LiquidGlassProvider({
   variant = 'regular',
   tint = 0.55,
   reduceTransparency = false,
+  refraction = true,
+  refractionStrength = 72,
   children,
 }: LiquidGlassProviderProps) {
   useEffect(() => {
@@ -33,7 +44,13 @@ export function LiquidGlassProvider({
 
   return (
     <ConfigProvider theme={createLiquidGlassTheme(appearance)}>
-      <App>{children}</App>
+      <App>
+        <LiquidGlassFilter
+          enabled={refraction && !reduceTransparency}
+          strength={refractionStrength}
+        />
+        {children}
+      </App>
     </ConfigProvider>
   );
 }

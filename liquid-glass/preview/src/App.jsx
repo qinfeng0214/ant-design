@@ -89,6 +89,7 @@ export default function App() {
   const [variant, setVariant] = useState('regular');
   const [tint, setTint] = useState(55);
   const [reduce, setReduce] = useState(false);
+  const [refraction, setRefraction] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [active, setActive] = useState('quick-start');
@@ -141,6 +142,7 @@ export default function App() {
       variant={variant}
       tint={tint / 100}
       reduceTransparency={reduce}
+      refraction={refraction}
     >
       <div className={`bg${dark ? ' dark' : ''}`}>
         <header className="topbar lg-glass">
@@ -233,7 +235,7 @@ export default function App() {
             <section className="demo-card theme-card" id="theme" data-spy>
               <div className="demo-head">
                 <h3>主题定制</h3>
-                <p>对应官方主题编辑器与 iOS 27 的玻璃滑杆：调整后整页控件与浮层实时生效。</p>
+                <p>对应官方主题编辑器与 iOS 27 的玻璃滑杆：调整后整页控件与浮层实时生效。折射开关对照真折射（边缘弯折加色散）与普通毛玻璃，以 Chrome（谷歌浏览器）为准。</p>
               </div>
               <div className="demo-body">
                 <div className="controls">
@@ -261,13 +263,17 @@ export default function App() {
                     <span className="label tint-value">{tint}</span>
                   </div>
                   <div className="group">
+                    <span className="label">折射（真折射/毛玻璃）</span>
+                    <Switch checked={refraction} onChange={setRefraction} />
+                  </div>
+                  <div className="group">
                     <span className="label">降低透明度</span>
                     <Switch checked={reduce} onChange={setReduce} />
                   </div>
                 </div>
               </div>
               <div className="demo-codebar">
-                <pre className="code">{`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${(tint / 100).toFixed(2)}} reduceTransparency={${reduce}} />`}</pre>
+                <pre className="code">{`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${(tint / 100).toFixed(2)}} refraction={${refraction}} reduceTransparency={${reduce}} />`}</pre>
               </div>
             </section>
 
@@ -552,8 +558,9 @@ export default function App() {
             <footer className="page-footer">
               <p>
                 上游 Ant Design 采用 MIT（宽松开源）许可，本主题层保留其许可声明；
-                非 Apple（苹果）或 Ant Design 官方出品。网页端 backdrop-filter（背景模糊滤镜）
-                只是近似实现，无真折射透镜效果。大面积玻璃会增加合成开销，低端设备请开启降低透明度。
+                非 Apple（苹果）或 Ant Design 官方出品。折射以 Chrome（谷歌浏览器）为准：
+                位移贴图加 SVG（可缩放矢量图形）滤镜实现边缘弯折与色散。大面积玻璃会增加合成开销，
+                低端设备请开启降低透明度。
               </p>
               <p>
                 本主题依据 Apple（苹果）官方

@@ -26,7 +26,7 @@ description: 把 Ant Design（React 组件库）应用改造成 iOS 27 Liquid Gl
 
 1. 确认项目是 React + antd ^6；不是就先说明框架不匹配，不要硬套。
 2. 引入主题层（fork 仓库 `liquid-glass/`，或复制 `src/theme.ts`、`src/glass.css`、
-   `src/LiquidGlassProvider.tsx` 到项目内）。
+   `src/LiquidGlassProvider.tsx`、`src/LiquidGlassFilter.tsx` 到项目内）。
 3. 入口包一层 Provider（上下文提供组件）并引入样式，顺序在 antd reset 之后：
 
 ```tsx
@@ -43,7 +43,9 @@ import { LiquidGlassProvider } from 'antd-liquid-glass';
    - `appearance`：浅色 `light` / 深色 `dark`，跟随应用主题切换。
    - `variant`：默认 `regular`；只有控件浮在照片视频上才用 `clear`。
    - `tint`：玻璃滑杆 0 极清透到 1 完全着色，默认 0.55；给用户暴露时做成滑杆。
-   - `reduceTransparency`：降低透明度开关，低端设备或可读性投诉时开启。
+   - `reduceTransparency`：降低透明度开关，低端设备或可读性投诉时开启（同时禁用折射）。
+   - `refraction`：真折射开关，默认开，Provider 自动挂载滤镜、零配置；
+     `refractionStrength` 调位移强度（默认 72）。以 Chrome（谷歌浏览器）为准。
 5. 不要硬改 antd 组件源码；定制走设计令牌（`createLiquidGlassTheme`）加 `glass.css` 覆盖层，
    保持可与上游同步。
 
@@ -65,16 +67,20 @@ import { LiquidGlassProvider } from 'antd-liquid-glass';
 - Do：亮暗两套都测；滑杆两端（极清透、完全着色）都测。
 - Don't：全屏玻璃化、内容卡片强模糊、玻璃叠玻璃多层嵌套。
 - Don't：写死单一透明度；用户滑杆和系统设置会改变外观。
-- Don't：声称有真折射。网页端 backdrop-filter（背景模糊滤镜）只是近似，
-  无透镜折射，边缘高光靠描边与内阴影模拟，要如实说明。
+- Do：折射只挂浮层与导航（弹窗、抽屉、下拉、气泡、菜单、分段控件等）；
+  输入框、表格、卡片等内容与高频控件不挂，保性能。
 
-## 兜底与性能
+## 折射原理与性能（以 Chrome 为准）
 
+- 原理：canvas 按圆角矩形 SDF（有向距离场）生成位移贴图（中心中性、边缘最强），
+  经 SVG feDisplacementMap（位移滤镜）+ `backdrop-filter: url(#lg-refraction)`
+  作用到背景，三通道不同强度采样形成边缘色散；贴图拉伸适配任意元素尺寸。
+- 挂载范围：`.lg-glass` 与弹窗/抽屉/下拉/气泡/提示/菜单/分段控件等浮层导航；
+  内容与高频控件不挂。关 `refraction` 或开降低透明度即退回毛玻璃。
+- 性能：折射是逐像素位移，大面积或多层浮层同时出现会增加合成开销；
+  卡顿先降 `refractionStrength`、关折射或开启降低透明度。
 - `prefers-reduced-transparency` 与 `prefers-contrast: more` 已在样式层兜底，
   改样式时不要删。
-- Safari（苹果浏览器）需要 `-webkit-backdrop-filter` 前缀，样式层已包含。
-- 大面积玻璃增加合成开销：列表、表格行不要逐行加 backdrop-filter；
-  卡顿先降模糊半径或开启降低透明度。
 
 ## 验证清单
 
@@ -83,6 +89,6 @@ import { LiquidGlassProvider } from 'antd-liquid-glass';
 - [ ] 弹窗、抽屉、下拉、气泡在彩色背景上文字可读，主按钮层级清楚。
 - [ ] 表格用 10 行以上真实数据看过，分页与空状态正常。
 - [ ] 图标在实际显示尺寸（16px/32px）下看过，亮暗底都清楚。
-- [ ] 说明已知限制：无真折射、性能注意、非 Apple/Ant 官方出品。
+- [ ] 在 Chrome 里看过折射开关开/关对照（边缘弯折与色散）；说明以 Chrome 为准、性能注意、非官方出品。
 
 细节见 `references/materials.md`。

@@ -25,3 +25,16 @@
 - 文字看不清：先把 tint 调高或切常规版；清透版只给照片视频上的少量控件。
 - 滚动卡顿：减少同时可见的玻璃面积，表格与长列表保持标准材质。
 - 深色下边缘发灰：确认 `data-lg-appearance` 已切换，深色描边更淡、阴影更重。
+
+## 折射（LiquidGlassFilter.tsx，以 Chrome 为准）
+
+- 位移贴图：256×256 canvas，圆角矩形 SDF 梯度作法线，强度边缘最强、向内指数衰减；
+  R/G 通道存 x/y 位移，中心 128 中性。只生成一次，`preserveAspectRatio="none"`
+  拉伸到任意浮层尺寸。
+- 滤镜：`feImage` 载入贴图，红/绿/蓝三通道以 1 / 0.92 / 0.84 倍强度分别
+  `feDisplacementMap` 后 screen 合成，边缘出现色散；强度由 `refractionStrength` 控制。
+- 样式挂载：`html.lg-refraction` 下浮层/导航的 backdrop-filter 变为
+  `url(#lg-refraction) blur(5px) saturate(190%) brightness(1.06)`；
+  模糊要轻，太重会糊掉弯折。降低透明度时 Provider 不挂滤镜。
+- 液态感：按钮弹簧曲线按压回弹，开关滑块与分段选中块透镜高光，
+  浮层上亮下暗的 inset 镜面高光组。
