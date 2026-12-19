@@ -1,101 +1,236 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Alert, App as AntdApp, Badge, Breadcrumb, Button, Card, Drawer, Dropdown, Form, Input,
-  Menu, Modal, Pagination, Popover, Segmented, Select, Slider, Switch, Table, Tabs, Tag,
+  App as AntdApp,
+  Button,
+  ConfigProvider,
+  Input,
+  Modal,
+  Segmented,
+  Select,
+  Slider,
+  Switch,
+  Tag,
   Tooltip,
+  version,
 } from 'antd';
 import {
-  AimOutlined, AppstoreOutlined, BellOutlined, CodeOutlined, DeleteOutlined, DownOutlined,
-  ExclamationCircleFilled, GithubOutlined, HolderOutlined, HomeOutlined, MinusOutlined, MoonOutlined,
-  PictureOutlined, PlusOutlined, SearchOutlined, SettingOutlined, StarFilled, StarOutlined,
+  AimOutlined,
+  CopyOutlined,
+  ExclamationCircleFilled,
+  GithubOutlined,
+  HolderOutlined,
+  HomeOutlined,
+  MenuOutlined,
+  MinusOutlined,
+  MoonOutlined,
+  PictureOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  StarFilled,
+  StarOutlined,
   SunOutlined,
 } from '@ant-design/icons';
+import zhCN from 'antd/locale/zh_CN';
+import 'dayjs/locale/zh-cn';
 import { LiquidGlassProvider } from '../../src/index.ts';
+import entries from './catalog.json';
 
-const rows = Array.from({ length: 12 }, (_, i) => ({
-  key: i,
-  name: `照片 DSC0${7024 + i}.ARW`,
-  size: `${(18 + i * 1.7).toFixed(1)} MB`,
-  status: ['已完成', '处理中', '排队中'][i % 3],
-}));
+const repo = 'https://github.com/qinfeng0214/ant-design/tree/feat/liquid-glass-ios27/liquid-glass';
+const guides = [
+  [
+    'quick-start',
+    '快速上手',
+    '在 React 项目中使用 Liquid Glass 主题，保留 Ant Design 的组件接口和交互方式。',
+  ],
+  ['theme', '主题配置', '调整外观和材质。设置会应用到本站所有组件，刷新后恢复默认值。'],
+  ['dialogs', '确认弹窗', '在照片编辑场景中预览多操作弹窗。示例只演示交互，不会修改文件。'],
+  ['components', '组件总览', '按用途查找组件，查看交互示例、源代码和常用属性。'],
+].map(([slug, zh, description]) => ({ slug, zh, description, group: '指南' }));
+const order = ['通用', '布局', '导航', '数据录入', '数据展示', '反馈', '其他'];
+const catalog = [...entries].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+const pages = [...guides, ...catalog];
+const groups = [...new Set(pages.map((x) => x.group))];
+const modules = import.meta.glob('./examples*.jsx', { eager: true });
+const sources = import.meta.glob('./examples*.jsx', { eager: true, query: '?raw', import: 'default' });
+const demos = {};
+for (const [file, mod] of Object.entries(modules)) {
+  const raw = sources[file].replaceAll('\r', '');
+  for (const [key, Demo] of Object.entries(mod)) {
+    const start = raw.indexOf('export function ' + key + '(');
+    const body = raw.slice(start, raw.indexOf('\n}', start) + 2);
+    const imports = [...raw.matchAll(/^import\s+([^;]+?)\s+from\s+(['"][^'"]+['"]);?/gm)]
+      .map(([, spec, path]) => {
+        const named = spec.includes('{');
+        const used = spec
+          .replace(/[{}]/g, '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter((x) => x && new RegExp('\\b' + x.split(' as ').pop() + '\\b').test(body));
+        if (!used.length) return '';
+        return 'import ' + (named ? '{ ' + used.join(', ') + ' }' : used[0]) + ' from ' + path + ';';
+      })
+      .filter(Boolean)
+      .join('\n');
+    demos[key.toLowerCase()] = {
+      Demo,
+      code:
+        imports +
+        (imports.includes("from 'dayjs'") ? "\nimport 'dayjs/locale/zh-cn';" : '') +
+        '\n\n' +
+        body,
+    };
+  }
+}
 
-const installCode = `// 复制时请复制整个 liquid-glass/src 目录（含 index.ts），保持相对导入
-import 'antd/dist/reset.css';
-import './liquid-glass/src/glass.css'; // 顺序在 antd reset 之后
-import { LiquidGlassProvider } from './liquid-glass/src';
+function Code({ code, children }) {
+  const { message } = AntdApp.useApp();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      message.success('已复制');
+    } catch {
+      message.error('复制失败，请手动选取代码');
+    }
+  }
+  return (
+    <div className="snippet">
+      <div className="tools">
+        {children || 'JSX'}
+        <Button type="text" aria-label="复制代码" icon={<CopyOutlined />} onClick={copy} />
+      </div>
+      <pre>
+        {code
+          .split(/('[^'\n]*'|"[^"\n]*"|\b(?:import|from|export|default|function|return|const)\b)/g)
+          .map((v, i) =>
+            i % 2 ? (
+              <span className={/^['"]/.test(v) ? 'string' : 'keyword'} key={i}>
+                {v}
+              </span>
+            ) : (
+              v
+            ),
+          )}
+      </pre>
+    </div>
+  );
+}
+
+function Example({ Demo, code }) {
+  const [tab, setTab] = useState('预览');
+  const [key, reset] = useState(0);
+  return (
+    <div className="example">
+      <div className="tools">
+        <Segmented options={['预览', '代码']} value={tab} onChange={setTab} />
+        <Button
+          type="text"
+          aria-label="重置示例"
+          icon={<ReloadOutlined />}
+          onClick={() => {
+            reset(key + 1);
+            setTab('预览');
+          }}
+        />
+      </div>
+      {tab === '预览' ? (
+        <div className="canvas">
+          <Demo key={key} />
+        </div>
+      ) : (
+        <Code code={code} />
+      )}
+    </div>
+  );
+}
+
+const setup = `import 'antd/dist/reset.css';
+import './liquid-glass/glass.css';
+import { Button, Input, Space } from 'antd';
+import { LiquidGlassProvider } from './liquid-glass';
 
 export default function App() {
   return (
-    <LiquidGlassProvider appearance="light" variant="regular" tint={0.55}>
-      {/* 玻璃只上控件/导航/浮层，内容区保持标准材质 */}
+    <LiquidGlassProvider appearance="auto">
+      <Space wrap>
+        <Input placeholder="项目名称" allowClear />
+        <Button type="primary">新建项目</Button>
+      </Space>
     </LiquidGlassProvider>
   );
 }`;
-
-const SIDEBAR = [
-  {
-    group: '开始使用',
-    items: [['quick-start', '快速上手'], ['theme', '主题定制'], ['dialogs', '弹窗示例'], ['install', '安装与使用']],
-  },
-  { group: '通用', items: [['button', '按钮 Button'], ['tag', '标签 Tag']] },
-  { group: '导航', items: [['menu', '菜单 Menu'], ['tabs', '页签 Tabs'], ['pagination', '分页 Pagination']] },
-  {
-    group: '数据录入',
-    items: [['form', '表单 Form'], ['select', '选择器 Select'], ['switch', '开关 Switch'], ['slider', '滑杆 Slider']],
-  },
-  { group: '数据展示', items: [['card', '卡片 Card'], ['table', '表格 Table']] },
-  {
-    group: '反馈',
-    items: [['modal', '弹窗 Modal'], ['drawer', '抽屉 Drawer'], ['popover', '气泡 Popover'], ['alert', '提示 Alert']],
-  },
-  {
-    group: '资源',
-    items: [['https://developer.apple.com/design/human-interface-guidelines/materials', 'Apple 人机界面指南·材质 ↗']],
-  },
-];
-
-const SECTIONS = {
-  general: ['button', 'tag'],
-  nav: ['menu', 'tabs', 'pagination'],
-  input: ['form', 'select', 'switch', 'slider'],
-  display: ['card', 'table'],
-  feedback: ['modal', 'drawer', 'popover', 'alert'],
-};
-
-const TOC = [
-  ['quick-start', '快速上手'],
-  ['theme', '主题定制'],
-  ['dialogs', '弹窗示例'],
-  ['general', '通用'],
-  ['nav', '导航'],
-  ['input', '数据录入'],
-  ['display', '数据展示'],
-  ['feedback', '反馈'],
-  ['install', '安装与使用'],
-];
-
-const sectionOf = (id) => Object.keys(SECTIONS).find((key) => SECTIONS[key].includes(id)) ?? id;
-
-/** 固定顶栏与窄屏目录条的实际高度，用于锚点定位时留出安全距离。 */
-function fixedOffset() {
-  const topbar = document.querySelector('.topbar');
-  const mobileNav = document.querySelector('.mobile-nav');
-  let offset = (topbar?.getBoundingClientRect().height ?? 64) + 12;
-  if (mobileNav && window.getComputedStyle(mobileNav).display !== 'none') {
-    offset += mobileNav.getBoundingClientRect().height;
-  }
-  return offset;
+function Start() {
+  const [manager, setManager] = useState('npm');
+  return (
+    <>
+      <h2>安装依赖</h2>
+      <p>在已有的 React + TypeScript 项目中安装 Ant Design 6 和图标库。</p>
+      <Code code={manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6'}>
+        <Segmented options={['npm', 'pnpm', 'yarn']} value={manager} onChange={setManager} />
+      </Code>
+      <h2>接入主题</h2>
+      <p>
+        主题尚未发布到 npm。将仓库中的 <a href={repo + '/src'}>liquid-glass/src ↗</a>{' '}
+        整个目录复制为项目的 <code>src/liquid-glass</code>，保留内部目录结构。
+      </p>
+      <p>
+        在 <code>src/App.tsx</code> 中引入样式并包裹应用。使用 <code>auto</code> 跟随系统切换亮暗外观。
+      </p>
+      <Code code={setup} />
+      <h2>下一步</h2>
+      <p>
+        前往 <a href="#theme">主题配置</a> 调整透明度和折射效果，或浏览{' '}
+        <a href="#components">{catalog.length} 个组件</a> 的使用示例。
+      </p>
+    </>
+  );
 }
-
-function scrollToId(id, smooth) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - fixedOffset());
-  window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+function Overview() {
+  return groups.slice(1).map((group) => (
+    <section key={group}>
+      <h2>{group}</h2>
+      <div className="directory">
+        {catalog
+          .filter((c) => c.group === group)
+          .map((c) => (
+            <a key={c.slug} href={'#' + c.slug}>
+              {c.name} <small>{c.zh}</small>
+            </a>
+          ))}
+      </div>
+    </section>
+  ));
 }
-
-function prefersReducedMotion() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+function Reference({ item }) {
+  const example = demos[item.name.toLowerCase() + 'demo'];
+  return (
+    <>
+      <h2>基础用法</h2>
+      <Example {...example} />
+      <h2>常用属性</h2>
+      <div className="api">
+        <table>
+          <thead>
+            <tr>
+              {['属性', '说明', '类型', '默认值'].map((x) => (
+                <th key={x}>{x}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {item.props.map(([key, desc, type, value], i) => (
+              <tr key={i}>
+                <td>{key}</td>
+                <td>{desc}</td>
+                <td>{type}</td>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
 }
 
 /** 窄屏（默认 ≤560px）时切换更紧凑的控件，避免固定宽度撑出横向滚动。 */
@@ -196,7 +331,10 @@ function OpticsDemo({ reduceTransparency }) {
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     dragRef.current = {
-      id: e.pointerId, x: e.clientX, y: e.clientY, base: posRef.current,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      base: posRef.current,
     };
     setDragging(true);
   };
@@ -216,7 +354,10 @@ function OpticsDemo({ reduceTransparency }) {
   const onKeyDown = (e) => {
     const step = e.shiftKey ? 24 : 8;
     const delta = {
-      ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step],
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
     }[e.key];
     if (!delta) return;
     e.preventDefault();
@@ -226,12 +367,7 @@ function OpticsDemo({ reduceTransparency }) {
   return (
     <div className="optics">
       <div className="optics-bar-row">
-        <Segmented
-          value={scene}
-          onChange={setScene}
-          options={SCENES}
-          aria-label="演示背景明暗"
-        />
+        <Segmented value={scene} onChange={setScene} options={SCENES} aria-label="演示背景明暗" />
         <div className="optics-top-actions">
           <Button
             size="small"
@@ -305,7 +441,12 @@ function OpticsDemo({ reduceTransparency }) {
             />
           </Tooltip>
           <Tooltip title="玻璃居中">
-            <Button type="text" icon={<HomeOutlined />} aria-label="玻璃居中" onClick={() => applyPos(homePos(), true)} />
+            <Button
+              type="text"
+              icon={<HomeOutlined />}
+              aria-label="玻璃居中"
+              onClick={() => applyPos(homePos(), true)}
+            />
           </Tooltip>
         </div>
       </div>
@@ -316,44 +457,12 @@ function OpticsDemo({ reduceTransparency }) {
     </div>
   );
 }
-
-function DemoCard({ id, title, desc, code, children }) {
-  const [showCode, setShowCode] = useState(false);
-  return (
-    <section className="demo-card" id={id} data-spy>
-      <div className="demo-head">
-        <h3>{title}</h3>
-        {desc ? <p>{desc}</p> : null}
-      </div>
-      <div className="demo-body">{children}</div>
-      {code ? (
-        <div className="demo-codebar">
-          <Button type="text" size="small" icon={<CodeOutlined />} onClick={() => setShowCode((v) => !v)}>
-            {showCode ? '收起代码' : '显示代码'}
-          </Button>
-          {showCode ? <pre className="code">{code}</pre> : null}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-function SectionTitle({ id, children }) {
-  return (
-    <h2 className="section-title" {...(id ? { id, 'data-spy': '' } : {})}>
-      {children}
-    </h2>
-  );
-}
-
-/**
- * 弹窗标题：圆形感叹号图标绝对定位在标题区左侧，标题文字与正文统一左缩进，
- * 两者左边缘对齐；图标顶部与标题顶部齐平，标题文字下移 4px。
- */
 function DialogHead({ children }) {
   return (
     <div className="dialog-head">
-      <span className="dialog-badge" aria-hidden="true"><ExclamationCircleFilled /></span>
+      <span className="dialog-badge" aria-hidden="true">
+        <ExclamationCircleFilled />
+      </span>
       <span className="dialog-head-title">{children}</span>
     </div>
   );
@@ -371,623 +480,357 @@ export default function App() {
   const resolvedAppearance = appearance === 'auto' ? (systemDark ? 'dark' : 'light') : appearance;
 
   return (
-    <LiquidGlassProvider
-      appearance={appearance}
-      variant={variant}
-      tint={tint / 100}
-      reduceTransparency={reduce}
-      engine={engine}
-    >
-      <Preview
+    <ConfigProvider locale={zhCN} button={{ autoInsertSpace: false }}>
+      <LiquidGlassProvider
         appearance={appearance}
-        resolvedAppearance={resolvedAppearance}
-        onAppearance={setAppearance}
         variant={variant}
-        onVariant={setVariant}
-        tint={tint}
-        onTint={setTint}
-        reduce={reduce}
-        onReduce={setReduce}
+        tint={tint / 100}
+        reduceTransparency={reduce}
         engine={engine}
-        onEngine={setEngine}
-      />
-    </LiquidGlassProvider>
+      >
+        <Preview
+          appearance={appearance}
+          resolvedAppearance={resolvedAppearance}
+          onAppearance={setAppearance}
+          variant={variant}
+          onVariant={setVariant}
+          tint={tint}
+          onTint={setTint}
+          reduce={reduce}
+          onReduce={setReduce}
+          engine={engine}
+          onEngine={setEngine}
+        />
+      </LiquidGlassProvider>
+    </ConfigProvider>
   );
 }
 
 function Preview({
-  appearance, resolvedAppearance, onAppearance,
-  variant, onVariant,
-  tint, onTint,
-  reduce, onReduce,
-  engine, onEngine,
+  appearance,
+  resolvedAppearance,
+  onAppearance,
+  variant,
+  onVariant,
+  tint,
+  onTint,
+  reduce,
+  onReduce,
+  engine,
+  onEngine,
 }) {
-  const { message, notification } = AntdApp.useApp();
+  const { message } = AntdApp.useApp();
   const narrow = useMediaQuery('(max-width: 560px)');
   const [modalOpen, setModalOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [active, setActive] = useState('quick-start');
-  const [query, setQuery] = useState('');
+  const [hash, change] = useState(location.hash);
+  const [query, search] = useState('');
+  const [open, toggle] = useState(false);
+  const input = useRef();
+  const current =
+    pages.find((c) => '#' + c.slug === hash) || (hash && hash !== '#install' ? guides[3] : guides[0]);
+  const { slug, zh, name, description } = current;
+  const index = pages.indexOf(current);
+  const matches = pages.filter((c) =>
+    [c.name, c.zh, c.slug, c.group].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const dark = resolvedAppearance === 'dark';
-
-  const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SIDEBAR;
-    return SIDEBAR
-      .map((g) => ({ ...g, items: g.items.filter(([, label]) => label.toLowerCase().includes(q)) }))
-      .filter((g) => g.items.length);
-  }, [query]);
-
-  // 首屏直开 #hash 时，浏览器可能在 React 渲染前就尝试滚动，这里在挂载后按固定栏高度重新定位。
   useEffect(() => {
-    const jump = () => {
-      let id = '';
-      try {
-        id = decodeURIComponent(window.location.hash.replace(/^#/, ''));
-      } catch {
-        // 无效的百分号编码（如 #%E0%A4%A）直接忽略，避免解码抛错中断渲染
-        return;
-      }
-      if (!id || !document.getElementById(id)) return;
-      setActive(id);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => scrollToId(id, false));
-      });
+    const route = () => {
+      change(location.hash);
+      toggle(false);
+      search('');
+      setDraftOpen(false);
+      setModalOpen(false);
     };
-    jump();
-    window.addEventListener('hashchange', jump);
-    return () => window.removeEventListener('hashchange', jump);
+    function key(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        toggle(true);
+        requestAnimationFrame(() => input.current?.focus());
+      }
+      if (e.key === 'Escape') toggle(false);
+    }
+    window.addEventListener('hashchange', route);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('hashchange', route);
+      window.removeEventListener('keydown', key);
+    };
   }, []);
-
-  useEffect(() => {
-    const els = document.querySelectorAll('[data-spy]');
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
-      { rootMargin: '-96px 0px -60% 0px' },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  const go = (id) => (e) => {
-    e?.preventDefault();
-    setActive(id);
-    scrollToId(id, !prefersReducedMotion());
-    window.history.replaceState(null, '', `#${id}`);
-  };
-
-  const topActive =
-    active === 'theme' ? 'theme'
-      : active === 'dialogs' ? 'dialogs'
-        : active === 'quick-start' || active === 'install' ? 'quick-start'
-          : 'button';
-
-  const sideActive = SECTIONS[active]?.[0] ?? active;
-  const tocActive = sectionOf(active);
-
-  const sideLink = ([id, label]) =>
-    id.startsWith('http') ? (
-      <a key={id} href={id} target="_blank" rel="noreferrer" className="side-link">
-        {label}
-      </a>
-    ) : (
-      <a
-        key={id}
-        href={`#${id}`}
-        onClick={go(id)}
-        className={sideActive === id ? 'side-link active' : 'side-link'}
-        aria-current={sideActive === id ? 'true' : undefined}
-      >
-        {label}
-      </a>
-    );
-
+  useLayoutEffect(() => {
+    document.title = [name, zh, '· Liquid Glass'].filter(Boolean).join(' ');
+    document.querySelector('.sidenav [aria-current]')?.scrollIntoView({ block: 'nearest' });
+    window.scrollTo(0, 0);
+  }, [slug]);
   return (
-    <>
-      <div className={`bg${dark ? ' dark' : ''}`}>
-        <header className="topbar lg-glass">
-          <a className="brand" href="#quick-start" onClick={go('quick-start')}>
-            <span className="logo-mark" aria-hidden="true">A</span>
-            <span className="brand-name">Ant Design <span className="brand-x">×</span> Liquid Glass</span>
+    <div className="docs">
+      <header className="topbar lg-glass">
+        <div className="top-inner">
+          <Button
+            className="mobile-nav"
+            type="text"
+            icon={<MenuOutlined />}
+            aria-label="切换目录"
+            onClick={() => toggle(!open)}
+          />
+          <a className="brand" href="#quick-start">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 32 32"
+              width="32"
+              height="32"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            >
+              <path d="M3 11 16 4 29 11 16 18Z M3 16.5 16 23.5 29 16.5 M3 22 16 29 29 22" />
+            </svg>{' '}
+            Liquid Glass <small>Ant Design {version}</small>
           </a>
-          <nav className="top-nav" aria-label="主导航">
-            <a href="#quick-start" onClick={go('quick-start')} className={topActive === 'quick-start' ? 'active' : undefined}>
-              快速上手
-            </a>
-            <a href="#theme" onClick={go('theme')} className={topActive === 'theme' ? 'active' : undefined}>主题</a>
-            <a href="#dialogs" onClick={go('dialogs')} className={topActive === 'dialogs' ? 'active' : undefined}>
-              弹窗示例
-            </a>
-            <a href="#button" onClick={go('button')} className={topActive === 'button' ? 'active' : undefined}>组件</a>
+          <nav>
+            <a href="#quick-start">指南</a>
+            <a href="#components">组件</a>
           </nav>
-          <div className="top-actions">
+          <Button
+            type="text"
+            aria-label="切换亮暗外观"
+            aria-pressed={dark}
+            icon={dark ? <SunOutlined /> : <MoonOutlined />}
+            onClick={() => onAppearance(dark ? 'light' : 'dark')}
+          />
+          <Button type="text" icon={<GithubOutlined />} aria-label="GitHub" href={repo} />
+        </div>
+      </header>
+      <div className="layout">
+        <aside aria-label="组件目录" className={'sidebar lg-glass sidenav ' + (open ? 'open' : '')}>
+          <div className="search">
             <Input
-              className="top-search"
-              size="small"
-              prefix={<SearchOutlined />}
-              placeholder="搜索组件"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onPressEnter={() => {
-                const first = groups.flatMap((g) => g.items).find(([id]) => !id.startsWith('http'));
-                if (first) go(first[0])();
-              }}
+              ref={input}
               allowClear
-            />
-            <Tag className="version-tag">6.7.4</Tag>
-            <Button
-              type="text"
-              shape="circle"
-              icon={dark ? <SunOutlined /> : <MoonOutlined />}
-              aria-label="切换亮暗外观"
-              onClick={() => onAppearance(dark ? 'light' : 'dark')}
-            />
-            <Button
-              type="text"
-              shape="circle"
-              icon={<GithubOutlined />}
-              aria-label="GitHub 仓库"
-              href="https://github.com/qinfeng0214/ant-design/tree/feat/liquid-glass-ios27"
-              target="_blank"
+              placeholder="搜索组件"
+              aria-label="搜索组件"
+              prefix={<SearchOutlined />}
+              suffix={!query && <kbd>Ctrl K</kbd>}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              onPressEnter={() => {
+                if (matches.length) {
+                  location.hash = matches[0].slug;
+                  toggle(false);
+                  search('');
+                }
+              }}
             />
           </div>
-        </header>
-
-        <aside className="sidebar lg-glass" aria-label="组件目录">
-          {groups.length === 0 ? <div className="side-empty">没有匹配的组件</div> : null}
-          {groups.map((g) => (
-            <div className="side-group" key={g.group}>
-              <div className="side-group-title">{g.group}</div>
-              {g.items.map(sideLink)}
-            </div>
-          ))}
-        </aside>
-
-        <nav className="mobile-nav lg-glass" aria-label="组件目录（窄屏）">
-          {groups.length === 0 ? <span className="side-empty">没有匹配的组件</span> : null}
-          {groups.flatMap((g) => g.items).map(sideLink)}
-        </nav>
-
-        <div className="layout">
-          <main className="main">
-            <Breadcrumb
-              className="crumb"
-              items={[{ title: '组件' }, { title: '液态玻璃主题' }]}
-            />
-            <h1 className="page-title">Ant Design × iOS 27 Liquid Glass（液态玻璃）</h1>
-            <p className="page-intro">
-              基于 Apple（苹果）官方材质指南实现的主题层：控件与导航浮在内容上方，
-              常规版模糊背景并调整明度，清透版高度半透明；玻璃滑杆从极清透到完全着色，
-              与 iOS 27 设置里的滑杆对应。内容区保持标准材质，不全屏玻璃化。
-              本页排版沿用官方文档站骨架，顶栏与侧边栏为液态玻璃材质。
-            </p>
-
-            <SectionTitle>开始使用</SectionTitle>
-
-            <DemoCard
-              id="quick-start"
-              title="快速上手"
-              desc="主题层位于仓库 liquid-glass/src，暂未发布到 npm：复制时请复制整个目录并保持相对导入。组件用法与官方完全一致。"
-              code={installCode}
-            >
-              <ol className="steps">
-                <li>引入 <code>glass.css</code>（在 antd reset 之后）与 <code>LiquidGlassProvider</code>（上下文提供组件）。</li>
-                <li>用 <code>appearance</code>、<code>variant</code>、<code>tint</code> 控制外观、材质变体与着色程度。</li>
-                <li>复制整个 <code>liquid-glass/src</code> 目录（含 <code>index.ts</code>），保持相对导入。</li>
-              </ol>
-            </DemoCard>
-
-            <p className="optics-note">
-              尺寸对照以 macOS 27 桌面为先，iOS 27 作交叉参考；本项目为 Web 适配。
-              <a href={`${import.meta.env.BASE_URL}desktop-71.html`} target="_blank" rel="noreferrer">
-                桌面 71 项尺寸对照
-              </a>
-            </p>
-
-            <section className="demo-card theme-card" id="theme" data-spy>
-              <div className="demo-head">
-                <h3>主题定制</h3>
-                <p>
-                  调整外观、材质与玻璃滑杆，整页控件和浮层实时生效；清透版只作用于
-                  <code>.lg-glass</code> 玻璃层。下方可拖动玻璃条观察真实折射。
-                </p>
-              </div>
-              <div className="demo-body">
-                <div className="controls">
-                  <div className="group">
-                    <span className="label">外观</span>
-                    <Segmented
-                      value={appearance}
-                      onChange={onAppearance}
-                      options={[
-                        { label: '浅色', value: 'light' },
-                        { label: '深色', value: 'dark' },
-                        { label: '跟随系统', value: 'auto' },
-                      ]}
-                    />
-                  </div>
-                  <div className="group">
-                    <span className="label">材质</span>
-                    <Segmented
-                      value={variant}
-                      onChange={onVariant}
-                      options={[{ label: '常规版', value: 'regular' }, { label: '清透版', value: 'clear' }]}
-                    />
-                  </div>
-                  <div className="group slider-group">
-                    <span className="label">玻璃滑杆</span>
-                    <span className="label">极清透</span>
-                    <Slider value={tint} onChange={onTint} style={{ flex: 1 }} />
-                    <span className="label">完全着色</span>
-                    <span className="label tint-value">{tint}</span>
-                  </div>
-                  <div className="group">
-                    <span className="label">折射引擎</span>
-                    {narrow ? (
-                      <Select
-                        size="small"
-                        value={engine}
-                        onChange={onEngine}
-                        style={{ width: 120 }}
-                        options={[
-                          { value: 'svg', label: '真折射' },
-                          { value: 'webgl', label: 'WebGL' },
-                          { value: 'off', label: '毛玻璃' },
-                        ]}
-                      />
-                    ) : (
-                      <Segmented
-                        value={engine}
-                        onChange={onEngine}
-                        options={[
-                          { label: 'SVG 真折射', value: 'svg' },
-                          { label: 'WebGL（预留）', value: 'webgl' },
-                          { label: '关闭（毛玻璃）', value: 'off' },
-                        ]}
-                      />
-                    )}
-                  </div>
-                  <div className="group">
-                    <span className="label">降低透明度</span>
-                    <Switch checked={reduce} onChange={onReduce} />
-                  </div>
+          {groups.map((group) => {
+            const items = matches.filter((c) => c.group === group);
+            return (
+              items.length > 0 && (
+                <div key={group}>
+                  <h3>{group}</h3>
+                  {items.map((c) => (
+                    <a
+                      key={c.slug}
+                      aria-current={c === current ? 'page' : undefined}
+                      href={'#' + c.slug}
+                      onClick={() => {
+                        toggle(false);
+                        search('');
+                      }}
+                    >
+                      {c.name || c.zh}{' '}
+                      <small>{c.name ? c.zh : c.slug === 'components' ? catalog.length : ''}</small>
+                    </a>
+                  ))}
                 </div>
-                <OpticsDemo reduceTransparency={reduce} />
-              </div>
-              <div className="demo-codebar">
-                <pre className="code">{`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${(tint / 100).toFixed(2)}} engine="${engine}" reduceTransparency={${reduce}} />`}</pre>
-              </div>
-            </section>
-
-            <DemoCard
-              id="dialogs"
-              title="弹窗示例：恢复草稿与编辑照片"
-              desc="两个入口都打开真实弹窗，共用同一套标题区：左侧圆形感叹号图标，标题与正文左对齐，底部按钮右对齐，主次操作一眼可分。"
-            >
-              <div className="dialog-demo">
-                <section className="dialog-entry" aria-labelledby="dialog-draft-title">
-                  <div className="entry-head">
-                    <span className="entry-icon" aria-hidden="true"><PictureOutlined /></span>
-                    <div>
-                      <h4 id="dialog-draft-title">恢复未保存的草稿</h4>
-                      <p>上次编辑的本地参数尚未保存。恢复后可继续调整，丢弃草稿则清空这些参数。</p>
-                    </div>
-                  </div>
-                  <ul className="entry-meta">
-                    <li><span>照片文件</span><b>DSC07024.ARW</b></li>
-                    <li><span>保存时间</span><b>12/18 23:27</b></li>
-                    <li>
-                      <span>包含调整</span>
-                      <span className="entry-tags"><Tag color="blue">调色</Tag><Tag>裁剪</Tag><Tag>风格</Tag></span>
-                    </li>
-                  </ul>
-                  <div className="entry-foot">
-                    <Button type="primary" onClick={() => setDraftOpen(true)}>打开恢复草稿弹窗</Button>
-                  </div>
-                </section>
-
-                <section className="dialog-entry" aria-labelledby="dialog-edit-title">
-                  <div className="entry-head">
-                    <span className="entry-icon" aria-hidden="true"><PictureOutlined /></span>
-                    <div>
-                      <h4 id="dialog-edit-title">编辑所选照片</h4>
-                      <p>已有编辑队列。将这 1 张照片加入现有队列，或替换当前队列；替换会丢弃尚未导出的调整。</p>
-                    </div>
-                  </div>
-                  <ul className="entry-meta">
-                    <li><span>所选照片</span><b>1 张</b></li>
-                    <li><span>当前队列</span><b>3 张待导出</b></li>
-                    <li><span>推荐操作</span><b>加入现有队列</b></li>
-                  </ul>
-                  <div className="entry-foot">
-                    <Button type="primary" onClick={() => setModalOpen(true)}>打开编辑照片弹窗</Button>
-                  </div>
-                </section>
-              </div>
-            </DemoCard>
-
-            <SectionTitle id="general">通用</SectionTitle>
-
-            <DemoCard
-              id="button"
-              title="按钮 Button"
-              desc="胶囊形控件浮在内容上方，主按钮用系统蓝，次级按钮为玻璃材质。"
-              code={`<Button type="primary">主要按钮</Button>\n<Button>默认按钮</Button>\n<Button danger>危险按钮</Button>`}
-            >
-              <div className="row">
-                <Button type="primary">主要按钮</Button>
-                <Button>默认按钮</Button>
-                <Button danger>危险按钮</Button>
-                <Button type="text">文字按钮</Button>
-                <Badge count={5}><Button shape="circle" icon={<BellOutlined />} /></Badge>
-                <Dropdown
-                  trigger={['click']}
-                  menu={{ items: [{ key: '1', label: '导出' }, { key: '2', label: '分享' }, { key: '3', label: '删除', danger: true }] }}
-                >
-                  <Button>更多操作 <DownOutlined /></Button>
-                </Dropdown>
-              </div>
-            </DemoCard>
-
-            <DemoCard
-              id="tag"
-              title="标签 Tag"
-              desc="标签属于语义内容标记，不挂模糊与折射，只保留语义色和轻微底色。"
-              code={`<Tag color="blue">调色</Tag>\n<Tag color="green">已完成</Tag>`}
-            >
-              <div className="row">
-                <Tag color="blue">调色</Tag><Tag color="green">已完成</Tag>
-                <Tag color="orange">处理中</Tag><Tag>裁剪</Tag><Tag>风格</Tag>
-              </div>
-            </DemoCard>
-
-            <SectionTitle id="nav">导航</SectionTitle>
-
-            <DemoCard
-              id="menu"
-              title="菜单 Menu"
-              desc="导航层使用液态玻璃，选中项以高光胶囊标示。"
-              code={`<Menu mode="inline" defaultSelectedKeys={['home']} items={items} />`}
-            >
-              <Menu
-                mode="inline"
-                defaultSelectedKeys={['home']}
-                items={[
-                  { key: 'home', icon: <HomeOutlined />, label: '图库' },
-                  { key: 'apps', icon: <AppstoreOutlined />, label: '编辑队列' },
-                  { key: 'set', icon: <SettingOutlined />, label: '设置' },
-                ]}
-              />
-            </DemoCard>
-
-            <DemoCard
-              id="tabs"
-              title="页签 Tabs"
-              desc="页签条为浮起的玻璃胶囊组。"
-              code={`<Tabs items={[{ key: '1', label: '全部', children: '全部照片' }]} />`}
-            >
-              <Tabs
-                items={[
-                  { key: '1', label: '全部', children: '全部照片' },
-                  { key: '2', label: '收藏', children: '收藏照片' },
-                  { key: '3', label: '最近编辑', children: '最近编辑的照片' },
-                ]}
-              />
-            </DemoCard>
-
-            <DemoCard
-              id="pagination"
-              title="分页 Pagination"
-              desc="页码控件为玻璃胶囊，当前页系统蓝填充。"
-              code={`<Pagination total={120} defaultPageSize={12} showSizeChanger={false} />`}
-            >
-              <Pagination
-                total={120}
-                defaultPageSize={12}
-                showSizeChanger={false}
-                responsive
-                simple={narrow}
-              />
-            </DemoCard>
-
-            <SectionTitle id="input">数据录入</SectionTitle>
-
-            <DemoCard
-              id="form"
-              title="表单 Form"
-              desc="输入控件为内嵌玻璃面，标签与说明保持标准材质可读性。"
-              code={`<Form layout="vertical">\n  <Form.Item label="照片名称"><Input placeholder="DSC07024.ARW" /></Form.Item>\n</Form>`}
-            >
-              <Form layout="vertical">
-                <Form.Item label="照片名称"><Input placeholder="DSC07024.ARW" /></Form.Item>
-              </Form>
-            </DemoCard>
-
-            <DemoCard
-              id="select"
-              title="选择器 Select"
-              desc="下拉浮层使用常规版玻璃，文字多的场景保证对比度。"
-              code={`<Select defaultValue="jpeg" options={options} />`}
-            >
-              <Form layout="vertical">
-                <Form.Item label="导出格式">
-                  <Select
-                    defaultValue="jpeg"
+              )
+            );
+          })}
+          {!matches.length && <p>没有找到匹配的组件</p>}
+          {!query && (
+            <>
+              <h3>资源</h3>
+              <a href="./desktop-71.html">桌面尺寸对照 ↗</a>
+            </>
+          )}
+        </aside>
+        <main className="article" key={slug} id={slug}>
+          <div className="category">
+            {name ? (
+              <>
+                <a href="#components">组件</a>　/　
+              </>
+            ) : null}
+            {current.group}
+          </div>
+          <h1>
+            {name || zh} {name && <span>{zh}</span>}
+          </h1>
+          <p className="intro">{description}</p>
+          {slug === 'quick-start' && <Start />}
+          {slug === 'components' && <Overview />}
+          {slug === 'theme' && (
+            <>
+              <h2>实时预览</h2>
+              <div className="controls">
+                <div className="group">
+                  <span className="label">外观</span>
+                  <Segmented
+                    value={appearance}
+                    onChange={onAppearance}
                     options={[
-                      { value: 'jpeg', label: 'JPEG（通用图片格式）' },
-                      { value: 'png', label: 'PNG（无损图片格式）' },
-                      { value: 'tiff', label: 'TIFF（高保真图片格式）' },
+                      { label: '浅色', value: 'light' },
+                      { label: '深色', value: 'dark' },
+                      { label: '跟随系统', value: 'auto' },
                     ]}
                   />
-                </Form.Item>
-              </Form>
-            </DemoCard>
-
-            <DemoCard
-              id="switch"
-              title="开关 Switch"
-              desc="开关轨道沿用 iOS 语义色与胶囊形状。"
-              code={`<Switch defaultChecked />`}
-            >
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span>自动保存草稿</span><Switch defaultChecked />
+                </div>
+                <div className="group">
+                  <span className="label">材质</span>
+                  <Segmented
+                    value={variant}
+                    onChange={onVariant}
+                    options={[
+                      { label: '常规版', value: 'regular' },
+                      { label: '清透版', value: 'clear' },
+                    ]}
+                  />
+                </div>
+                <div className="group slider-group">
+                  <span className="label">玻璃滑杆</span>
+                  <span className="label">极清透</span>
+                  <Slider value={tint} onChange={onTint} style={{ flex: 1 }} />
+                  <span className="label">完全着色</span>
+                  <span className="label tint-value">{tint}</span>
+                </div>
+                <div className="group">
+                  <span className="label">折射引擎</span>
+                  {narrow ? (
+                    <Select
+                      size="small"
+                      value={engine}
+                      onChange={onEngine}
+                      style={{ width: 120 }}
+                      options={[
+                        { value: 'svg', label: '真折射' },
+                        { value: 'off', label: '毛玻璃' },
+                      ]}
+                    />
+                  ) : (
+                    <Segmented
+                      value={engine}
+                      onChange={onEngine}
+                      options={[
+                        { label: 'SVG 真折射', value: 'svg' },
+                        { label: '关闭（毛玻璃）', value: 'off' },
+                      ]}
+                    />
+                  )}
+                </div>
+                <div className="group">
+                  <span className="label">降低透明度</span>
+                  <Switch checked={reduce} onChange={onReduce} />
+                </div>
               </div>
-            </DemoCard>
-
-            <DemoCard
-              id="slider"
-              title="滑杆 Slider"
-              desc="滑杆拇指为玻璃圆钮，拖动时浮起。"
-              code={`<Slider defaultValue={40} />`}
-            >
-              <div className="row slider-row">
-                <span>锐化强度</span>
-                <Slider defaultValue={40} />
-              </div>
-            </DemoCard>
-
-            <SectionTitle id="display">数据展示</SectionTitle>
-
-            <DemoCard
-              id="card"
-              title="卡片 Card"
-              desc="卡片属于内容层，按官方材质指南保持标准材质，不玻璃化。"
-              code={`<Card title="编辑队列">队列中有 3 张照片待导出。</Card>`}
-            >
-              <div className="card-row">
-                <Card title="编辑队列" size="small">队列中有 3 张照片待导出。</Card>
-                <Card title="最近导出" size="small">DSC07024.jpg 已保存到本地。</Card>
-              </div>
-            </DemoCard>
-
-            <DemoCard
-              id="table"
-              title="表格 Table（内容层：标准材质）"
-              desc="表格是内容层，保持标准材质与细边框，保证长列表可读。"
-              code={`<Table dataSource={rows} columns={columns} pagination={false} />`}
-            >
-              <Table
-                size="middle"
-                pagination={false}
-                dataSource={rows}
-                scroll={{ x: 560 }}
-                columns={[
-                  { title: '文件', dataIndex: 'name' },
-                  { title: '大小', dataIndex: 'size' },
-                  {
-                    title: '状态', dataIndex: 'status',
-                    render: (s) => <Tag color={s === '已完成' ? 'success' : s === '处理中' ? 'warning' : 'default'}>{s}</Tag>,
-                  },
-                  {
-                    title: '操作',
-                    render: () => <Button type="text" danger icon={<DeleteOutlined />}>移除</Button>,
-                  },
-                ]}
+              <OpticsDemo reduceTransparency={reduce} />
+              <h2>当前配置</h2>
+              <Code
+                code={`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${tint / 100}} engine="${engine}" reduceTransparency={${reduce}}>
+  <App />
+</LiquidGlassProvider>`}
               />
-            </DemoCard>
+            </>
+          )}
+          {slug === 'dialogs' && (
+            <div className="dialog-demo">
+              <section className="dialog-entry" aria-labelledby="dialog-draft-title">
+                <div className="entry-head">
+                  <span className="entry-icon" aria-hidden="true">
+                    <PictureOutlined />
+                  </span>
+                  <div>
+                    <h4 id="dialog-draft-title">恢复未保存的草稿</h4>
+                    <p>上次编辑的本地参数尚未保存。恢复后可继续调整，丢弃草稿则清空这些参数。</p>
+                  </div>
+                </div>
+                <ul className="entry-meta">
+                  <li>
+                    <span>照片文件</span>
+                    <b>DSC07024.ARW</b>
+                  </li>
+                  <li>
+                    <span>保存时间</span>
+                    <b>12/18 23:27</b>
+                  </li>
+                  <li>
+                    <span>包含调整</span>
+                    <span className="entry-tags">
+                      <Tag color="blue">调色</Tag>
+                      <Tag>裁剪</Tag>
+                      <Tag>风格</Tag>
+                    </span>
+                  </li>
+                </ul>
+                <div className="entry-foot">
+                  <Button type="primary" onClick={() => setDraftOpen(true)}>
+                    打开恢复草稿弹窗
+                  </Button>
+                </div>
+              </section>
 
-            <SectionTitle id="feedback">反馈</SectionTitle>
-
-            <DemoCard
-              id="modal"
-              title="弹窗 Modal"
-              desc="弹窗使用常规版液态玻璃：标题左侧是圆形感叹号图标，正文与标题左对齐，底部按钮右对齐；替换保持危险语义。"
-              code={`<Modal title="编辑所选照片" width={520} open={open} centered>…</Modal>`}
-            >
-              <div className="row">
-                <Button type="primary" onClick={() => setModalOpen(true)}>打开弹窗</Button>
-                <Button onClick={() => message.success('已加入编辑队列')}>轻提示</Button>
-                <Button onClick={() => notification.open({ title: '导出完成', description: 'DSC07024.jpg 已保存到本地。' })}>
-                  通知
-                </Button>
-              </div>
-            </DemoCard>
-
-            <DemoCard
-              id="drawer"
-              title="抽屉 Drawer"
-              desc="抽屉为贴边玻璃面，边缘带高光描边。"
-              code={`<Drawer title="编辑参数" open={open}>…</Drawer>`}
-            >
-              <Button onClick={() => setDrawerOpen(true)}>打开抽屉</Button>
-            </DemoCard>
-
-            <DemoCard
-              id="popover"
-              title="气泡 Popover 与提示 Tooltip"
-              desc="浮层使用常规版玻璃，保证文字可读。"
-              code={`<Popover title="气泡卡片" content="…"><Button>气泡</Button></Popover>`}
-            >
-              <div className="row">
-                <Popover title="气泡卡片" content="浮层使用常规版玻璃，保证文字可读。">
-                  <Button>气泡</Button>
-                </Popover>
-                <Tooltip title="工具提示也是玻璃浮层"><Button>提示</Button></Tooltip>
-              </div>
-            </DemoCard>
-
-            <DemoCard
-              id="alert"
-              title="提示 Alert"
-              desc="提示条属于语义内容，不做玻璃模糊与折射，直接沿用语义色和标准底色以保证可读。"
-              code={`<Alert type="info" showIcon title="草稿已自动保存到本地" />`}
-            >
-              <Alert type="info" showIcon title="草稿已自动保存到本地" style={{ marginBottom: 12 }} />
-              <Alert type="warning" showIcon title="队列中有照片尚未导出" />
-            </DemoCard>
-
-            <DemoCard
-              id="install"
-              title="安装与使用"
-              desc="完整接入代码如下：复制整个 liquid-glass/src 目录并保持相对导入；不改上游组件源码，可随上游同步更新。"
-            >
-              <pre className="code">{installCode}</pre>
-            </DemoCard>
-
-            <footer className="page-footer">
-              <p>
-                上游 Ant Design 采用 MIT（宽松开源）许可，本主题层保留其许可声明；
-                并非 Apple（苹果）或 Ant Design 官方出品。折射以 Chrome（谷歌浏览器）为准：
-                位移贴图加 SVG（可缩放矢量图形）滤镜实现边缘弯折与色散。大面积玻璃会增加合成开销，
-                低端设备请开启降低透明度。
-              </p>
-              <p>
-                本主题依据 Apple（苹果）官方
-                <a href="https://developer.apple.com/design/human-interface-guidelines/materials" target="_blank" rel="noreferrer">
-                  人机界面指南·材质（iOS 27 Liquid Glass 液态玻璃）
-                </a>
-                实现：玻璃只用于控件与导航层，常规版与清透版两种变体，透明度可调。
-              </p>
-              <p>
-                <a href="https://github.com/qinfeng0214/ant-design/tree/feat/liquid-glass-ios27" target="_blank" rel="noreferrer">
-                  GitHub 仓库 qinfeng0214/ant-design（分支 feat/liquid-glass-ios27）
-                </a>
-              </p>
-            </footer>
-          </main>
-
-          <aside className="toc" aria-label="本页目录">
-            <div className="toc-title">本页目录</div>
-            {TOC.map(([id, label]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                onClick={go(id)}
-                className={tocActive === id ? 'toc-link active' : 'toc-link'}
-                aria-current={tocActive === id ? 'true' : undefined}
-              >
-                {label}
-              </a>
+              <section className="dialog-entry" aria-labelledby="dialog-edit-title">
+                <div className="entry-head">
+                  <span className="entry-icon" aria-hidden="true">
+                    <PictureOutlined />
+                  </span>
+                  <div>
+                    <h4 id="dialog-edit-title">编辑所选照片</h4>
+                    <p>
+                      已有编辑队列。将这 1 张照片加入现有队列，或替换当前队列；替换会丢弃尚未导出的调整。
+                    </p>
+                  </div>
+                </div>
+                <ul className="entry-meta">
+                  <li>
+                    <span>所选照片</span>
+                    <b>1 张</b>
+                  </li>
+                  <li>
+                    <span>当前队列</span>
+                    <b>3 张待导出</b>
+                  </li>
+                  <li>
+                    <span>推荐操作</span>
+                    <b>加入现有队列</b>
+                  </li>
+                </ul>
+                <div className="entry-foot">
+                  <Button type="primary" onClick={() => setModalOpen(true)}>
+                    打开编辑照片弹窗
+                  </Button>
+                </div>
+              </section>
+            </div>
+          )}
+          {name && <Reference item={current} />}
+          <footer>
+            {[index - 1, index + 1].map((i) => (
+              <span key={i}>
+                {pages[i] && (
+                  <a href={'#' + pages[i].slug}>
+                    {i < index ? '← ' : ''}
+                    {pages[i].name || pages[i].zh}
+                    {i > index ? ' →' : ''}
+                  </a>
+                )}
+              </span>
             ))}
-          </aside>
-        </div>
+          </footer>
+        </main>
       </div>
-
       {/* 恢复草稿：常规版液态玻璃弹窗，与编辑照片共用图标、标题与正文布局 */}
       <Modal
         className="dialog-modal"
@@ -997,7 +840,9 @@ function Preview({
         centered
         onCancel={() => setDraftOpen(false)}
         footer={[
-          <Button key="cancel" autoInsertSpace={false} onClick={() => setDraftOpen(false)}>取消</Button>,
+          <Button key="cancel" autoInsertSpace={false} onClick={() => setDraftOpen(false)}>
+            取消
+          </Button>,
           <Button
             key="restore"
             type="primary"
@@ -1008,7 +853,9 @@ function Preview({
           >
             恢复草稿
           </Button>,
-          <Button key="discard" danger onClick={() => setDraftOpen(false)}>丢弃草稿</Button>,
+          <Button key="discard" danger onClick={() => setDraftOpen(false)}>
+            丢弃草稿
+          </Button>,
         ]}
       >
         <div className="dialog-body">
@@ -1026,7 +873,9 @@ function Preview({
         centered
         onCancel={() => setModalOpen(false)}
         footer={[
-          <Button key="cancel" autoInsertSpace={false} onClick={() => setModalOpen(false)}>取消</Button>,
+          <Button key="cancel" autoInsertSpace={false} onClick={() => setModalOpen(false)}>
+            取消
+          </Button>,
           <Button
             key="join"
             type="primary"
@@ -1057,15 +906,6 @@ function Preview({
           </p>
         </div>
       </Modal>
-
-      <Drawer title="编辑参数" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <Form layout="vertical">
-          <Form.Item label="曝光"><Slider defaultValue={50} /></Form.Item>
-          <Form.Item label="对比度"><Slider defaultValue={35} /></Form.Item>
-          <Form.Item label="饱和度"><Slider defaultValue={60} /></Form.Item>
-          <Button type="primary" block>应用调整</Button>
-        </Form>
-      </Drawer>
-    </>
+    </div>
   );
 }

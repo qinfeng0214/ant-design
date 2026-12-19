@@ -8,8 +8,12 @@
  * 手柄元素本身就是那个圆，::before 四边铺满手柄盒，量到的矩形就是眼睛看到的圆。
  * 标准档：轨道 54×24、手柄 20×20、内缩 2；对侧留白 32 = 行程 30 + 内缩 2。
  *
- * 第一组是 #theme 卡片原位置的开关（初始关 → 点击开），按标准档核对绝对尺寸。
- * 第二组是 #switch 演示开关：明亮外观开→关→开，再切暗色外观开→关。
+ * 预览站是 hash 路由：#theme、#switch 各自独立成页，顶栏 / 侧栏跨页常驻；切页只改
+ * location.hash 并等目标挂载，不整页刷新（深链直接带 #slug 进入也可用）。
+ *
+ * 第一组是 #theme 页的「降低透明度」开关（初始关 → 点击开），按标准档核对绝对尺寸。
+ * 第二组是 #switch 页的演示开关：明亮外观开→关→开，再在 #theme 切暗色后跳回 #switch
+ * 量暗色开→关（外观跨路由保留，正是路由切换不刷新的证据）。
  * 第三组是小号分支：预览站没有小号开关，克隆一份同一套 antd 样式的 .ant-switch-small，
  * 核对小号仍按 antd 的推导式（手柄 = 轨道高 - 2×内缩、行程 = 手柄），没被标准档撑大。
  *
@@ -27,9 +31,14 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core');
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4188/ant-design/';
-const SWITCH = '#switch .ant-switch';
+const routeUrl = (slug) => new URL(`#${slug}`, BASE_URL).href;
+const TOP_BAR = '.topbar.lg-glass';
+const SIDEBAR = '.sidebar.lg-glass';
+const SWITCH = '#switch .ant-switch[aria-label="自动保存草稿"]';
 const THEME_SWITCH = '#theme .ant-switch';
+const THEME_PAGE = '#theme .ant-segmented';
 const APPEARANCE_BTN = 'button[aria-label="切换亮暗外观"]';
+const ROUTE_TIMEOUT = 15_000;
 const CHROME = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -46,13 +55,37 @@ const check = (name, ok, detail = '') => {
 const near = (a, b, tolerance = 1) => Math.abs(a - b) <= tolerance;
 const px = (value) => value.toFixed(2);
 
-/** 独立上下文；与 optics.mjs 同尺寸视口，先把目标开关滚进视野 */
-async function open(browser, selector = SWITCH) {
+/** 等 hash 指向目标路由，并等该路由的内容页挂载（顶栏常驻，内容页独立挂载） */
+async function waitRoute(page, slug, selector = `#${slug}`) {
+  await page.waitForFunction((target) => window.location.hash === `#${target}`, slug, {
+    timeout: ROUTE_TIMEOUT,
+  });
+  await page.waitForSelector(selector, { state: 'visible', timeout: ROUTE_TIMEOUT });
+}
+
+/**
+ * 跨页切换走侧栏入口 a[href="#slug"]：只切 hash、不重新加载，外观等应用状态跨页保留。
+ */
+async function goRoute(page, slug, selector = `#${slug}`) {
+  const link = page.locator(`${SIDEBAR} a[href="#${slug}"]`).first();
+  if (await link.count()) {
+    await link.click();
+  } else {
+    await page.evaluate((target) => {
+      window.location.hash = `#${target}`;
+    }, slug);
+  }
+  await waitRoute(page, slug, selector);
+}
+
+/** 独立上下文；与 optics.mjs 同尺寸视口，深链进入目标组件页后滚进视野 */
+async function open(browser, { route = 'switch', selector = SWITCH } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.goto(BASE_URL, { waitUntil: 'load' });
-  await page.waitForSelector(selector);
-  await page.locator(selector).scrollIntoViewIfNeeded();
+  await page.goto(routeUrl(route), { waitUntil: 'load' });
+  await page.waitForSelector(TOP_BAR);
+  await waitRoute(page, route, selector);
+  await page.locator(selector).first().scrollIntoViewIfNeeded();
   return { context, page };
 }
 
@@ -156,8 +189,8 @@ if (!CHROME) throw new Error('未找到 Chrome，请用 CHROME_PATH 指定可执
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 try {
-  // 1) 主题卡片原位置的开关：初始关 → 点击开，绝对尺寸固定为标准档
-  const theme = await open(browser, THEME_SWITCH);
+  // 1) #theme 页的「降低透明度」开关：初始关 → 点击开，绝对尺寸固定为标准档
+  const theme = await open(browser, { route: 'theme', selector: THEME_SWITCH });
   const themeOff = await measure(theme.page, THEME_SWITCH);
   check('主题开关：初始为关', !themeOff.checked);
   check(
@@ -183,8 +216,8 @@ try {
   );
   await theme.context.close();
 
-  // 2) #switch 演示开关：明亮外观开 → 关 → 开，再切暗色外观开 → 关
-  const { context, page } = await open(browser);
+  // 2) #switch 演示开关：明亮外观开 → 关 → 开，再到 #theme 切暗色、跳回 #switch 开 → 关
+  const { context, page } = await open(browser, { route: 'switch', selector: SWITCH });
   const lightOn = await measure(page);
   check(
     '明亮外观已生效且唯一命中 .ant-switch',
@@ -210,8 +243,12 @@ try {
   );
   assertState('明亮·开（回弹后）', lightBack);
 
+  // 路由切换要保留外观：在 #theme 切暗色，再跳回 #switch，量到的必须是暗色
+  await goRoute(page, 'theme', THEME_PAGE);
   await page.locator(APPEARANCE_BTN).click();
   await page.waitForFunction(() => document.documentElement.dataset.lgAppearance === 'dark');
+  await goRoute(page, 'switch', SWITCH);
+  await page.locator(SWITCH).first().scrollIntoViewIfNeeded();
   await settle(page);
   const darkOn = await measure(page);
   check('暗色外观已生效', darkOn.appearance === 'dark' && darkOn.surface === '44 44 46', `${darkOn.appearance} / ${darkOn.surface}`);

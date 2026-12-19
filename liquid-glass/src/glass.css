@@ -943,11 +943,12 @@ html[data-lg-appearance='dark']:root {
 /* ---------- 分段控件：中性轨道 + 可辨的选中胶囊 ---------- */
 /* 轨道原先取「玻璃材质基元」的白色厚面：径向光斑 + 12px 40px 浮层投影都叠在轨道上，
    选中项又取 colorBgElevated（亮 #fff / 暗 #2C2C2E），与轨道同色，只剩一道阴影能分辨。
-   这里重算颜色、阴影与几何：轨道改成中性灰，选中胶囊用实色中性面 + 细影，
+   这里重算颜色与阴影：轨道改成中性灰，选中胶囊用实色中性面 + 细影，
    亮暗、浮层内、降透明 / 高对比下都能一眼看出选中项。
-   几何：令牌层已给轨道 24 高、圆角 6、trackPadding 2，这里补它管不到的两件——
-   24 是含 1px 玻璃描边的外高（height + border-box 一起钉死，描边不再把轨道撑到 26），
-   以及行 / 滑动块的 4（同心 6 − 2）。small / large / 竖向 / shape="round" 保持 antd 原尺寸 */
+   几何：外高 36 / 28 / 44、圆角 10、选中块 8、trackPadding 2 由令牌给出；antd 的标签高度
+   只减 trackPadding、没算 1px 玻璃描边，所以这里把外高与标签行高一起钉住——
+   标签行 = 外高 − 2×1 描边 − 2×2 trackPadding = 30 / 22 / 38。
+   竖向分段保持 antd 原尺寸，圆角交给令牌（shape="round" 仍由 antd 画 9999） */
 .ant-segmented {
   /* 在本元素上重算玻璃底色（基类那句 !important 背景吃这里的变量），轨道不再是一整块白面；
      降透明 / 高对比段的实色轨道也取这枚中性灰，浅色外观比纯白更衬选中胶囊 */
@@ -967,26 +968,30 @@ html[data-lg-appearance='dark']:root {
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 0 0 1px rgba(0, 0, 0, 0.04);
 }
-html:root .ant-segmented:not(.ant-segmented-sm):not(.ant-segmented-lg):not(.ant-segmented-vertical):not(.ant-segmented-shape-round) {
-  height: 24px;
+html:root .ant-segmented:not(.ant-segmented-vertical) {
+  /* 外高含 1px 玻璃描边，border-box 才不会把轨道撑到 38 */
   box-sizing: border-box;
-  /* trackPadding 钉住桌面套件的 2（antd 默认取 lineWidthBold，也是 2，这里显式写出，
-     免得业务改 lineWidth 时把内边距与下面的 18 行高一起带偏） */
-  padding: 2px !important;
-  border-radius: 6px !important;
+  height: 36px;
 }
-/* 行高 = 24 − 2×1 描边 − 2×2 trackPadding = 18，标签与轨道同高；
-   滑动块是 .ant-segmented-group 的绝对定位子元素（height: 100%），
-   组高就是 18，切换时不会溢出到描边上 */
-html:root .ant-segmented:not(.ant-segmented-sm):not(.ant-segmented-lg):not(.ant-segmented-vertical)
-  .ant-segmented-item-label {
-  min-height: 18px;
-  line-height: 18px;
+html:root .ant-segmented-sm:not(.ant-segmented-vertical) {
+  height: 28px;
 }
-/* 行/滑动块圆角 4；Radio.Button 用的是另一套类名，不受影响 */
-html:root .ant-segmented:not(.ant-segmented-sm):not(.ant-segmented-lg):not(.ant-segmented-vertical):not(.ant-segmented-shape-round)
-  :is(.ant-segmented-item, .ant-segmented-thumb) {
-  border-radius: 4px;
+html:root .ant-segmented-lg:not(.ant-segmented-vertical) {
+  height: 44px;
+}
+/* 标签与轨道同高；滑动块是 .ant-segmented-group 的绝对定位子元素（height: 100%），
+   组高就是标签行高，切换时不会溢出到描边上 */
+html:root .ant-segmented:not(.ant-segmented-vertical) .ant-segmented-item-label {
+  min-height: 30px;
+  line-height: 30px;
+}
+html:root .ant-segmented-sm:not(.ant-segmented-vertical) .ant-segmented-item-label {
+  min-height: 22px;
+  line-height: 22px;
+}
+html:root .ant-segmented-lg:not(.ant-segmented-vertical) .ant-segmented-item-label {
+  min-height: 38px;
+  line-height: 38px;
 }
 html[data-lg-appearance='dark'] .ant-segmented {
   --lg-surface: 58 58 62;
@@ -1033,7 +1038,7 @@ html[data-lg-appearance='dark'] .ant-segmented-disabled {
   --lg-seg-thumb-bg: rgba(142, 142, 147, 0.45);
 }
 /* 勾选 / 单选：antd 6 的盒体就是 .ant-checkbox / .ant-radio 本身（已无 -inner），
-   16×16 由 controlHeight 32 派生（controlInteractiveSize），几何全部交回 antd，
+   16×16 由全局 controlInteractiveSize 钉住（不随 36 基线漂移），几何全部交回 antd，
    这里只钉方框圆角 5.5；小面积控件不加滤镜，只留一道内高光保持材质一致 */
 .ant-checkbox:not(.ant-checkbox-disabled),
 .ant-radio:not(.ant-radio-disabled) {
@@ -1152,12 +1157,9 @@ html.lg-refraction .ant-color-picker-panel {
   border: 0 !important;
   box-shadow: none !important;
 }
-/* ColorPicker 触发器（默认尺寸）：文字行高继承全局 20.4286（13px × 1.5714），
-   加上 2×1 内距与 2×1 描边，实测 24.4219；钉回 20 后高度正好 24。
-   small / large 各自有尺寸档位，不参与 */
-html:root .ant-color-picker-trigger:not(.ant-color-picker-sm):not(.ant-color-picker-lg) {
-  line-height: 20px;
-}
+/* ColorPicker 触发器（默认尺寸）不再单独钉行高：
+   36 高 = 色块 28（controlHeightSM）+ 每侧 3 内距（paddingXXS 4 − 1 描边）+ 1 描边，
+   全部由令牌推出，旧的 20px 行高是为 24 档凑数，已删除 */
 
 /* ---------- 控件层补强：只点名控件，不动前半的浮层变量 ---------- */
 /* 强制色：交给系统色，去掉本层的滤镜与光斑，保留边框与焦点环 */
@@ -1313,6 +1315,14 @@ html.lg-reduce-transparency[data-lg-appearance='dark'] .ant-back-top .ant-back-t
     border: 1px solid ButtonBorder !important;
     box-shadow: none !important;
   }
+}
+
+/* ---------- 日历：日期命中区与格间距放大 ---------- */
+/* 日期格的可点区域是 .ant-picker-calendar-date 本身：只加大内距，不动 margin，
+   免得行分隔线被切成断线；日期数字行高已由 controlHeightSM 抬到 28，不再写死。
+   只动完整日历，mini 走下面的头部规则 */
+html:root .ant-picker-calendar-full .ant-picker-calendar-date {
+  padding: 8px 10px 0;
 }
 
 /* ---------- 紧凑日历：240px 头部不再挤压（仅 mini，不碰普通日历） ---------- */

@@ -1,8 +1,13 @@
 /**
  * 桌面动效与焦点回归：真实 Chrome + 真实指针 / 键盘，视口 1440×960。
  *
+ * 预览站是 hash 路由：#quick-start 首页，主题控件在 #theme，两弹窗在 #dialogs，
+ * 其余组件按 slug 独立成页。顶栏与侧栏跨页常驻，内容页随路由挂载；本套件用
+ * #slug 深链进入目标页，跨页切换走侧栏入口 a[href="#..."]，全程只切 hash、不整页
+ * 刷新（外观等应用状态跨页保留），也不假设所有演示同屏。
+ *
  * 五组互相独立的上下文，各自在预览站上复现一段桌面交互：
- * 1) 下拉菜单：在 #button 的「更多操作」按钮上按住 120ms 再松开（click 触发），
+ * 1) 下拉菜单：在 #dropdown 的「更多操作」按钮上按住 120ms 再松开（click 触发），
  *    用 rAF 逐帧采样可见的 .ant-dropdown-menu，从首次可见到动效结束，
  *    菜单左缘的 x 漂移必须 <= 1.5px，且采样窗口要覆盖完整入场动效。
  * 2) 气泡浮层：#popover 卡片第一只 .ant-btn 悬停之前就挂上 rAF 采样器，
@@ -34,14 +39,18 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core');
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4188/ant-design/';
+const routeUrl = (slug) => new URL(`#${slug}`, BASE_URL).href;
 const VIEWPORT = { width: 1440, height: 960 };
 const NAV_TIMEOUT = 100_000;
+const ROUTE_TIMEOUT = 15_000;
 const POPOVER_SAMPLE_MS = 500;
-const MORE_TRIGGER = '#button .ant-dropdown-trigger';
+const TOP_BAR = '.topbar.lg-glass';
+const SIDEBAR = '.sidebar.lg-glass';
+const MORE_TRIGGER = '#dropdown .ant-dropdown-trigger[aria-label="更多操作"]';
 const DROPDOWN_MENU = '.ant-dropdown-menu';
-const POPOVER_TRIGGER = '#popover .ant-btn';
+const POPOVER_TRIGGER = '#popover .ant-btn[aria-label="整理"]';
 const POPOVER_PANEL = '.ant-popover-container';
-const FORM_INPUT = '#form input';
+const FORM_INPUT = '#form input#name';
 const MODAL_TRIGGER_NAME = '打开编辑照片弹窗';
 const MODAL_CONTAINER = '.ant-modal-container';
 const MODAL_PRIMARY = '.ant-modal-footer .ant-btn-color-primary.ant-btn-variant-solid';
@@ -66,8 +75,31 @@ const check = (name, ok, detail = '') => {
 };
 const px = (value) => Number(value).toFixed(2);
 
-/** 独立上下文；动效断言要求系统没有开启减少运动 */
-async function open(browser) {
+/** 等 hash 指向目标路由，并等该路由的内容页挂载（顶栏常驻，内容页独立挂载） */
+async function waitRoute(page, slug, selector = `#${slug}`) {
+  await page.waitForFunction((target) => window.location.hash === `#${target}`, slug, {
+    timeout: ROUTE_TIMEOUT,
+  });
+  await page.waitForSelector(selector, { state: 'visible', timeout: ROUTE_TIMEOUT });
+}
+
+/**
+ * 跨页切换走侧栏入口 a[href="#slug"]：只切 hash、不重新加载，外观等应用状态跨页保留。
+ */
+async function goRoute(page, slug, selector = `#${slug}`) {
+  const link = page.locator(`${SIDEBAR} a[href="#${slug}"]`).first();
+  if (await link.count()) {
+    await link.click();
+  } else {
+    await page.evaluate((target) => {
+      window.location.hash = `#${target}`;
+    }, slug);
+  }
+  await waitRoute(page, slug, selector);
+}
+
+/** 独立上下文；动效断言要求系统没有开启减少运动。深链进入目标路由，等它挂载 */
+async function open(browser, route = 'quick-start', selector = `#${route}`) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     reducedMotion: 'no-preference',
@@ -75,8 +107,9 @@ async function open(browser) {
   const page = await context.newPage();
   // GitHub Pages 首屏较慢，显式给 100s 导航超时
   page.setDefaultNavigationTimeout(NAV_TIMEOUT);
-  await page.goto(BASE_URL, { waitUntil: 'load', timeout: NAV_TIMEOUT });
-  await page.waitForSelector('.demo-card#button');
+  await page.goto(routeUrl(route), { waitUntil: 'load', timeout: NAV_TIMEOUT });
+  await page.waitForSelector(TOP_BAR);
+  await waitRoute(page, route, selector);
   return { context, page };
 }
 
@@ -192,9 +225,9 @@ const pressAndHold = async (page, selector, holdMs) => {
 };
 
 async function dropdownMotion(browser) {
-  const { context, page } = await open(browser);
+  const { context, page } = await open(browser, 'dropdown', MORE_TRIGGER);
   try {
-    await bringIntoView(page, '#button');
+    await bringIntoView(page, MORE_TRIGGER);
     await startDropdownSampler(page);
     await pressAndHold(page, MORE_TRIGGER, 120);
     await page.waitForFunction(() => window.__lgMotion?.done === true, undefined, { timeout: 6000 });
@@ -378,7 +411,7 @@ const hoverCenter = async (page, selector) => {
 };
 
 async function popoverMotion(browser) {
-  const { context, page } = await open(browser);
+  const { context, page } = await open(browser, 'popover', '#popover');
   try {
     await bringIntoView(page, '#popover');
 
@@ -402,8 +435,8 @@ async function popoverMotion(browser) {
       `${frames.length} 帧 / ${span}ms`,
     );
     check(
-      '气泡：标题卡片显示「气泡卡片」',
-      frames.some((frame) => frame.title.includes('气泡卡片')),
+      '气泡：标题卡片显示「整理方式」',
+      frames.some((frame) => frame.title.includes('整理方式')),
       frames[0]?.title ?? '未找到面板',
     );
 
@@ -487,7 +520,7 @@ async function popoverMotion(browser) {
     );
     check(
       '气泡：重新打开后标题仍在',
-      reopenFrames.some((frame) => frame.title.includes('气泡卡片')),
+      reopenFrames.some((frame) => frame.title.includes('整理方式')),
       reopenFrames[0]?.title ?? '未找到面板',
     );
   } finally {
@@ -596,7 +629,7 @@ const focusInputByKeyboard = async (page) => {
 };
 
 async function inputFocus(browser) {
-  const { context, page } = await open(browser);
+  const { context, page } = await open(browser, 'form', FORM_INPUT);
   try {
     await bringIntoView(page, '#form');
     const resting = await focusState(page);
@@ -760,7 +793,7 @@ const darkModalReport = (page) =>
   }, { containerSel: MODAL_CONTAINER, primarySel: MODAL_PRIMARY, cancelSel: MODAL_CANCEL });
 
 async function darkModalHierarchy(browser) {
-  const { context, page } = await open(browser);
+  const { context, page } = await open(browser, 'theme', SEGMENTED);
   try {
     // 切到暗色外观：分段控件里的「深色」
     await bringIntoView(page, '#theme');
@@ -769,6 +802,8 @@ async function darkModalHierarchy(browser) {
     await page.mouse.move(12, VIEWPORT.height - 12);
     await settle(page);
 
+    // 暗色外观跨路由保留：切到 #dialogs 后弹窗必须仍是暗色
+    await goRoute(page, 'dialogs');
     await bringIntoView(page, '#dialogs');
     await page.getByRole('button', { name: MODAL_TRIGGER_NAME, exact: true }).click();
     await page.waitForSelector(MODAL_CONTAINER, { state: 'visible' });
@@ -952,7 +987,7 @@ const assertSegmentedSurface = (label, report) => {
 };
 
 async function segmentedSurface(browser) {
-  const { context, page } = await open(browser);
+  const { context, page } = await open(browser, 'theme', SEGMENTED);
   try {
     await bringIntoView(page, '#theme');
     await page.mouse.move(12, VIEWPORT.height - 12);

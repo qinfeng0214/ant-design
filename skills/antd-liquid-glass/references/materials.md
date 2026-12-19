@@ -17,31 +17,57 @@
 | Figma 实测 | 图层尺寸、圆角、内距 | 做过：经授权在 Figma 中用插件从 Apple 组件库（macOS 27）量取；色值仍取 Web CSS 实测 |
 | Web CSS 实测 | 本项目渲染出的计算值 | 做过（桌面 Chrome，1440×960） |
 
-下面的色值来自源码与 Web CSS 实测；尺寸、圆角与内距来自 Figma 实测（见「桌面控件尺寸」）。没量过的项不要写“已量取”，Web 适配值（折射态模糊 11、Tooltip 中文约 21、Table Row 中文行高、Switch 把手 20）也不要写成套件值。
+下面的色值来自源码与 Web CSS 实测；Web 默认尺寸取本项目舒展档（见下表），Figma 实测单列为紧凑参考，不直接当 Web 默认。没量过的项不要写“已量取”，Web 适配值（折射态模糊 11、Tooltip 中文约 21、Switch 把手 20）也不要写成套件值。
 
 测量表在线版：https://qinfeng0214.github.io/ant-design/desktop-71.html
 
-## 桌面控件尺寸（macOS 27 套件）
+## 桌面控件尺寸
 
-来源：经授权在 Figma 中使用插件，从 Apple 组件库（macOS 27）按图层实测。「套件实测」列是 **Figma 设计单位**，「本项目取值」列是落地 **CSS px**。套件值、本项目值与 Web 适配值必须分开写，不要把适配值倒填成套件值：
+### Web 默认（舒展档）
 
-| 元素 | 套件实测（Figma 设计单位） | 本项目取值（CSS px） | 说明 |
-| --- | --- | --- | --- |
-| 控件尺寸档位 | 常规 24（仅此档有量取） | 常规 24 / 小 20 / 大 32 | 小、大为项目适配，无对应量取 |
-| 默认文字按钮 | 高 24、圆角 6、横向内距 16 | 同套件值 | 按钮基本形态 |
-| Text Field | 高 24、左右内距 8 | 同套件值 | 与 Combo Box 同高 |
-| Combo Box | 高 24 | 同套件值 | |
-| Segmented | 高 24、圆角 6 | 同套件值 | |
-| Checkbox | 16、圆角 5.5 | 同套件值 | |
-| Radio | 16 | 同套件值 | |
-| Menu Item | 高 24 | 同套件值 | |
-| Dropdown / Select 下拉面板 | 圆角 12 | 同套件值 | |
-| Popover Body | 圆角 20 | 同套件值 | |
-| 折射态模糊 | — | 11 | 只在 Web：DatePicker / Select / Popover 的 `--lg-refraction-blur`，套件无对应量取 |
-| Switch | 54×24（iOS 套件 64×28） | 54×24 | 内缩 2、圆把手 20 是 Web 适配 |
-| Tooltip | 49×18、内距 3/6/2/6 | 中文约 21 高 | Web 中文行高适配 |
-| Table Row | 20 | 按中文行高适配 | Web 不照搬 20 |
-| Modal 圆角 | — | 18（用户参考图） | 项目参考适配，非套件值 |
+落地值，单位 CSS px，落在 `theme.ts` 令牌：
+
+| 元素 | 取值 | 令牌 |
+| --- | --- | --- |
+| 控件高度 | 常规 36 / 小 28 / 大 44 | `controlHeight` / `controlHeightSM` / `controlHeightLG` |
+| 控件字号 | 14 | `fontSize` |
+| 按钮、单行输入、选择、日期 | 圆角 10 | 各组件 `borderRadius` / `borderRadiusSM` / `borderRadiusLG` |
+| Segmented | 高 36、圆角 10 | 与按钮同档 |
+| 表格上下内距 | 12 / 9 / 6（默认 / middle / small） | `Table.cellPaddingBlock` / `MD` / `SM` |
+| 菜单项高 | 36 | `Menu.itemHeight` |
+| 下拉面板 / Popover / Modal | 圆角 12 / 20 / 18 | 不变 |
+| 按钮横向内距 / 单行输入左右内距 | 16 / 8 | 不变 |
+| Switch | 54×24，把手 20、上下各留 2 | 保持不变 |
+| Checkbox / Radio | 16；圆角 5.5（仅 Checkbox） | 保持不变 |
+
+- 上一版 Web 默认用 24，被反馈太窄；36 让 14px 中文一行不夹字。三档都是 Web 适配，套件只量到 24。
+- 圆角 10 只给矩形单行控件；Segmented 跟按钮同档，其余元素分开声明，不设全局圆角。
+- 表格 12 / 9 / 6 是上下内距，不是行高。
+- Checkbox 16 由 `controlHeight` 派生，改 36 档时要单独钉住 16；Switch 尺寸已固定，不受影响。
+
+### Figma 套件实测（紧凑参考）
+
+经授权在 Figma 中用插件从 Apple 组件库（macOS 27）按图层实测，「套件实测」列是 **Figma 设计单位**。只作紧凑参考，不直接当 Web 默认：
+
+| 元素 | 套件实测（Figma 设计单位） | 说明 |
+| --- | --- | --- |
+| 控件常规档 | 24（仅此档有量取） | 紧凑参考 |
+| 文字按钮 | 高 24、圆角 6、横向内距 16 | 按钮基本形态 |
+| Text Field | 高 24、左右内距 8 | 与 Combo Box 同高 |
+| Combo Box | 高 24 | |
+| Segmented | 高 24、圆角 6 | |
+| Checkbox | 16、圆角 5.5 | 与 Web 相同 |
+| Radio | 16 | 与 Web 相同 |
+| Menu Item | 高 24 | |
+| Dropdown / Select 下拉面板 | 圆角 12 | 与 Web 相同 |
+| Popover Body | 圆角 20 | 与 Web 相同 |
+| Switch | 54×24（iOS 套件 64×28） | 与 Web 相同 |
+| Tooltip | 49×18、内距 3/6/2/6 | Web 中文约 21 |
+| Table Row | 20 | 样例密度，不是行高令牌 |
+
+- 紧凑档只用于和 Figma 逐层比对、并排截图或贴齐设计稿密度；不要倒填回 Web 默认，也不要为了对齐它把全局控件改回 24。
+- Switch 内部上下留 2、圆把手 20 是 Web 适配，不是套件值；Checkbox 16 / 圆角 5.5 与 Radio 16 保持不变。
+- Tooltip 中文行高收紧到约 21 是适配，英文单行仍按 18。
 
 弹窗底部按钮（用户参考适配）：
 
@@ -53,13 +79,9 @@
 | 正文到操作区 | 32 |
 | 按钮间距 | 12 |
 
-- Modal 底部按钮的高 40 / 圆角 10 是用户参考适配，属于弹窗 footer 的例外；不要用“常规 24”改掉它，也不要扩散到全局控件。
-- 圆角按元素分开：按钮 6、Segmented 6、Checkbox 5.5、下拉面板 12、Popover Body 20、Modal 18。不要用一条全局圆角抹平。
-- Switch：套件 54×24，iOS 套件 64×28；Web 取桌面 54×24，内部上下留 2、圆把手 20 是适配结果，不是套件值。
-- Tooltip：套件单行 49×18，内距上 3 / 右 6 / 下 2 / 左 6；Web 中文行高收紧到约 21 是适配，英文单行仍按 18。
+- Modal 底部按钮的高 40、内距 26 / 32 / 12 是用户参考适配，属于弹窗 footer 的例外；不要用常规 36 改掉它，也不要扩散到全局控件。圆角 10 与 Web 默认一致，但仍由 footer 单独声明。
+- 圆角按元素分开，不设全局圆角；Checkbox、下拉面板、Popover、Modal 不在本轮调整内，保持原值。Modal 18 来自用户参考图，官方 Alert Side-by-side 是 260×152、r10 的单行告警示例，固定尺寸 + 小圆角，不能当弹窗规范，也不要因为默认圆角是 10 就把 Modal 改成 10。
 - 折射态模糊 11 是 Web 值，套件没有对应项：只给 DatePicker、Select、Popover；其他玻璃面（Modal、Drawer、Menu、Tooltip 等）保持现值，不做统一化。
-- Table Row 20 来自 Figma 样例展示密度，不是强制行高令牌；Web 按中文行高与内容适配。
-- Modal 圆角保留用户参考图的 18。官方 Alert Side-by-side 是 260×152、r10 的单行告警示例，固定尺寸 + 小圆角，不能当弹窗规范，也不要让两者互相覆盖。
 - 这些尺寸落在 `theme.ts` 令牌与 `glass.css` 的浮层圆角、`--lg-refraction-blur` 上，别在业务样式里写死。
 
 ## 文件职责
@@ -193,7 +215,7 @@
 - 语义色保持：主色、成功、警告、错误按系统色层级；全局主按钮白字，弹窗 footer 主按钮例外——亮色白底深字、暗色 `#e5e5ea` 浅底深字（hover `#fff`、active `#c7c7cc`），都显式给 hover / active。
 - 选中态：Segmented 轨道中性灰 + 实色胶囊（亮 `#fff` / 暗 `#636368`），靠明度差与细影分层；Menu 选中文字亮 `#005FC4` / 暗 `#6BB6FF`，Tabs 选中文字亮 `#0071E3` / 暗 `#6BB6FF`；分页当前页文字亮 `#0071E3` / 暗 `#6BB6FF`。亮色当前页与普通页同底色（1.00:1），只靠 1px 描边和数字区分。
 - 删除类确认：`Popconfirm` 显式 `okButtonProps={{ danger: true }}`，`Modal.confirm` 用 `okButtonProps: { danger: true }`；不要依赖主题替它变红。
-- 尺寸：常规档 24 有套件量取；小 20 / 大 32 是项目适配。圆角按元素分开（按钮 6、Segmented 6、Checkbox 5.5、下拉面板 12、Popover Body 20、Modal 18），不设全局圆角。
+- 尺寸：Web 默认走舒展档，Figma 紧凑档只作参考；圆角按元素分开，不设全局圆角。明细见「桌面控件尺寸」。
 - 动效与对比克制（团队偏好），并尊重 `prefers-reduced-motion`、`prefers-contrast`、`forced-colors`。
 
 ## 故障排查
@@ -224,6 +246,6 @@
 
 选中态与按钮（桌面 Chrome 实测，1440×960）：暗色弹窗主按钮 `#e5e5ea` 深字，静止 13.7:1、hover 16.5:1、active 10.5:1；亮色白底深字 16.5:1、active 15.2:1。Segmented 选中胶囊与轨道 1.27:1 / 1.47:1，选中文字 16.8:1 / 5.5:1。Menu 选中文字 5.57:1 / 5.73:1。分页当前页文字 4.70:1 / 7.91:1，亮色当前页与普通页同底色。删除类 `Popconfirm` 要看到 danger OK 按钮。
 
-尺寸与圆角（Figma 实测单位，见「桌面控件尺寸」）：控件常规高 24 有量取，小 20 / 大 32 为项目适配；文字按钮高 24、圆角 6、横向内距 16，Text Field 高 24、左右内距 8，Checkbox 16 / 圆角 5.5，Radio 16，Switch 54×24，Menu Item 24，下拉面板圆角 12，Popover Body 20，Tooltip 49×18（Web 中文约 21），Table Row 20（Web 按中文适配），Modal 圆角 18（用户参考适配）。Web 端另有折射态模糊 11（套件无此项）与弹窗 footer 按钮高 40 / 圆角 10（用户参考适配）。Figma 值与 Web CSS 色值分两套记：颜色不要写成“Figma 实测”，尺寸也不要写成“Web CSS 实测”。
+尺寸与圆角：按「桌面控件尺寸」的舒展档核对控件 36 / 28 / 44、圆角 10、表格 12 / 9 / 6、菜单 36；Switch、Checkbox、Radio 与弹窗 footer 尺寸未变，回归时一并看。紧凑档 24 / 6 不能写成 Web 默认，色值也不能写成“Figma 实测”。
 
 自动化冒烟：先 `npm run dev -- --port 4188` 起预览，再把临时装的 `playwright-core` 指给脚本——`npm i --prefix $env:TEMP\lg-pw playwright-core`，然后 `$env:PLAYWRIGHT_CORE_PATH = "$env:TEMP\lg-pw\node_modules\playwright-core"; node liquid-glass/preview/tests/optics.mjs`（在仓库根目录跑，退出码非 0 即失败）。

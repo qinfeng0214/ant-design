@@ -1,5 +1,8 @@
 /**
  * 桌面光学回归冒烟：真实 Chrome + 真实指针，覆盖玻璃面、内容层与无障碍偏好。
+ * 预览站是 hash 路由：#quick-start 首页、#theme 主题、#dialogs 两弹窗，其余组件按 slug
+ * 独立成页（如 #table）。顶栏与侧栏跨页常驻，内容页随路由挂载、走 hash 不整页刷新；
+ * 套件因此不假设所有演示同屏，进入页面时等目标挂载，跨页用侧栏入口 a[href="#..."] 切。
  * 倒数第二组是真实折射回归：临时注入条纹背景与单挂 lg-refraction 的透明面，
  * 对比开关滤镜两张截图，确认边缘弯折存在而中心不整面位移。
  * 最后一组是 .lg-glass 环境采样：临时放纯色容器与固定工具栏，动态插入渐变 / 内联 SVG
@@ -20,8 +23,10 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core');
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4188/ant-design/';
+const routeUrl = (slug) => new URL(`#${slug}`, BASE_URL).href;
 const TOP_BAR = '.topbar.lg-glass';
-const GLASS = { topbar: TOP_BAR, sidebar: '.sidebar.lg-glass', table: '.ant-table' };
+const SIDEBAR = '.sidebar.lg-glass';
+const ROUTE_TIMEOUT = 15_000;
 const CHROME = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -35,6 +40,30 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed += 1;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok || !detail ? '' : ` <- ${detail}`}`);
 };
+
+/** 等 hash 指向目标路由，并等该路由的内容页挂载（顶栏常驻，内容页独立挂载） */
+async function waitRoute(page, slug, selector = `#${slug}`) {
+  await page.waitForFunction((target) => window.location.hash === `#${target}`, slug, {
+    timeout: ROUTE_TIMEOUT,
+  });
+  await page.waitForSelector(selector, { state: 'visible', timeout: ROUTE_TIMEOUT });
+}
+
+/**
+ * 跨页切换走侧栏入口 a[href="#slug"]：既验证侧栏入口都是 hash 链接，
+ * 又只用 hash 切页、不重新加载，因此主题参数与暗色外观跨页保留。
+ */
+async function goRoute(page, slug, selector = `#${slug}`) {
+  const link = page.locator(`${SIDEBAR} a[href="#${slug}"]`).first();
+  if (await link.count()) {
+    await link.click();
+  } else {
+    await page.evaluate((target) => {
+      window.location.hash = `#${target}`;
+    }, slug);
+  }
+  await waitRoute(page, slug, selector);
+}
 
 /** 一次 evaluate 读取多个元素的关键样式；lit 表示指针高光是否生效 */
 const snap = (page, selectors) =>
@@ -52,16 +81,17 @@ const snap = (page, selectors) =>
     }];
   })), selectors);
 
-/** 独立上下文；media 在首屏渲染前模拟系统偏好 */
-async function open(browser, options = {}, media = []) {
+/** 独立上下文；media 在首屏渲染前模拟系统偏好。默认深链落在 #quick-start 首页 */
+async function open(browser, options = {}, media = [], route = 'quick-start') {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   const page = await context.newPage();
   if (media.length) {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: media });
   }
-  await page.goto(BASE_URL, { waitUntil: 'load' });
+  await page.goto(routeUrl(route), { waitUntil: 'load' });
   await page.waitForSelector(TOP_BAR);
+  await waitRoute(page, route);
   return { context, page };
 }
 
@@ -80,17 +110,28 @@ if (!CHROME) throw new Error('未找到 Chrome，请用 CHROME_PATH 指定可执
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 try {
-  // 1) 玻璃面：指针光照、侧栏折射、内容层、弹窗
+  // 1) 玻璃面：指针光照、侧栏折射、内容层、弹窗（跨 #table / #dialogs 两个独立路由）
   const base = await open(browser);
   await base.page.waitForFunction(() => document.documentElement.classList.contains('lg-refraction'));
   const before = await snap(base.page, { topbar: TOP_BAR });
   await moveOverTopbar(base.page);
-  const after = await snap(base.page, GLASS);
+  const after = await snap(base.page, { topbar: TOP_BAR, sidebar: SIDEBAR });
   check('顶栏指针移动后 backgroundImage 变化', before.topbar.bg !== after.topbar.bg && after.topbar.bg.includes('radial-gradient'), after.topbar.bg);
   check('顶栏写入指针高光', after.topbar.lit);
   check('侧栏引用 lg-refraction-side', after.sidebar.filter.includes('lg-refraction-side'), after.sidebar.filter);
-  check('表格内容层保持实色', after.table.filter === 'none' && after.table.bg === 'none' && after.table.color === 'rgb(255, 255, 255)', JSON.stringify(after.table));
-  await base.page.getByRole('button', { name: '打开弹窗', exact: true }).click();
+
+  // 切页前打标记：hash 路由不得触发整页刷新，标记必须还在
+  await base.page.evaluate(() => { window.__lgRouteMarker = 'kept'; });
+  await goRoute(base.page, 'table', '#table .ant-table');
+  const table = await snap(base.page, { table: '#table .ant-table' });
+  check('表格内容层保持实色', table.table.filter === 'none' && table.table.bg === 'none' && table.table.color === 'rgb(255, 255, 255)', JSON.stringify(table.table));
+  check(
+    'hash 切页不刷新（页面内标记仍在）',
+    (await base.page.evaluate(() => window.__lgRouteMarker)) === 'kept',
+  );
+
+  await goRoute(base.page, 'dialogs');
+  await base.page.getByRole('button', { name: '打开编辑照片弹窗', exact: true }).click();
   await base.page.waitForSelector('.ant-modal-container', { state: 'visible' });
   const modal = await snap(base.page, { modal: '.ant-modal-container' });
   check('弹窗为玻璃面并挂真折射', modal.modal.filter.includes('lg-refraction') && modal.modal.radius === '18px', JSON.stringify(modal.modal));
@@ -122,6 +163,7 @@ try {
 
   // 5) 自动明暗：跟随系统
   const auto = await open(browser, { colorScheme: 'dark' });
+  await goRoute(auto.page, 'theme', '#theme .ant-segmented');
   await auto.page.locator('.ant-segmented-item', { hasText: '跟随系统' }).click();
   await auto.page.waitForFunction(() => document.documentElement.dataset.lgAppearance === 'dark');
   const darkSurface = await surface(auto.page);

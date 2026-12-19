@@ -1,0 +1,1169 @@
+[
+  {
+    "name": "Affix",
+    "zh": "固钉",
+    "group": "其他",
+    "description": "将页面元素钉在可视范围。",
+    "slug": "affix",
+    "props": [
+      ["offsetTop", "距离窗口顶部达到指定偏移量后触发", "number", "0"],
+      ["offsetBottom", "距离窗口底部达到指定偏移量后触发", "number", "-"],
+      ["target", "设置 Affix 需要监听其滚动事件的元素，值为一个返回对应 DOM 元素的函数", "() => Window | HTMLElement | null", "() => window"],
+      ["onChange", "固定状态改变时触发的回调函数", "(affixed?: boolean) => void", "-"]
+    ]
+  },
+  {
+    "name": "Alert",
+    "zh": "警告提示",
+    "group": "反馈",
+    "description": "警告提示，展现需要关注的信息。",
+    "slug": "alert",
+    "props": [
+      ["type", "指定警告提示的样式，有四种选择 success、info、warning、error", "string", "info，banner 模式下默认值为 warning"],
+      ["title", "警告提示内容", "ReactNode", "-"],
+      ["description", "警告提示的辅助性文字介绍", "ReactNode", "-"],
+      ["showIcon", "是否显示辅助图标", "boolean", "false，banner 模式下默认值为 true"],
+      ["closable", "可关闭配置", "boolean | ClosableType & React.AriaAttributes", "false"],
+      ["banner", "是否用作顶部公告", "boolean", "false"],
+      ["action", "自定义操作项", "ReactNode", "-"],
+      ["icon", "自定义图标，showIcon 为 true 时有效", "ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Anchor",
+    "zh": "锚点",
+    "group": "导航",
+    "description": "用于跳转到页面指定位置。",
+    "slug": "anchor",
+    "props": [
+      ["items", "数据化配置选项内容，支持通过 children 嵌套", "{ key, href, title, target, children }[]", "-"],
+      ["direction", "设置导航方向", "vertical | horizontal", "vertical"],
+      ["offsetTop", "距离窗口顶部达到指定偏移量后触发", "number", "0"],
+      ["targetOffset", "锚点滚动偏移量，默认与 offsetTop 相同，例子", "number", "-"],
+      ["affix", "固定模式", "boolean | Omit<AffixProps, 'offsetTop' | 'target' | 'children'>", "true"],
+      ["getContainer", "指定滚动的容器", "() => HTMLElement", "() => window"],
+      ["onChange", "监听锚点链接改变", "(currentActiveLink: string) => void", "-"]
+    ]
+  },
+  {
+    "name": "AutoComplete",
+    "zh": "自动完成",
+    "group": "数据录入",
+    "description": "输入框自动完成功能。",
+    "slug": "auto-complete",
+    "props": [
+      ["options", "数据化配置选项内容，相比 jsx 定义会获得更好的渲染性能", "{ label, value }[]", "-"],
+      ["value", "指定当前选中的条目", "string", "-"],
+      ["onChange", "选中 option，或 input 的 value 变化时，调用此函数", "function(value)", "-"],
+      ["onSelect", "被选中时调用，参数为选中项的 value 值", "function(value, option)", "-"],
+      ["placeholder", "输入框提示", "string", "-"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "false"],
+      ["disabled", "是否禁用", "boolean", "false"],
+      ["defaultActiveFirstOption", "是否默认高亮第一个选项", "boolean", "true"]
+    ]
+  },
+  {
+    "name": "Avatar",
+    "zh": "头像",
+    "group": "数据展示",
+    "description": "用来代表用户或事物，支持图片、图标或字符展示。",
+    "slug": "avatar",
+    "props": [
+      ["src", "图片类头像的资源地址或者图片元素", "string | ReactNode", "-"],
+      ["size", "设置头像的大小", "number | large | medium | small | { xs: number, sm: number, ...}", "medium"],
+      ["shape", "指定头像的形状", "circle | square", "circle"],
+      ["icon", "设置头像的自定义图标", "ReactNode", "-"],
+      ["srcSet", "设置图片类头像响应式资源地址", "string", "-"],
+      ["alt", "图像无法显示时的替代文本", "string", "-"],
+      ["gap", "字符类型距离左右两侧边界单位像素", "number", "4"],
+      ["onError", "图片加载失败的事件，返回 false 会关闭组件默认的 fallback 行为", "() => boolean", "-"]
+    ]
+  },
+  {
+    "name": "BackTop",
+    "zh": "回到顶部",
+    "group": "其他",
+    "description": "返回页面顶部的操作按钮，滚动到一定高度后显示。",
+    "slug": "back-top",
+    "props": [
+      ["visibilityHeight", "滚动高度达到此参数值才出现回到顶部按钮", "number", "400"],
+      ["target", "设置需要监听其滚动事件的元素", "() => HTMLElement | Window | Document", "-"],
+      ["duration", "回到顶部所需时间（毫秒）", "number", "450"],
+      ["onClick", "点击按钮时的回调", "(event) => void", "-"]
+    ]
+  },
+  {
+    "name": "Badge",
+    "zh": "徽标数",
+    "group": "数据展示",
+    "description": "图标右上角的圆形徽标数字。",
+    "slug": "badge",
+    "props": [
+      ["count", "展示的数字，大于 overflowCount 时显示为 overflowCount+，为 0 时隐藏", "ReactNode", "-"],
+      ["dot", "不展示数字，只有一个小红点", "boolean", "false"],
+      ["status", "设置 Badge 为状态点", "success | processing | default | error | warning", "-"],
+      ["text", "在设置了 status 的前提下有效，设置状态点的文本", "ReactNode", "-"],
+      ["color", "自定义小圆点的颜色", "string", "-"],
+      ["overflowCount", "展示封顶的数字值", "number", "99"],
+      ["showZero", "当数值为 0 时，是否展示 Badge", "boolean", "false"],
+      ["size", "在设置了 count 的前提下有效，设置小圆点的大小", "medium | small", "medium"]
+    ]
+  },
+  {
+    "name": "BorderBeam",
+    "zh": "边框流光",
+    "group": "其他",
+    "description": "为容器边框提供持续流动的装饰性高亮效果。",
+    "slug": "border-beam",
+    "props": [
+      ["color", "流光颜色配置，支持单色字符串或渐变停靠点数组。percent 使用 0 ~ 100 的输入区间，组件会在内部为尾部透明过渡预留空间", "string | { color: string; percent: number }[]", "-"],
+      ["size", "流光可见段的尺寸，数字类型按像素处理", "number | string", "100"],
+      ["count", "均匀分布的流光数量，应为正整数", "number", "1"],
+      ["duration", "流光完成一圈动画的时间，单位秒", "number", "6"],
+      ["lineWidth", "流光线宽，数字类型按像素处理", "number | string", "1px"],
+      ["items", "每条流光的配置。数组长度决定流光数量，并且优先于 count。数组项未设置的属性会继承顶层的 color、lineWidth、outset 和 size", "BorderBeamItem[]", "-"],
+      ["outset", "流光层相对容器边缘的外扩距离，遇到裁剪容器时可设为 0", "number | string", "-"],
+      ["children", "边框内需要渲染的内容", "ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Breadcrumb",
+    "zh": "面包屑",
+    "group": "导航",
+    "description": "显示当前页面在系统层级结构中的位置，并能向上返回。",
+    "slug": "breadcrumb",
+    "props": [
+      ["items", "路由栈信息（>=5.3.0 推荐使用，旧版请使用 Breadcrumb.Item 子组件方式）", "ItemType[]", "-"],
+      ["separator", "分隔符自定义", "ReactNode", "/"],
+      ["itemRender", "自定义链接函数，和 react-router 配合使用，详见示例", "(route, params, routes, paths) => ReactNode", "-"],
+      ["params", "路由的参数", "object", "-"],
+      ["dropdownIcon", "自定义下拉图标", "ReactNode", "DownOutlined"]
+    ]
+  },
+  {
+    "name": "Button",
+    "zh": "按钮",
+    "group": "通用",
+    "description": "按钮用于开始一个即时操作。",
+    "slug": "button",
+    "props": [
+      ["type", "语法糖，设置按钮类型。当设置 variant 与 color 时以后者为准", "primary | dashed | link | text | default", "default"],
+      ["size", "设置按钮大小", "large | medium | small", "medium"],
+      ["onClick", "点击按钮时的回调", "(event: React.MouseEvent<HTMLElement, MouseEvent>) => void", "-"],
+      ["disabled", "设置按钮失效状态", "boolean", "false"],
+      ["loading", "设置按钮载入状态", "boolean | { delay: number, icon: ReactNode }", "false"],
+      ["icon", "设置按钮的图标组件", "ReactNode", "-"],
+      ["danger", "语法糖，设置危险按钮。当设置 color 时会以后者为准", "boolean", "false"],
+      ["variant", "设置按钮的变体", "outlined | dashed | solid | filled | text | link", "outlined"]
+    ]
+  },
+  {
+    "name": "Calendar",
+    "zh": "日历",
+    "group": "数据展示",
+    "description": "按照日历形式展示数据的容器。",
+    "slug": "calendar",
+    "props": [
+      ["value", "展示日期", "dayjs", "-"],
+      ["defaultValue", "默认展示的日期", "dayjs", "-"],
+      ["onChange", "日期变化回调", "function(date: Dayjs)", "-"],
+      ["onSelect", "选择日期回调，包含来源信息", "function(date: Dayjs, info: { source: 'year' | 'month' | 'date' | 'customize' })", "-"],
+      ["cellRender", "自定义单元格的内容", "function(current: dayjs, info: { prefixCls: string, originNode: React.ReactElement, today: dayjs, range?: 'start' | 'end', type: PanelMode, locale?: Locale, subType?: 'hour' | 'minute' | 'second' | 'meridiem' }) => React.ReactNode", "-"],
+      ["fullscreen", "是否全屏显示", "boolean", "true"],
+      ["disabledDate", "不可选择的日期，参数为当前 value，注意使用时不要直接修改", "(currentDate: Dayjs) => boolean", "-"],
+      ["mode", "初始模式", "month | year", "month"]
+    ]
+  },
+  {
+    "name": "Card",
+    "zh": "卡片",
+    "group": "数据展示",
+    "description": "通用卡片容器。",
+    "slug": "card",
+    "props": [
+      ["title", "卡片标题", "ReactNode", "-"],
+      ["extra", "卡片右上角的操作区域", "ReactNode", "-"],
+      ["cover", "卡片封面", "ReactNode", "-"],
+      ["actions", "卡片操作组，位置在卡片底部", "Array<ReactNode>", "-"],
+      ["hoverable", "鼠标移过时可浮起", "boolean", "false"],
+      ["loading", "当卡片内容还在加载中时，可以用 loading 展示一个占位", "boolean", "false"],
+      ["variant", "形态变体", "outlined | borderless", "outlined"],
+      ["size", "card 的尺寸", "medium | small", "medium"]
+    ]
+  },
+  {
+    "name": "Carousel",
+    "zh": "走马灯",
+    "group": "数据展示",
+    "description": "一组轮播的区域。",
+    "slug": "carousel",
+    "props": [
+      ["autoplay", "是否自动切换，如果为 object 可以指定 dotDuration 来展示指示点进度条", "boolean | { dotDuration?: boolean }", "false"],
+      ["dots", "是否显示面板指示点，如果为 object 则可以指定 dotsClass", "boolean | { className?: string }", "true"],
+      ["arrows", "是否显示箭头", "boolean", "false"],
+      ["effect", "动画效果函数", "scrollx | fade", "scrollx"],
+      ["speed", "切换动效的时间（毫秒）", "number", "500"],
+      ["autoplaySpeed", "自动切换的间隔（毫秒）", "number", "3000"],
+      ["infinite", "是否无限循环切换（实现方式是复制两份 children 元素，如果子元素有副作用则可能会引发 bug）", "boolean", "true"],
+      ["adaptiveHeight", "高度自适应", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Cascader",
+    "zh": "级联选择",
+    "group": "数据录入",
+    "description": "级联选择框。",
+    "slug": "cascader",
+    "props": [
+      ["options", "可选项数据源", "Option[]", "-"],
+      ["value", "指定选中项", "string[] | number[]", "-"],
+      ["defaultValue", "默认的选中项", "string[] | number[]", "[]"],
+      ["onChange", "选择完成后的回调", "(value, selectedOptions) => void", "-"],
+      ["placeholder", "输入框占位文本", "string", "-"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "true"],
+      ["showSearch", "在选择框中显示搜索框", "boolean | Object", "false"],
+      ["disabled", "禁用", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Checkbox",
+    "zh": "多选框",
+    "group": "数据录入",
+    "description": "收集用户的多项选择。",
+    "slug": "checkbox",
+    "props": [
+      ["checked", "指定当前是否选中", "boolean", "false"],
+      ["onChange", "变化时的回调函数", "(e: CheckboxChangeEvent) => void", "-"],
+      ["disabled", "失效状态", "boolean", "false"],
+      ["indeterminate", "设置 indeterminate 状态，只负责样式控制", "boolean", "false"],
+      ["defaultChecked", "初始是否选中", "boolean", "false"],
+      ["options", "指定可选项", "string[] | number[] | Option[]", "[]"],
+      ["value", "指定选中的选项", "(string | number | boolean)[]", "[]"]
+    ]
+  },
+  {
+    "name": "Col",
+    "zh": "栅格列",
+    "group": "布局",
+    "description": "24 栅格系统的列容器，用于按比例划分列宽并支持响应式配置。",
+    "slug": "col",
+    "props": [
+      ["span", "栅格占位格数，为 0 时相当于 display: none", "number", "-"],
+      ["offset", "栅格左侧的间隔格数，间隔内不可以有栅格", "number", "0"],
+      ["flex", "flex 布局属性。数字类型对应 'flex: n n auto'；字符串类型直接透传（例如纯数字字符串 'n' 对应 'flex: n 1 0'）", "string | number", "-"],
+      ["order", "栅格顺序", "number", "0"],
+      ["push", "栅格向右移动格数", "number", "0"],
+      ["pull", "栅格向左移动格数", "number", "0"],
+      ["xs", "窗口宽度 < 576px 响应式栅格，可为栅格数或一个包含其他属性的对象", "number | object", "-"],
+      ["md", "窗口宽度 ≥ 768px 响应式栅格，可为栅格数或一个包含其他属性的对象", "number | object", "-"]
+    ]
+  },
+  {
+    "name": "Collapse",
+    "zh": "折叠面板",
+    "group": "数据展示",
+    "description": "可以折叠/展开的内容区域。",
+    "slug": "collapse",
+    "props": [
+      ["items", "折叠项目内容", "ItemType[]", "-"],
+      ["activeKey", "当前激活 tab 面板的 key", "string[] | string | number[] | number", "手风琴模式下默认第一个元素"],
+      ["defaultActiveKey", "初始化选中面板的 key", "string[] | string | number[] | number", "-"],
+      ["accordion", "手风琴模式", "boolean", "false"],
+      ["onChange", "切换面板的回调", "function", "-"],
+      ["ghost", "使折叠面板透明且无边框", "boolean", "false"],
+      ["expandIcon", "自定义切换图标", "(panelProps) => ReactNode", "-"],
+      ["size", "设置折叠面板大小", "large | medium | small", "medium"]
+    ]
+  },
+  {
+    "name": "ColorPicker",
+    "zh": "颜色选择器",
+    "group": "数据录入",
+    "description": "用于选择颜色。",
+    "slug": "color-picker",
+    "props": [
+      ["value", "颜色的值", "ColorType", "-"],
+      ["defaultValue", "颜色默认的值", "ColorType", "-"],
+      ["onChange", "颜色变化的回调", "(value: Color, css: string) => void", "-"],
+      ["onChangeComplete", "颜色选择完成的回调，通过 onChangeComplete 对 value 受控时拖拽不会改变展示颜色", "(value: Color) => void", "-"],
+      ["presets", "预设的颜色", "PresetColorType[]", "-"],
+      ["showText", "显示颜色文本", "boolean | (color: Color) => React.ReactNode", "-"],
+      ["disabled", "禁用颜色选择器", "boolean", "-"],
+      ["format", "颜色格式", "rgb | hex | hsb", "-"]
+    ]
+  },
+  {
+    "name": "DatePicker",
+    "zh": "日期选择框",
+    "group": "数据录入",
+    "description": "输入或选择日期的控件。",
+    "slug": "date-picker",
+    "props": [
+      ["value", "日期", "dayjs", "-"],
+      ["defaultValue", "默认日期，如果开始时间或结束时间为 null 或者 undefined，日期范围将是一个开区间", "dayjs", "-"],
+      ["onChange", "时间发生变化的回调", "function(date: dayjs | null, dateString: string | null)", "-"],
+      ["format", "设置日期格式，为数组时支持多格式匹配，展示以第一个为准，配置参考 dayjs 的 format 规则", "formatType", "-"],
+      ["placeholder", "输入框提示文字", "string | [string, string]", "-"],
+      ["disabled", "禁用", "boolean", "false"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "true"],
+      ["showTime", "增加时间选择功能", "Object | boolean", "-"]
+    ]
+  },
+  {
+    "name": "Descriptions",
+    "zh": "描述列表",
+    "group": "数据展示",
+    "description": "展示多个只读字段的组合。",
+    "slug": "descriptions",
+    "props": [
+      ["items", "描述列表项内容", "DescriptionsItem[]", "-"],
+      ["title", "描述列表的标题，显示在最顶部", "ReactNode", "-"],
+      ["column", "一行的 DescriptionItems 数量，可以写成数字或支持响应式的对象写法 { xs: 8, sm: 16, md: 24}", "number | Partial<Record<Breakpoint, number>>", "3"],
+      ["bordered", "是否展示边框", "boolean", "false"],
+      ["layout", "描述布局", "horizontal | vertical", "horizontal"],
+      ["extra", "描述列表的操作区域，显示在右上方", "ReactNode", "-"],
+      ["size", "设置列表的大小。可以设置为 medium 、small, 或不填", "large | medium | small", "large"],
+      ["colon", "配置 Descriptions.Item 的 colon 的默认值。表示是否显示 label 后面的冒号", "boolean", "true"]
+    ]
+  },
+  {
+    "name": "Divider",
+    "zh": "分割线",
+    "group": "布局",
+    "description": "区隔内容的分割线。",
+    "slug": "divider",
+    "props": [
+      ["orientation", "水平或垂直类型", "horizontal | vertical", "horizontal"],
+      ["dashed", "是否虚线", "boolean", "false"],
+      ["plain", "文字是否显示为普通正文样式", "boolean", "false"],
+      ["vertical", "是否垂直，和 orientation 同时配置以 orientation 优先", "boolean", "false"],
+      ["variant", "分割线是虚线、点线还是实线", "dashed | dotted | solid", "solid"],
+      ["size", "间距大小，仅对水平布局有效", "small | medium | large", "-"],
+      ["titlePlacement", "分割线标题的位置", "start | end | center", "center"],
+      ["children", "嵌套的标题内容", "ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Drawer",
+    "zh": "抽屉",
+    "group": "反馈",
+    "description": "屏幕边缘滑出的浮层面板。",
+    "slug": "drawer",
+    "props": [
+      ["open", "Drawer 是否可见", "boolean", "false"],
+      ["onClose", "点击遮罩层或左上角叉或取消按钮的回调", "function(e)", "-"],
+      ["title", "标题", "ReactNode", "-"],
+      ["placement", "抽屉的方向", "top | right | bottom | left", "right"],
+      ["size", "预设抽屉宽度（或高度），default 378px 和 large 736px，或自定义数字", "'default' | 'large' | number | string", "'default'"],
+      ["footer", "抽屉的页脚", "ReactNode", "-"],
+      ["extra", "抽屉右上角的操作区域", "ReactNode", "-"],
+      ["closable", "是否显示关闭按钮。可通过 placement 配置其位置", "boolean | { closeIcon?: React.ReactNode; disabled?: boolean; placement?: 'start' | 'end' }", "true"]
+    ]
+  },
+  {
+    "name": "Dropdown",
+    "zh": "下拉菜单",
+    "group": "导航",
+    "description": "向下弹出的列表。",
+    "slug": "dropdown",
+    "props": [
+      ["menu", "菜单配置项", "MenuProps", "-"],
+      ["trigger", "触发下拉的行为，移动端不支持 hover", "('click' | 'hover' | 'contextMenu')[]", "[hover]"],
+      ["placement", "菜单弹出位置：top topLeft topRight bottom bottomLeft bottomRight left leftTop leftBottom right rightTop rightBottom", "string", "bottomLeft"],
+      ["open", "菜单是否显示", "boolean", "-"],
+      ["onOpenChange", "菜单显示状态改变时调用", "(open: boolean, info: { source: 'trigger' | 'menu' }) => void", "-"],
+      ["arrow", "下拉框箭头是否显示", "boolean | { pointAtCenter: boolean }", "false"],
+      ["disabled", "菜单是否禁用", "boolean", "-"],
+      ["popupRender", "自定义弹出框内容", "(menus: ReactNode) => ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Empty",
+    "zh": "空状态",
+    "group": "数据展示",
+    "description": "空状态时的展示占位图。",
+    "slug": "empty",
+    "props": [
+      ["description", "自定义描述内容", "ReactNode", "-"],
+      ["image", "设置显示图片，为 string 时表示自定义图片地址。", "ReactNode", "Empty.PRESENTED_IMAGE_DEFAULT"],
+      ["children", "自定义空状态的内容，传入后优先于 image 与 description 展示", "ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Flex",
+    "zh": "弹性布局",
+    "group": "布局",
+    "description": "用于对齐的弹性布局容器。",
+    "slug": "flex",
+    "props": [
+      ["vertical", "flex 主轴的方向是否垂直，使用 flex-direction: column", "boolean", "false"],
+      ["wrap", "设置元素单行显示还是多行显示", "flex-wrap | boolean", "nowrap"],
+      ["justify", "设置元素在主轴方向上的对齐方式", "justify-content", "normal"],
+      ["align", "设置元素在交叉轴方向上的对齐方式", "align-items", "normal"],
+      ["gap", "设置网格之间的间隙", "small | medium | large | string | number", "-"],
+      ["flex", "flex CSS 简写属性", "flex", "normal"],
+      ["component", "自定义元素类型", "React.ComponentType", "div"],
+      ["orientation", "主轴的方向类型", "horizontal | vertical", "horizontal"]
+    ]
+  },
+  {
+    "name": "FloatButton",
+    "zh": "悬浮按钮",
+    "group": "通用",
+    "description": "悬浮于页面上方的按钮。",
+    "slug": "float-button",
+    "props": [
+      ["type", "设置按钮类型", "default | primary", "default"],
+      ["icon", "自定义图标", "ReactNode", "-"],
+      ["content", "文字及其它内容", "ReactNode", "-"],
+      ["tooltip", "气泡卡片的内容", "ReactNode | TooltipProps", "-"],
+      ["shape", "设置按钮形状", "circle | square", "circle"],
+      ["href", "点击跳转的地址，指定此属性 button 的行为和 a 链接一致", "string", "-"],
+      ["badge", "带徽标数字的悬浮按钮（不支持 status 以及相关属性）", "BadgeProps", "-"],
+      ["onClick", "点击按钮时的回调", "(event) => void", "-"]
+    ]
+  },
+  {
+    "name": "Form",
+    "zh": "表单",
+    "group": "数据录入",
+    "description": "高性能表单控件，自带数据域管理。包含数据录入、校验以及对应样式。",
+    "slug": "form",
+    "props": [
+      ["layout", "表单布局。horizontal 布局默认在视口宽度不超过 575px 时将标签和控件上下排列，可通过 labelCol 和 wrapperCol 的 xs 配置自定义窄屏下的列宽", "horizontal | vertical | inline", "horizontal"],
+      ["onFinish", "提交表单且数据验证成功后回调事件", "function(values)", "-"],
+      ["onFinishFailed", "提交表单且数据验证失败后回调事件", "function({ values, errorFields, outOfDate })", "-"],
+      ["initialValues", "表单默认值，只有初始化以及重置时生效", "object", "-"],
+      ["labelCol", "label 标签布局，同 Col 组件，设置 span、offset 值，如 {span: 3, offset: 12} 或 sm: {span: 3, offset: 12}", "object", "-"],
+      ["wrapperCol", "需要为输入控件设置布局样式时，使用该属性，用法同 labelCol", "object", "-"],
+      ["disabled", "设置表单组件禁用，仅对 antd 组件有效", "boolean", "false"],
+      ["variant", "表单内控件变体", "outlined | borderless | filled | underlined", "outlined"]
+    ]
+  },
+  {
+    "name": "Image",
+    "zh": "图片",
+    "group": "数据展示",
+    "description": "可预览的图片。",
+    "slug": "image",
+    "props": [
+      ["src", "图片地址", "string", "-"],
+      ["preview", "预览参数，为 false 时禁用", "boolean | PreviewType", "true"],
+      ["width", "图像宽度", "string | number", "-"],
+      ["height", "图像高度", "string | number", "-"],
+      ["placeholder", "加载占位，支持 ReactNode 或配置对象", "PlaceholderType", "-"],
+      ["fallback", "加载失败容错地址", "string", "-"],
+      ["alt", "图像描述", "string", "-"],
+      ["onError", "加载错误回调", "(event: Event) => void", "-"]
+    ]
+  },
+  {
+    "name": "Input",
+    "zh": "输入框",
+    "group": "数据录入",
+    "description": "通过鼠标或键盘输入内容，是最基础的表单域的包装。",
+    "slug": "input",
+    "props": [
+      ["value", "输入框内容", "string", "-"],
+      ["onChange", "输入框内容变化时的回调", "function(e)", "-"],
+      ["placeholder", "输入框占位文本", "string", "-"],
+      ["disabled", "是否禁用状态，默认为 false", "boolean", "false"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "false"],
+      ["prefix", "带有前缀图标的 input", "ReactNode", "-"],
+      ["suffix", "带有后缀图标的 input", "ReactNode", "-"],
+      ["maxLength", "最大长度", "number", "-"]
+    ]
+  },
+  {
+    "name": "InputNumber",
+    "zh": "数字输入框",
+    "group": "数据录入",
+    "description": "通过鼠标或键盘，输入范围内的数值。",
+    "slug": "input-number",
+    "props": [
+      ["value", "当前值", "number", "-"],
+      ["onChange", "变化回调", "function(value: number | string | null)", "-"],
+      ["min", "最小值", "number", "Number.MIN_SAFE_INTEGER"],
+      ["max", "最大值", "number", "Number.MAX_SAFE_INTEGER"],
+      ["step", "每次改变步数，可以为小数", "number | string", "1"],
+      ["precision", "数值精度，配置 formatter 时会以 formatter 为准", "number", "-"],
+      ["disabled", "禁用", "boolean", "false"],
+      ["formatter", "指定输入框展示值的格式", "function(value: number | string, info: { userTyping: boolean, input: string }): string", "-"]
+    ]
+  },
+  {
+    "name": "Layout",
+    "zh": "布局",
+    "group": "布局",
+    "description": "协助进行页面级整体布局。",
+    "slug": "layout",
+    "props": [
+      ["hasSider", "表示子元素里有 Sider，一般不用指定。可用于服务端渲染时避免样式闪动", "boolean", "-"],
+      ["collapsible", "是否可收起", "boolean", "false"],
+      ["collapsed", "当前收起状态", "boolean", "-"],
+      ["width", "宽度", "number | string", "200"],
+      ["breakpoint", "触发响应式布局的断点", "xs | sm | md | lg | xl | xxl | xxxl", "-"],
+      ["theme", "主题颜色", "light | dark", "dark"],
+      ["trigger", "自定义 trigger，设置为 null 时隐藏 trigger", "ReactNode", "-"],
+      ["onCollapse", "展开-收起时的回调函数，有点击 trigger 以及响应式反馈两种方式可以触发", "(collapsed, type) => {}", "-"]
+    ]
+  },
+  {
+    "name": "List",
+    "zh": "列表",
+    "group": "数据展示",
+    "description": "最基础的列表展示，可承载文字、列表、图片、段落。",
+    "slug": "list",
+    "props": [
+      ["dataSource", "列表数据源", "any[]", "-"],
+      ["renderItem", "当使用 dataSource 时，可以用 renderItem 自定义渲染列表项", "(item: T, index: number) => ReactNode", "-"],
+      ["header", "列表头部", "ReactNode", "-"],
+      ["footer", "列表底部", "ReactNode", "-"],
+      ["bordered", "是否展示边框", "boolean", "false"],
+      ["split", "是否展示分割线", "boolean", "true"],
+      ["loading", "当卡片内容还在加载中时，可以用 loading 展示一个占位", "boolean | object (更多)", "false"],
+      ["pagination", "对应的 pagination 配置，设置 false 不显示", "boolean | object", "false"]
+    ]
+  },
+  {
+    "name": "Listy",
+    "zh": "虚拟列表",
+    "group": "数据展示",
+    "description": "高性能列表，支持分组，并可为长列表开启虚拟滚动。",
+    "slug": "listy",
+    "props": [
+      ["items", "列表数据源", "T[]", "[]"],
+      ["itemRender", "渲染单行", "(item: T, index: number) => ReactNode", "-"],
+      ["height", "滚动容器高度，内容超出后滚动", "number", "-"],
+      ["virtual", "是否开启虚拟滚动，仅渲染视口内的行，需配合 height 使用", "boolean", "false"],
+      ["rowKey", "每一项的唯一键，字段名或取值函数", "keyof T | (item: T, index: number) => Key", "-"],
+      ["group", "分组配置，见下方 Group", "Group<T, K>", "-"],
+      ["sticky", "分组标题是否吸顶", "boolean", "false"],
+      ["onScroll", "原生滚动事件回调", "React.UIEventHandler<HTMLElement>", "-"]
+    ]
+  },
+  {
+    "name": "Masonry",
+    "zh": "瀑布流",
+    "group": "布局",
+    "description": "瀑布流布局，按列错落排列高度不一的内容。",
+    "slug": "masonry",
+    "props": [
+      ["items", "瀑布流项", "MasonryItem[]", "-"],
+      ["itemRender", "自定义项渲染", "(itemInfo: MasonryItem & { index: number }) => React.ReactNode", "-"],
+      ["columns", "列数，可以是固定值或响应式配置", "number | Partial<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl', number>>", "3"],
+      ["gutter", "间距，可以是固定值、响应式配置或水平垂直间距配置", "Gap | [Gap, Gap]", "0"],
+      ["fresh", "是否持续监听子项尺寸变化", "boolean", "false"],
+      ["onLayoutChange", "列排序回调", "(sortInfo: { key: React.Key; column: number }[]) => void", "-"]
+    ]
+  },
+  {
+    "name": "Mentions",
+    "zh": "提及",
+    "group": "数据录入",
+    "description": "用于在输入中提及某人或某事。",
+    "slug": "mentions",
+    "props": [
+      ["options", "选项配置", "Option[]", "[]"],
+      ["value", "设置值", "string", "-"],
+      ["defaultValue", "默认值", "string", "-"],
+      ["onChange", "值改变时触发", "(text: string) => void", "-"],
+      ["onSelect", "选择选项时触发", "(option: OptionProps, prefix: string) => void", "-"],
+      ["onSearch", "搜索时触发", "(text: string, prefix: string) => void", "-"],
+      ["placeholder", "输入框占位文本", "string", "-"],
+      ["prefix", "设置触发关键字", "string | string[]", "@"]
+    ]
+  },
+  {
+    "name": "Menu",
+    "zh": "导航菜单",
+    "group": "导航",
+    "description": "为页面和功能提供导航的菜单列表。",
+    "slug": "menu",
+    "props": [
+      ["items", "菜单内容", "ItemType[]", "-"],
+      ["mode", "菜单类型，现在支持垂直、水平、和内嵌模式三种", "vertical | horizontal | inline", "vertical"],
+      ["selectedKeys", "当前选中的菜单项 key 数组", "string[]", "-"],
+      ["defaultSelectedKeys", "初始选中的菜单项 key 数组", "string[]", "-"],
+      ["openKeys", "当前展开的 SubMenu 菜单项 key 数组", "string[]", "-"],
+      ["onClick", "点击 MenuItem 调用此函数", "function({ key, keyPath, domEvent, itemData })", "-"],
+      ["theme", "主题颜色", "light | dark", "light"],
+      ["inlineCollapsed", "inline 时菜单是否收起状态", "boolean", "-"]
+    ]
+  },
+  {
+    "name": "Modal",
+    "zh": "对话框",
+    "group": "反馈",
+    "description": "展示一个对话框，提供标题、内容区、操作区。",
+    "slug": "modal",
+    "props": [
+      ["open", "对话框是否可见", "boolean", "false"],
+      ["title", "标题", "ReactNode", "-"],
+      ["onOk", "点击确定回调", "function(e)", "-"],
+      ["onCancel", "点击遮罩层或右上角叉或取消按钮的回调", "function(e)", "-"],
+      ["footer", "底部内容，当不需要默认底部按钮时，可以设为 footer={null}", "ReactNode | (originNode: ReactNode, extra: { OkBtn: React.FC, CancelBtn: React.FC }) => ReactNode", "(确定取消按钮)"],
+      ["okText", "确认按钮文字", "ReactNode", "确定"],
+      ["cancelText", "取消按钮文字", "ReactNode", "取消"],
+      ["confirmLoading", "确定按钮 loading", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Pagination",
+    "zh": "分页",
+    "group": "导航",
+    "description": "分页器用于分隔长列表，每次只加载一个页面。",
+    "slug": "pagination",
+    "props": [
+      ["current", "当前页数", "number", "-"],
+      ["total", "数据总数", "number", "0"],
+      ["pageSize", "每页条数", "number", "-"],
+      ["onChange", "页码或 pageSize 改变的回调。当 pageSize 改变时，第三个参数 info.recommendPage 会提供基于新页面大小的推荐页码，帮助保留用户当前的数据位置", "function(page, pageSize, info?)", "-"],
+      ["showSizeChanger", "是否展示 pageSize 切换器", "boolean | SelectProps", "-"],
+      ["pageSizeOptions", "指定每页可以显示多少条", "number[]", "[10, 20, 50, 100]"],
+      ["showQuickJumper", "是否可以快速跳转至某页", "boolean | { goButton: ReactNode }", "false"],
+      ["showTotal", "用于显示数据总量和当前数据顺序", "function(total, range)", "-"]
+    ]
+  },
+  {
+    "name": "Popconfirm",
+    "zh": "气泡确认框",
+    "group": "反馈",
+    "description": "点击元素，弹出气泡式的确认框。",
+    "slug": "popconfirm",
+    "props": [
+      ["title", "确认框标题", "ReactNode | () => ReactNode", "-"],
+      ["description", "确认内容的详细描述", "ReactNode | () => ReactNode", "-"],
+      ["okText", "确认按钮文字", "string", "确定"],
+      ["cancelText", "取消按钮文字", "string", "取消"],
+      ["onConfirm", "点击确认的回调", "function(e)", "-"],
+      ["onCancel", "点击取消的回调", "function(e)", "-"],
+      ["okType", "确认按钮类型", "string", "primary"],
+      ["showCancel", "是否显示取消按钮", "boolean", "true"]
+    ]
+  },
+  {
+    "name": "Popover",
+    "zh": "气泡卡片",
+    "group": "数据展示",
+    "description": "点击/鼠标移入元素，弹出气泡式的卡片浮层。",
+    "slug": "popover",
+    "props": [
+      ["content", "卡片内容", "ReactNode | () => ReactNode", "-"],
+      ["title", "卡片标题", "ReactNode | () => ReactNode", "-"],
+      ["placement", "气泡框位置，可选 top left right bottom topLeft topRight bottomLeft bottomRight leftTop leftBottom rightTop rightBottom", "string", "top"],
+      ["trigger", "触发行为，可选 hover | focus | click | contextMenu，可使用数组设置多个触发行为", "string | string[]", "hover"],
+      ["open", "用于手动控制浮层显隐", "boolean", "false"],
+      ["arrow", "修改箭头的显示状态以及修改箭头是否指向目标元素中心", "boolean | { pointAtCenter: boolean }", "true"],
+      ["onOpenChange", "显示隐藏的回调", "(open: boolean) => void", "-"],
+      ["mouseEnterDelay", "鼠标移入后延时多少才显示气泡，单位：秒", "number", "0.1"]
+    ]
+  },
+  {
+    "name": "Progress",
+    "zh": "进度条",
+    "group": "反馈",
+    "description": "展示操作的当前进度。",
+    "slug": "progress",
+    "props": [
+      ["percent", "百分比", "number", "0"],
+      ["type", "类型，可选 line circle dashboard", "string", "line"],
+      ["status", "状态，可选：success exception normal active(仅限 line)", "string", "-"],
+      ["showInfo", "是否显示进度数值或状态图标", "boolean", "true"],
+      ["strokeColor", "进度条的色彩", "string", "-"],
+      ["railColor", "未完成的分段的颜色", "string", "-"],
+      ["format", "内容的模板函数", "function(percent, successPercent)", "(percent) => percent + %"],
+      ["success", "成功进度条相关配置", "{ percent: number, strokeColor: string }", "-"]
+    ]
+  },
+  {
+    "name": "QRCode",
+    "zh": "二维码",
+    "group": "数据展示",
+    "description": "能够将文本转换生成二维码的组件，支持自定义配色和 Logo 配置。",
+    "slug": "qr-code",
+    "props": [
+      ["value", "扫描后的文本", "string | string[]", "-"],
+      ["size", "二维码大小", "number", "160"],
+      ["type", "渲染类型", "canvas | svg", "canvas"],
+      ["icon", "二维码中图片的地址（目前只支持图片地址）", "string", "-"],
+      ["iconSize", "二维码中图片的大小", "number | { width: number; height: number }", "40"],
+      ["color", "二维码颜色", "string", "#000"],
+      ["bgColor", "二维码背景颜色", "string", "transparent"],
+      ["errorLevel", "二维码纠错等级", "'L' | 'M' | 'Q' | 'H'", "M"]
+    ]
+  },
+  {
+    "name": "Radio",
+    "zh": "单选框",
+    "group": "数据录入",
+    "description": "用于在多个备选项中选中单个状态。",
+    "slug": "radio",
+    "props": [
+      ["options", "以配置形式设置子元素", "string[] | number[] | Array<CheckboxOptionType>", "-"],
+      ["value", "根据 value 进行比较，判断是否选中", "any", "-"],
+      ["defaultValue", "默认选中的值", "any", "-"],
+      ["onChange", "选项变化时的回调函数", "function(e:Event)", "-"],
+      ["optionType", "用于设置 Radio options 类型", "default | button", "default"],
+      ["disabled", "禁用 Radio", "boolean", "false"],
+      ["buttonStyle", "RadioButton 的风格样式，目前有描边和填色两种风格", "outline | solid", "outline"],
+      ["name", "RadioGroup 下所有 input[type=\"radio\"] 的 name 属性。若未设置，则将回退到随机生成的名称", "string", "-"]
+    ]
+  },
+  {
+    "name": "Rate",
+    "zh": "评分",
+    "group": "数据录入",
+    "description": "用于对事物进行评分操作。",
+    "slug": "rate",
+    "props": [
+      ["value", "当前数，受控值", "number", "-"],
+      ["defaultValue", "默认值", "number", "0"],
+      ["count", "star 总数", "number", "5"],
+      ["allowHalf", "是否允许半选", "boolean", "false"],
+      ["allowClear", "是否允许再次点击后清除", "boolean", "true"],
+      ["character", "自定义字符", "ReactNode | (RateProps) => ReactNode", "StarFilled"],
+      ["disabled", "只读，无法进行交互", "boolean", "false"],
+      ["tooltips", "自定义每项的提示信息", "TooltipProps[] | string[]", "-"]
+    ]
+  },
+  {
+    "name": "Result",
+    "zh": "结果",
+    "group": "反馈",
+    "description": "用于反馈一系列操作任务的处理结果。",
+    "slug": "result",
+    "props": [
+      ["status", "结果的状态，决定图标和颜色", "success | error | info | warning | 404 | 403 | 500", "info"],
+      ["title", "title 文字", "ReactNode", "-"],
+      ["subTitle", "subTitle 文字", "ReactNode", "-"],
+      ["extra", "操作区", "ReactNode", "-"],
+      ["icon", "自定义 icon", "ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Row",
+    "zh": "栅格行",
+    "group": "布局",
+    "description": "24 栅格系统的基础行容器，用于控制列的水平排列、间隔与换行。",
+    "slug": "row",
+    "props": [
+      ["gutter", "栅格间隔，可以写成字符串CSS单位或支持响应式的对象写法来设置水平间隔 { xs: 8, sm: 16, md: 24}。或者使用数组形式同时设置 [水平间距, 垂直间距]", "number | string | object | array", "0"],
+      ["align", "垂直对齐方式", "top | middle | bottom | stretch | {[key in 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl']: 'top' | 'middle' | 'bottom' | 'stretch'}", "top"],
+      ["justify", "水平排列方式", "start | end | center | space-around | space-between | space-evenly | {[key in 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl']: 'start' | 'end' | 'center' | 'space-around' | 'space-between' | 'space-evenly'}", "start"],
+      ["wrap", "是否自动换行", "boolean", "true"]
+    ]
+  },
+  {
+    "name": "Segmented",
+    "zh": "分段控制器",
+    "group": "数据展示",
+    "description": "用于展示多个选项并允许用户选择其中单个选项。",
+    "slug": "segmented",
+    "props": [
+      ["options", "数据化配置选项内容", "string[] | number[] | SegmentedItemType[]", "[]"],
+      ["value", "当前选中的值", "string | number", "-"],
+      ["defaultValue", "默认选中的值", "string | number", "options 首项的值"],
+      ["onChange", "选项变化时的回调函数", "function(value: string | number)", "-"],
+      ["block", "将宽度调整为父元素宽度的选项", "boolean", "false"],
+      ["size", "控件尺寸", "large | medium | small", "medium"],
+      ["disabled", "是否禁用", "boolean", "false"],
+      ["orientation", "排列方向", "horizontal | vertical", "horizontal"]
+    ]
+  },
+  {
+    "name": "Select",
+    "zh": "选择器",
+    "group": "数据录入",
+    "description": "下拉选择器。",
+    "slug": "select",
+    "props": [
+      ["options", "数据化配置选项内容，相比 jsx 定义会获得更好的渲染性能", "{ label, value }[]", "-"],
+      ["value", "指定当前选中的条目，多选时为一个数组。（value 数组引用未变化时，Select 不会更新）", "string | string[] | number | number[] | LabeledValue | LabeledValue[]", "-"],
+      ["defaultValue", "指定默认选中的条目", "string | string[] | number | number[] | LabeledValue | LabeledValue[]", "-"],
+      ["onChange", "选中 option，或 input 的 value 变化时，调用此函数", "function(value, option:Option | Array<Option>)", "-"],
+      ["placeholder", "选择框默认文本", "ReactNode", "-"],
+      ["mode", "设置 Select 的模式为多选或标签", "multiple | tags", "-"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "false"],
+      ["showSearch", "配置是否可搜索", "boolean | Object", "单选为 false，多选为 true"]
+    ]
+  },
+  {
+    "name": "Skeleton",
+    "zh": "骨架屏",
+    "group": "反馈",
+    "description": "在需要等待加载内容的位置提供一个占位图形组合。",
+    "slug": "skeleton",
+    "props": [
+      ["loading", "为 true 时，显示占位图。反之则直接展示子组件", "boolean", "-"],
+      ["active", "是否展示动画效果", "boolean", "false"],
+      ["avatar", "是否显示头像占位图", "boolean | SkeletonAvatar", "false"],
+      ["paragraph", "是否显示段落占位图", "boolean | SkeletonParagraphProps", "true"],
+      ["title", "是否显示标题占位图", "boolean | SkeletonTitleProps", "true"],
+      ["round", "为 true 时，段落和标题显示圆角", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Slider",
+    "zh": "滑动输入条",
+    "group": "数据录入",
+    "description": "滑动型输入器，展示当前值和可选范围。",
+    "slug": "slider",
+    "props": [
+      ["value", "设置当前取值。当 range 为 false 时，使用 number，否则用 [number, number]", "number | [number, number]", "-"],
+      ["defaultValue", "设置初始取值。当 range 为 false 时，使用 number，否则用 [number, number]", "number | [number, number]", "0 | [0, 0]"],
+      ["onChange", "当 Slider 的值发生改变时，会触发 onChange 事件，并把改变后的值作为参数传入", "(value) => void", "-"],
+      ["min", "最小值", "number", "0"],
+      ["max", "最大值", "number", "100"],
+      ["step", "步长，取值必须大于 0，并且可被 (max - min) 整除。当 marks 不为空对象时，可以设置 step 为 null，此时 Slider 的可选值仅有 marks、min 和 max", "number | null", "1"],
+      ["range", "双滑块模式", "boolean | range", "false"],
+      ["marks", "刻度标记，key 的类型必须为 number 且取值在闭区间 [min, max] 内，每个标签可以单独设置样式", "object", "{ number: ReactNode } or { number: { style: CSSProperties, label: ReactNode } }"]
+    ]
+  },
+  {
+    "name": "Space",
+    "zh": "间距",
+    "group": "布局",
+    "description": "设置组件之间的间距。",
+    "slug": "space",
+    "props": [
+      ["size", "间距大小", "Size | Size[]", "small"],
+      ["orientation", "间距方向", "vertical | horizontal", "horizontal"],
+      ["align", "对齐方式", "start | end | center | baseline | stretch", "-"],
+      ["wrap", "是否自动换行，仅在 horizontal 时有效", "boolean", "false"],
+      ["separator", "设置分隔符", "ReactNode", "-"],
+      ["vertical", "是否垂直，和 orientation 同时配置以 orientation 优先", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Spin",
+    "zh": "加载中",
+    "group": "反馈",
+    "description": "用于页面和区块的加载中状态。",
+    "slug": "spin",
+    "props": [
+      ["spinning", "是否为加载中状态", "boolean", "true"],
+      ["size", "组件大小，可选值为 small medium large", "string", "medium"],
+      ["delay", "延迟显示加载效果的时间（防止闪烁）", "number (毫秒)", "-"],
+      ["indicator", "加载指示符", "ReactNode", "-"],
+      ["percent", "展示进度，当设置 percent=\"auto\" 时会预估一个永远不会停止的进度", "number | 'auto'", "-"],
+      ["description", "可以自定义描述文案", "ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Splitter",
+    "zh": "分隔面板",
+    "group": "布局",
+    "description": "自由切分指定区域。",
+    "slug": "splitter",
+    "props": [
+      ["orientation", "布局方向", "horizontal | vertical", "horizontal"],
+      ["vertical", "排列方向，与 orientation 同时存在，以 orientation 优先", "boolean", "false"],
+      ["lazy", "延迟渲染模式", "boolean", "false"],
+      ["onResize", "面板大小变化回调", "(sizes: number[]) => void", "-"],
+      ["onResizeEnd", "拖拽结束回调", "(sizes: number[]) => void", "-"],
+      ["onCollapse", "展开-收起时回调", "(collapsed: boolean[], sizes: number[]) => void", "-"]
+    ]
+  },
+  {
+    "name": "Statistic",
+    "zh": "统计数值",
+    "group": "数据展示",
+    "description": "展示统计数值。",
+    "slug": "statistic",
+    "props": [
+      ["title", "数值的标题", "ReactNode", "-"],
+      ["value", "数值内容", "string | number", "0"],
+      ["precision", "数值精度", "number", "-"],
+      ["prefix", "设置数值的前缀", "ReactNode", "-"],
+      ["suffix", "设置数值的后缀", "ReactNode", "-"],
+      ["formatter", "自定义数值展示", "(value) => ReactNode", "-"],
+      ["decimalSeparator", "设置小数点", "string", "."],
+      ["loading", "数值是否加载中", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Steps",
+    "zh": "步骤条",
+    "group": "导航",
+    "description": "引导用户按照流程完成任务的导航条。",
+    "slug": "steps",
+    "props": [
+      ["items", "配置选项卡内容", "StepItem[]", "[]"],
+      ["current", "指定当前步骤，从 0 开始记数。在子 Step 元素中，可以通过 status 属性覆盖状态", "number", "0"],
+      ["status", "指定当前步骤的状态，可选 wait process finish error", "string", "process"],
+      ["orientation", "指定步骤条方向。目前支持水平（horizontal）和竖直（vertical）两种方向", "string", "horizontal"],
+      ["size", "指定大小，目前支持普通（medium）和迷你（small）", "string", "medium"],
+      ["type", "步骤条类型，可选 default dot inline navigation panel", "string", "default"],
+      ["onChange", "点击切换步骤时触发", "(current) => void", "-"],
+      ["percent", "当前 process 步骤显示的进度条进度（只对基本类型的 Steps 生效）", "number", "-"]
+    ]
+  },
+  {
+    "name": "Switch",
+    "zh": "开关",
+    "group": "数据录入",
+    "description": "使用开关切换两种状态之间。",
+    "slug": "switch",
+    "props": [
+      ["checked", "指定当前是否选中", "boolean", "false"],
+      ["defaultChecked", "初始是否选中", "boolean", "false"],
+      ["onChange", "变化时的回调函数", "function(checked: boolean, event: Event)", "-"],
+      ["checkedChildren", "选中时的内容", "ReactNode", "-"],
+      ["unCheckedChildren", "非选中时的内容", "ReactNode", "-"],
+      ["disabled", "是否禁用", "boolean", "false"],
+      ["loading", "加载中的开关", "boolean", "false"],
+      ["size", "开关大小，可选值：medium small", "'medium' | 'small'", "medium"]
+    ]
+  },
+  {
+    "name": "Table",
+    "zh": "表格",
+    "group": "数据展示",
+    "description": "展示行列数据。",
+    "slug": "table",
+    "props": [
+      ["columns", "表格列的配置描述，具体项见下表", "ColumnsType[]", "-"],
+      ["dataSource", "数据数组", "object[]", "-"],
+      ["rowKey", "表格行 key 的取值，可以是字符串或一个函数", "string | function(record): string", "key"],
+      ["pagination", "分页器，参考配置项或 pagination 文档，设为 false 时不展示和进行分页", "object | false", "-"],
+      ["loading", "页面是否加载中", "boolean | Spin Props", "false"],
+      ["onChange", "分页、排序、筛选变化时触发", "function(pagination, filters, sorter, extra: { currentDataSource: [], action: paginate | sort | filter })", "-"],
+      ["rowSelection", "表格行是否可选择，配置项", "object", "-"],
+      ["scroll", "表格是否可滚动，也可以指定滚动区域的宽、高，配置项", "object", "-"]
+    ]
+  },
+  {
+    "name": "Tabs",
+    "zh": "标签页",
+    "group": "导航",
+    "description": "选项卡切换组件。",
+    "slug": "tabs",
+    "props": [
+      ["items", "配置选项卡内容", "TabItemType[]", "[]"],
+      ["activeKey", "当前激活 tab 面板的 key", "string", "-"],
+      ["defaultActiveKey", "初始化选中面板的 key，如果没有设置 activeKey", "string", "第一个面板的 key"],
+      ["onChange", "切换面板的回调", "(activeKey: string) => void", "-"],
+      ["type", "页签的基本样式，可选 line、card editable-card 类型", "line | card | editable-card", "line"],
+      ["size", "大小，提供 large medium 和 small 三种大小", "large | medium | small", "medium"],
+      ["tabPlacement", "页签位置，可选值有 top end bottom start", "top | end | bottom | start", "top"],
+      ["destroyOnHidden", "被隐藏时是否销毁 DOM 结构", "boolean", "false"]
+    ]
+  },
+  {
+    "name": "Tag",
+    "zh": "标签",
+    "group": "数据展示",
+    "description": "进行标记和分类的小标签。",
+    "slug": "tag",
+    "props": [
+      ["color", "标签色", "string", "variant=\"solid\" 时为 default"],
+      ["closable", "是否显示关闭按钮，也可通过对象配置关闭图标和 aria-* 属性", "boolean | ({ closeIcon?: ReactNode } & React.AriaAttributes)", "false"],
+      ["onClose", "关闭时的回调（可通过 e.preventDefault() 来阻止默认行为）", "(e: React.MouseEvent<HTMLElement, MouseEvent>) => void", "-"],
+      ["icon", "设置图标", "ReactNode", "-"],
+      ["variant", "标签变体", "'filled' | 'solid' | 'outlined'", "'filled'"],
+      ["href", "点击跳转的地址，指定此属性 Tag 组件会渲染成 a 标签", "string", "-"],
+      ["target", "相当于 a 标签的 target 属性，href 存在时生效", "string", "-"]
+    ]
+  },
+  {
+    "name": "TimePicker",
+    "zh": "时间选择框",
+    "group": "数据录入",
+    "description": "输入或选择时间的控件。",
+    "slug": "time-picker",
+    "props": [
+      ["value", "当前时间", "dayjs", "-"],
+      ["defaultValue", "默认时间", "dayjs", "-"],
+      ["onChange", "时间发生变化的回调", "function(time: dayjs, timeString: string): void", "-"],
+      ["format", "展示的时间格式", "string", "HH:mm:ss"],
+      ["placeholder", "没有值的时候显示的内容", "string | [string, string]", "请选择时间"],
+      ["disabled", "禁用全部操作", "boolean", "false"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "true"],
+      ["hourStep", "小时选项间隔", "number", "1"]
+    ]
+  },
+  {
+    "name": "Timeline",
+    "zh": "时间轴",
+    "group": "数据展示",
+    "description": "垂直展示的时间流信息。",
+    "slug": "timeline",
+    "props": [
+      ["items", "选项配置", "Items[]", "-"],
+      ["mode", "通过设置 mode 可以改变时间轴和内容的相对位置", "start | alternate | end", "start"],
+      ["orientation", "设置时间轴的方向", "vertical | horizontal", "vertical"],
+      ["reverse", "节点排序", "boolean", "false"],
+      ["variant", "设置样式变体", "filled | outlined", "outlined"],
+      ["titleSpan", "设置标题占比空间，为到 dot 中心点距离", "number | string", "12"]
+    ]
+  },
+  {
+    "name": "Tooltip",
+    "zh": "文字提示",
+    "group": "数据展示",
+    "description": "简单的文字提示气泡框。",
+    "slug": "tooltip",
+    "props": [
+      ["title", "提示文字", "ReactNode | () => ReactNode", "-"],
+      ["placement", "气泡框位置，可选 top left right bottom topLeft topRight bottomLeft bottomRight leftTop leftBottom rightTop rightBottom", "string", "top"],
+      ["trigger", "触发行为，可选 hover | focus | click | contextMenu，可使用数组设置多个触发行为", "string | string[]", "hover"],
+      ["open", "用于手动控制浮层显隐", "boolean", "false"],
+      ["arrow", "修改箭头的显示状态以及修改箭头是否指向目标元素中心", "boolean | { pointAtCenter: boolean }", "true"],
+      ["color", "设置背景颜色，使用该属性后内部文字颜色将自适应", "string", "-"],
+      ["mouseEnterDelay", "鼠标移入后延时多少才显示 Tooltip，单位：秒", "number", "0.1"],
+      ["zIndex", "设置 Tooltip 的 z-index", "number", "-"]
+    ]
+  },
+  {
+    "name": "Tour",
+    "zh": "漫游式引导",
+    "group": "数据展示",
+    "description": "用于分步引导用户了解产品功能的气泡组件。",
+    "slug": "tour",
+    "props": [
+      ["open", "打开引导", "boolean", "-"],
+      ["steps", "引导步骤", "TourStep[]", "-"],
+      ["current", "当前处于哪一步", "number", "-"],
+      ["onChange", "步骤改变时的回调，current 为当前的步骤", "(current: number) => void", "-"],
+      ["onClose", "关闭引导时的回调函数", "Function", "-"],
+      ["onFinish", "引导完成时的回调", "Function", "-"],
+      ["placement", "引导卡片相对于目标元素的位置", "center left leftTop leftBottom right rightTop rightBottom top topLeft topRight bottom bottomLeft bottomRight", "bottom"],
+      ["mask", "是否启用蒙层，也可传入配置改变蒙层样式和填充色", "boolean | { style?: React.CSSProperties; color?: string; }", "true"]
+    ]
+  },
+  {
+    "name": "Transfer",
+    "zh": "穿梭框",
+    "group": "数据录入",
+    "description": "双栏穿梭选择框。",
+    "slug": "transfer",
+    "props": [
+      ["dataSource", "数据源，其中的数据将会被渲染到左边一栏中，targetKeys 中指定的除外", "RecordType extends TransferItem = TransferItem[]", "[]"],
+      ["targetKeys", "显示在右侧框数据的 key 集合", "string[] | number[]", "[]"],
+      ["selectedKeys", "设置哪些项应该被选中", "string[] | number[]", "[]"],
+      ["onChange", "选项在两栏之间转移时的回调函数", "(targetKeys, direction, moveKeys): void", "-"],
+      ["titles", "标题集合，顺序从左至右", "ReactNode[]", "-"],
+      ["showSearch", "是否显示搜索框，或可对两侧搜索框进行配置", "boolean | { placeholder:string,defaultValue:string }", "false"],
+      ["filterOption", "根据搜索内容进行筛选，接收 inputValue option direction 三个参数，(direction 自5.9.0+支持)，当 option 符合筛选条件时，应返回 true，反之则返回 false", "(inputValue, option, direction: left | right): boolean", "-"],
+      ["render", "每行数据渲染函数，该函数的入参为 dataSource 中的项，返回值为 ReactElement。或者返回一个普通对象，其中 label 字段为 ReactElement，value 字段为 title", "(record) => ReactNode", "-"]
+    ]
+  },
+  {
+    "name": "Tree",
+    "zh": "树形控件",
+    "group": "数据展示",
+    "description": "多层次的结构列表。",
+    "slug": "tree",
+    "props": [
+      ["treeData", "treeNodes 数据，如果设置则不需要手动构造 TreeNode 节点（key 在整个树范围内唯一）", "array<{key, title, children, [disabled, selectable]}>", "-"],
+      ["checkable", "节点前添加 Checkbox 复选框", "boolean", "false"],
+      ["checkedKeys", "（受控）选中复选框的树节点。注意父子节点有关联：传入父节点 key 时子节点自动选中，子节点 key 都传入时父节点也自动选中；设置 checkable 与 checkStrictly 时，它是一个包含 checked 和 halfChecked 属性的对象，父子节点选中与否不再关联", "string[] | {checked: string[], halfChecked: string[]}", "[]"],
+      ["defaultExpandAll", "默认展开所有树节点", "boolean", "false"],
+      ["expandedKeys", "（受控）展开指定的树节点", "string[]", "[]"],
+      ["onSelect", "点击树节点触发", "function(selectedKeys, e:{selected: boolean, selectedNodes, node, event})", "-"],
+      ["onCheck", "点击复选框触发", "function(checkedKeys, e:{checked: boolean, checkedNodes, node, event, halfCheckedKeys})", "-"],
+      ["showLine", "是否展示连接线", "boolean | { showLeafIcon: ReactNode | ((props: AntTreeNodeProps) => ReactNode) }", "false"]
+    ]
+  },
+  {
+    "name": "TreeSelect",
+    "zh": "树选择",
+    "group": "数据录入",
+    "description": "树型选择控件。",
+    "slug": "tree-select",
+    "props": [
+      ["treeData", "treeNodes 数据，如果设置则不需要手动构造 TreeNode 节点（value 在整个树范围内唯一）", "array<{value, title, children, [disabled, disableCheckbox, selectable, checkable]}>", "[]"],
+      ["value", "指定当前选中的条目", "string | string[]", "-"],
+      ["defaultValue", "指定默认选中的条目", "string | string[]", "-"],
+      ["onChange", "选中树节点时调用此函数", "function(value, label, extra)", "-"],
+      ["placeholder", "选择框默认文字", "string", "-"],
+      ["multiple", "支持多选（当设置 treeCheckable 时自动变为 true）", "boolean", "false"],
+      ["allowClear", "是否显示清除按钮", "boolean | AllowClearConfig", "false"],
+      ["showSearch", "是否支持搜索框", "boolean | Object", "单选：false | 多选：true"]
+    ]
+  },
+  {
+    "name": "Typography",
+    "zh": "排版",
+    "group": "通用",
+    "description": "文本的基本格式。",
+    "slug": "typography",
+    "props": [
+      ["type", "文本类型", "secondary | success | warning | danger", "-"],
+      ["strong", "是否加粗", "boolean", "false"],
+      ["italic", "是否斜体", "boolean", "false"],
+      ["underline", "添加下划线样式", "boolean", "false"],
+      ["delete", "添加删除线样式", "boolean", "false"],
+      ["code", "添加代码样式", "boolean", "false"],
+      ["copyable", "是否可拷贝，为对象时可进行各种自定义", "boolean | copyable", "false"],
+      ["ellipsis", "自动溢出省略，为对象时不能设置省略行数、是否可展开、onExpand 展开事件。不同于 Typography.Paragraph，Text 组件自身不带 100% 宽度样式，因而默认情况下初次缩略后宽度便不再变化。如果需要自适应宽度，请手动配置宽度样式", "boolean | Omit<ellipsis, 'expandable' | 'rows' | 'onExpand'>", "false"]
+    ]
+  },
+  {
+    "name": "Upload",
+    "zh": "上传",
+    "group": "数据录入",
+    "description": "文件选择上传和拖拽上传控件。",
+    "slug": "upload",
+    "props": [
+      ["action", "上传的地址", "string | (file) => Promise<string>", "-"],
+      ["fileList", "已经上传的文件列表（受控）", "UploadFile[]", "-"],
+      ["onChange", "上传文件改变时的回调，上传每个阶段都会触发该事件", "function", "-"],
+      ["beforeUpload", "上传文件之前的钩子，参数为上传的文件，若返回 false 则停止上传。支持返回一个 Promise 对象，Promise 对象 reject 时则停止上传，resolve 时开始上传（ resolve 传入 File 或 Blob 对象则上传 resolve 传入对象）；也可以返回 Upload.LIST_IGNORE，此时列表中将不展示此文件。 注意：IE9 不支持该方法", "(file: RcFile, fileList: RcFile[]) => boolean | Promise<File> | Upload.LIST_IGNORE", "-"],
+      ["customRequest", "通过覆盖默认的上传行为，可以自定义自己的上传实现", "( options: RequestOptions, info: { defaultRequest: (option: RequestOptions) => void | { abort: () => void }; } ) => void | { abort: () => void }", "-"],
+      ["multiple", "是否支持多选文件，ie10+ 支持。开启后按住 ctrl 可选择多个文件", "boolean", "false"],
+      ["accept", "接受上传的文件类型，详见 input 的 accept 属性", "string | AcceptObject", "-"],
+      ["listType", "上传列表的内建样式，支持四种基本样式 text, picture, picture-card 和 picture-circle", "string", "text"]
+    ]
+  },
+  {
+    "name": "Watermark",
+    "zh": "水印",
+    "group": "反馈",
+    "description": "给页面的某个区域加上水印。",
+    "slug": "watermark",
+    "props": [
+      ["content", "水印文字内容", "string | WatermarkText | (string | WatermarkText)[]", "-"],
+      ["image", "图片源，建议导出 2 倍或 3 倍图，优先级高 (支持 base64 格式)", "string", "-"],
+      ["font", "文字样式", "Font", "-"],
+      ["gap", "水印之间的间距", "[number, number]", "[100, 100]"],
+      ["offset", "水印距离容器左上角的偏移量，默认为 gap/2", "[number, number]", "[gap[0]/2, gap[1]/2]"],
+      ["rotate", "水印绘制时，旋转的角度，单位 °", "number", "-22"],
+      ["zIndex", "追加的水印元素的 z-index", "number", "999"],
+      ["onRemove", "水印因 DOM 变更被移除时触发的回调", "() => void", "-"]
+    ]
+  },
+  {
+    "name": "message",
+    "zh": "全局提示",
+    "group": "反馈",
+    "description": "全局展示操作反馈信息。",
+    "slug": "message",
+    "props": [
+      ["content", "提示内容", "ReactNode | config", "-"],
+      ["duration", "自动关闭的延时，单位秒。设为 0 时不自动关闭", "number", "3"],
+      ["icon", "自定义图标", "ReactNode", "-"],
+      ["pauseOnHover", "悬停时是否暂停计时器", "boolean", "true"],
+      ["onClose", "关闭时触发的回调函数", "function", "-"],
+      ["onClick", "点击 message 时触发的回调函数", "function", "-"]
+    ]
+  },
+  {
+    "name": "notification",
+    "zh": "通知提醒框",
+    "group": "反馈",
+    "description": "全局展示通知提醒信息。",
+    "slug": "notification",
+    "props": [
+      ["title", "通知提醒标题", "ReactNode", "-"],
+      ["description", "通知提醒内容，必选", "ReactNode", "-"],
+      ["duration", "默认 4.5 秒后自动关闭，配置为 0 | false 则不会自动关闭", "number | false", "4.5"],
+      ["placement", "弹出位置，可选 top | topLeft | topRight | bottom | bottomLeft | bottomRight", "string", "topRight"],
+      ["actions", "自定义按钮组", "ReactNode", "-"],
+      ["icon", "自定义图标", "ReactNode", "-"],
+      ["closable", "是否显示右上角的关闭按钮", "boolean | ClosableType", "true"],
+      ["onClose", "当通知关闭时触发", "function", "-"]
+    ]
+  }
+]

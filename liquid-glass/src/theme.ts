@@ -40,6 +40,9 @@ const LIGHT_SELECTED = '#005FC4';
  * iOS 27 Liquid Glass（液态玻璃）设计令牌。
  * 依据 Apple（苹果）官方材质指南：玻璃只用于控件/导航/浮层，
  * 内容层使用标准材质；常规版模糊背景并调整明度，清透版高度半透明。
+ *
+ * 尺寸基线（桌面 Web 舒展档）：默认高 36 / 字号 14 / 圆角 10；
+ * 小 28、大 44。控件只声明这一组几何，不再用 24 档反复补偿。
  */
 export function createLiquidGlassTheme(
   appearance: LiquidGlassAppearance = 'light',
@@ -65,14 +68,16 @@ export function createLiquidGlassTheme(
       colorBgLayout: 'transparent',
       colorBorder: dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.10)',
       colorBorderSecondary: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
-      borderRadius: 12,
+      // 控件基线：高 36 / 小 28 / 大 44，圆角 10 / 8 / 12（20 的大圆角留给卡片与浮层）
+      borderRadius: 10,
       borderRadiusLG: 20,
       borderRadiusSM: 8,
-      // 尺寸档位统一：常规 32（Checkbox 由此派生 16）、小 20、大 32。
-      // 具体控件（按钮、输入类）在组件层再落到 24，见下方注释。
-      controlHeight: 32,
-      controlHeightSM: 20,
-      controlHeightLG: 32,
+      controlHeight: 36,
+      controlHeightSM: 28,
+      controlHeightLG: 44,
+      // Checkbox / Radio 的 16 由 controlInteractiveSize 派生，默认是 controlHeight / 2；
+      // 新基线会把它推到 18，这里钉回 16 保住 16×16。
+      controlInteractiveSize: 16,
       fontFamily:
         "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif",
       fontSize: 14,
@@ -88,114 +93,121 @@ export function createLiquidGlassTheme(
     components: {
       // 主按钮固定白字：底色取更稳的蓝，hover/active 显式变深，
       // 避免算法派生色变亮后白字掉对比。
-      // macOS 27 桌面：默认高 24 / 圆角 6 / 横向内距 16 / 字号 13；小 20、大 32。
+      // 桌面舒展档：默认高 36 / 小 28 / 大 44，圆角 10 / 8 / 12，横向内距 16。
       Button: {
-        borderRadius: 6,
-        borderRadiusSM: 6,
-        borderRadiusLG: 6,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
         paddingInline: 16,
-        fontSize: 13,
         fontWeight: 500,
         primaryColor: '#FFFFFF',
         colorPrimary: dark ? '#0A6FD8' : '#0071E3',
         colorPrimaryHover: dark ? '#0A62C4' : '#0062CC',
         colorPrimaryActive: dark ? '#0957AE' : '#0057B8',
       },
-      // 输入类控件统一默认高度 24、圆角 6、字号 13；左右内距 8（Text Field 实测值）。
-      // 13px 文字在 24 高里仍留 0.8 的上下内距，不夹字。
+      // 输入类与同排控件对齐：36 / 28 / 44，圆角 10 / 8 / 12，左右内距 12。
+      // 36 高里 14px 文字行高 22，上下各 6（含 1px 描边）由 antd 推导，不再手写。
       // TimePicker 复用 DatePicker 的样式钩子，不单独建令牌，避免无效属性。
       Input: {
-        borderRadius: 6,
-        borderRadiusSM: 6,
-        borderRadiusLG: 6,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
-        paddingInline: 8,
-        fontSize: 13,
-      },
-      InputNumber: {
-        borderRadius: 6,
-        borderRadiusSM: 6,
-        borderRadiusLG: 6,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
-        fontSize: 13,
-      },
-      // 下拉面板圆角 12，多选标签圆角 8。
-      // 单选框（含 Cascader / TreeSelect / AutoComplete，共用 Select 令牌）高度由
-      // content + controlHeight − fontHeight 推出，fontHeight 是全局 22，
-      // 所以行高必须让 13px 文字正好占 22（22/13≈1.6923）才能落 24，不再用 1.5。
-      Select: {
-        borderRadius: 6,
+        borderRadius: 10,
         borderRadiusSM: 8,
         borderRadiusLG: 12,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
-        fontSize: 13,
-        lineHeight: 22 / 13,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
+        paddingInline: 12,
       },
+      InputNumber: {
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
+        paddingInline: 12,
+      },
+      // 下拉面板圆角 12，多选标签圆角 8。
+      // 高度直接取 controlHeight；行高交回全局的 22（旧写法把行高压成 22 / 13 只为凑 24，
+      // 14px 的 fontHeight 本身就是 22，这段补偿已删除）。
+      Select: {
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
+      },
+      // 日期面板：日期格 32 高、每列 40 宽（面板宽 7×40 + 左右内距），
+      // 时间列同步放大，年 / 月 / 周视图的格子抬到 56，切换视图时不跳尺寸。
       DatePicker: {
-        borderRadius: 6,
-        borderRadiusSM: 6,
-        borderRadiusLG: 6,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
-        fontSize: 13,
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
+        paddingInline: 12,
+        cellHeight: 32,
+        cellWidth: 40,
+        timeCellHeight: 32,
+        timeColumnWidth: 56,
+        timeColumnHeight: 256,
+        withoutTimeCellHeight: 56,
       },
       Mentions: {
-        borderRadius: 6,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
-        fontSize: 13,
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
+        paddingInline: 12,
       },
-      // 触发器高 24，内部色块走 controlHeightSM，钉到 18；
-      // 内边距取 paddingXXS 2（减 1px 描边后每侧 1）。
+      // 触发器高 36 = 色块 28（controlHeightSM）+ 每侧 3 内距（paddingXXS 4 − 1 描边）+ 1 描边。
+      // 旧版把色块钉到 18、再在玻璃层写 20 行高凑 24，两处一起删掉。
       ColorPicker: {
-        borderRadius: 6,
-        borderRadiusSM: 5,
-        controlHeight: 24,
-        controlHeightSM: 18,
-        controlHeightLG: 32,
-        paddingXXS: 2,
-        fontSize: 13,
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
       },
       // 与同排 16px 的 Checkbox 对齐，圆点沿用 AntD 每侧 4px 留白 + 1px 描边：16 - (4+1)*2 = 6。
       Radio: { radioSize: 16, dotSize: 6 },
-      // 桌面套件 Checkbox 16 / 圆角 5.5
+      // 桌面套件 Checkbox 16 / 圆角 5.5，尺寸由全局 controlInteractiveSize 钉住
       Checkbox: { borderRadiusSM: 5.5 },
-      // 分段控件：高 24、圆角 6（轨道与选中块同半径，靠 2px 轨道内距分层）
+      // 分段控件：外高 36 / 28 / 44（含 1px 玻璃描边），圆角 10、选中块 8、轨道内距 2。
+      // 高度与标签行高在 glass.css 的「分段控件」段一起钉住，避免和 antd 的推导值互相抵消。
       Segmented: {
-        borderRadius: 6,
-        borderRadiusSM: 6,
-        borderRadiusLG: 6,
-        controlHeight: 24,
-        controlHeightSM: 20,
-        controlHeightLG: 32,
-        fontSize: 13,
+        borderRadius: 10,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 36,
+        controlHeightSM: 28,
+        controlHeightLG: 44,
+        trackPadding: 2,
         trackBg: dark ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.14)',
       },
       Card: { borderRadiusLG: 20 },
       Modal: { borderRadiusLG: 18 },
       Menu: {
         itemBorderRadius: 8,
-        itemHeight: 24,
+        // 菜单行默认 36，与同排控件对齐
+        itemHeight: 36,
         // 选中项文字与图标（图标继承 currentColor）单独调色，选中胶囊底色保持不变：
         // 亮色用更深的蓝压住浅蓝底，暗色用提亮后的亮蓝。
         itemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
         subMenuItemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
         horizontalItemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
       },
-      // 下拉面板圆角 12、菜单项圆角 8；项高由行高 22 + 上下各 1 内距收成 24。
+      // 下拉项高 = 行高 22 + 上下各 7 内距（antd 从 controlHeight 推导）= 36；
+      // 面板圆角 12 / 行圆角 8，容器内距 6 统一写在 glass.css，
+      // 不再往令牌里塞会被样式层覆盖的 paddingBlock。
       Dropdown: {
-        paddingBlock: 1,
         borderRadiusSM: 8,
         borderRadiusLG: 12,
       },
@@ -208,27 +220,36 @@ export function createLiquidGlassTheme(
             }
           : {}),
       },
-      Tag: { borderRadius: 999, borderRadiusSM: 999 },
-      // 表格以中文可读为先：13–14px 正文行高约 22，默认上下各留 4，行高约 30；
-      // middle 4 / small 3 把 40 的 small 行压回 28 上下。
+      Tag: { borderRadius: 999, borderRadiusSM: 999, colorSuccessBg: dark ? '#183828' : '#E5F6EA', colorSuccessBorder: dark ? '#2C6041' : '#BDE7CC' },
+      // 表格：默认上下 12 / middle 9 / small 6，行高约 12 + 22 + 12 + 1 描边 ≈ 47；
+      // 表头用一档淡色底、靠行间横线分列，不再画竖分隔。
       Table: {
         borderRadiusLG: 16,
-        headerBg: 'transparent',
-        cellPaddingBlock: 4,
-        cellPaddingBlockMD: 4,
-        cellPaddingBlockSM: 3,
+        headerBorderRadius: 16,
+        headerBg: dark ? '#2A2A2C' : '#F7F7F8',
+        headerSplitColor: 'transparent',
+        cellPaddingBlock: 12,
+        cellPaddingBlockMD: 9,
+        cellPaddingBlockSM: 6,
       },
-      // 分页与 24 档对齐：普通 24、小 20、大 32。
+      // 分页与 36 档对齐：普通 36、小 28、大 44。
       Pagination: {
-        itemSize: 24,
-        itemSizeSM: 20,
-        itemSizeLG: 32,
+        itemSize: 36,
+        itemSizeSM: 28,
+        itemSizeLG: 44,
         // 当前页页码文字提亮；激活底色 itemActiveBg 与尺寸不动
         ...(dark
           ? {
               itemActiveColor: DARK_SELECTED.color,
             }
           : {}),
+      },
+      // 日历：日期值行高跟随 controlHeightSM（28），mini 内容高度与头部选择器同步放大，
+      // 避免日期格变大后头部被挤压、mini 日历把 6 行压扁。
+      Calendar: {
+        miniContentHeight: 320,
+        yearControlWidth: 88,
+        monthControlWidth: 76,
       },
       // 步骤条「处理中/已完成」的小号蓝字与图标：实色前缀底色保持主色，
       // 只把其上文字换成深墨，避免主色提亮后白字对比崩塌
