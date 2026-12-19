@@ -3,6 +3,20 @@ import { theme as antdTheme, type ThemeConfig } from 'antd';
 export type LiquidGlassAppearance = 'light' | 'dark';
 export type LiquidGlassVariant = 'regular' | 'clear';
 
+/** 文字令牌用实色，避免半透明叠在玻璃上掉对比 */
+const LIGHT_TEXT = {
+  colorText: '#1D1D1F',
+  colorTextSecondary: '#55555A',
+  colorTextTertiary: '#6E6E73',
+  colorTextQuaternary: '#74747A',
+};
+const DARK_TEXT = {
+  colorText: '#F5F5F7',
+  colorTextSecondary: '#B8B8BD',
+  colorTextTertiary: '#A1A1A6',
+  colorTextQuaternary: '#8E8E93',
+};
+
 /**
  * iOS 27 Liquid Glass（液态玻璃）设计令牌。
  * 依据 Apple（苹果）官方材质指南：玻璃只用于控件/导航/浮层，
@@ -15,18 +29,23 @@ export function createLiquidGlassTheme(
   return {
     algorithm: dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
     token: {
-      colorPrimary: dark ? '#0A84FF' : '#007AFF',
-      colorSuccess: dark ? '#30D158' : '#34C759',
-      colorWarning: dark ? '#FF9F0A' : '#FF9500',
-      colorError: dark ? '#FF453A' : '#FF3B30',
-      colorInfo: dark ? '#64D2FF' : '#32ADE6',
-      colorText: dark ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.88)',
-      colorTextSecondary: dark ? 'rgba(255,255,255,0.62)' : 'rgba(0,0,0,0.56)',
+      // 主色兼顾按钮底色与文字/图标着色
+      colorPrimary: dark ? '#0A84FF' : '#0071E3',
+      colorSuccess: dark ? '#30D158' : '#1F7A34',
+      colorWarning: dark ? '#FF9F0A' : '#B25000',
+      colorError: dark ? '#FF453A' : '#D70015',
+      colorInfo: dark ? '#64D2FF' : '#0068D9',
+      colorLink: dark ? '#64D2FF' : '#0068D9',
+      colorLinkHover: dark ? '#9FE6FF' : '#0057B8',
+      colorLinkActive: dark ? '#3EC9FF' : '#004494',
+      colorTextLightSolid: '#FFFFFF',
+      ...(dark ? DARK_TEXT : LIGHT_TEXT),
+      // 内容层用实色表面，玻璃半透明只交给 glass.css 的浮层材质
+      colorBgContainer: dark ? '#1C1C1E' : '#FFFFFF',
+      colorBgElevated: dark ? '#2C2C2E' : '#FFFFFF',
+      colorBgLayout: 'transparent',
       colorBorder: dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.10)',
       colorBorderSecondary: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
-      colorBgContainer: dark ? 'rgba(44,44,46,0.72)' : 'rgba(255,255,255,0.72)',
-      colorBgElevated: dark ? 'rgba(44,44,46,0.78)' : 'rgba(255,255,255,0.78)',
-      colorBgLayout: 'transparent',
       borderRadius: 12,
       borderRadiusLG: 20,
       borderRadiusSM: 8,
@@ -44,15 +63,33 @@ export function createLiquidGlassTheme(
       motionDurationSlow: '0.32s',
     },
     components: {
-      Button: { borderRadius: 999, controlHeight: 38, fontWeight: 500 },
+      // 主按钮固定白字：底色取更稳的蓝，hover/active 显式变深，
+      // 避免算法派生色变亮后白字掉对比。
+      Button: {
+        borderRadius: 999,
+        borderRadiusSM: 999,
+        borderRadiusLG: 999,
+        controlHeight: 38,
+        fontWeight: 500,
+        primaryColor: '#FFFFFF',
+        colorPrimary: dark ? '#0A6FD8' : '#0071E3',
+        colorPrimaryHover: dark ? '#0A62C4' : '#0062CC',
+        colorPrimaryActive: dark ? '#0957AE' : '#0057B8',
+      },
       Input: { borderRadius: 12, controlHeight: 38 },
       Select: { borderRadius: 12, controlHeight: 38 },
-      Segmented: { borderRadius: 999, trackBg: dark ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.14)' },
+      // 分段控件各尺寸都保持胶囊
+      Segmented: {
+        borderRadius: 999,
+        borderRadiusSM: 999,
+        borderRadiusLG: 999,
+        trackBg: dark ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.14)',
+      },
       Card: { borderRadiusLG: 20 },
       Modal: { borderRadiusLG: 24 },
       Menu: { itemBorderRadius: 10, itemHeight: 38 },
       Tabs: { horizontalItemPadding: '8px 4px' },
-      Tag: { borderRadiusSM: 999 },
+      Tag: { borderRadius: 999, borderRadiusSM: 999 },
       Table: { borderRadiusLG: 16, headerBg: 'transparent' },
       Switch: { trackHeight: 28, trackMinWidth: 48 },
     },

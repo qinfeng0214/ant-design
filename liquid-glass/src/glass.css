@@ -3,56 +3,103 @@
  * 原则（Apple 官方材质指南）：
  *  - 玻璃只上控件 / 导航 / 浮层；内容区用标准材质，不要全屏玻璃化。
  *  - 常规版（regular）：模糊背景并调整明度，适合文字多的弹框。
- *  - 清透版（clear）：高度半透明，适合浮在照片/视频上的控件。
+ *  - 清透版（clear）：高度半透明，只给浮在照片/视频上的控件。
  *  - 外观随用户设置变化：--lg-tint 对应 iOS 27 的玻璃滑杆
- *    （0 = 极清透，1 = 完全着色）；另有降低透明度/增强对比度兜底。
+ *    （0 = 极清透，1 = 完全着色，alpha 到 1 即完全不透明）；
+ *    另有降低透明度 / 增强对比度 / 无 backdrop-filter 兜底。
  * 折射（以 Chrome 为准）：LiquidGlassFilter 生成圆角矩形 SDF 位移贴图，
  * 经 SVG feDisplacementMap + backdrop-filter: url(#lg-refraction) 实现
  * 边缘弯折与色散；html.lg-refraction 时浮层/导航挂折射，关掉即毛玻璃。
+ *
+ * antd 6 实际 DOM（旧版类名一并保留，便于跨版本）：
+ *  弹窗  .ant-modal > .ant-modal-container（旧 .ant-modal-content）
+ *  抽屉  .ant-drawer-content-wrapper > .ant-drawer-section（旧 .ant-drawer-content）
+ *  气泡  .ant-popover-container（旧 .ant-popover-inner）
+ *  提示  .ant-tooltip-container（旧 .ant-tooltip-inner）
+ *  轻提示/通知 .ant-message-notice / .ant-notification-notice
+ * 文字浮层一律常规版；clear 只作用于 .lg-glass（媒体/导航面）。
+ * 浮层内部不再叠玻璃面，见「避免叠玻璃」。
  */
 :root {
-  --lg-tint: 0.55; /* 玻璃滑杆：0 极清透 ↔ 1 完全着色 */
+  --lg-tint: 0.55; /* 玻璃滑杆：0 极清透 ↔ 1 完全着色（不透明） */
   --lg-blur: 22px;
+  /* 媒体/导航面专用模糊：clear 变体只换这一档，文字浮层不受影响 */
+  --lg-blur-media: var(--lg-blur);
   --lg-saturate: 180%;
   --lg-surface: 255 255 255;
-  --lg-alpha: calc(0.28 + var(--lg-tint) * 0.55);
-  --lg-alpha-strong: calc(0.42 + var(--lg-tint) * 0.52);
+  --lg-fg: rgba(0, 0, 0, 0.88); /* 玻璃面上的文字色（提示气泡等） */
+  --lg-fg-strong: rgba(0, 0, 0, 0.92);
+  /* 常规版（文字浮层）：tint=1 时到 1，完全着色 */
+  --lg-alpha: clamp(0.3, calc(0.3 + var(--lg-tint) * 0.7), 1);
+  /* 文字浮层不透明度下限：tint=0 时浮层几乎全透，暗色文字压在白背景上不可读，
+     用 max 托底；默认 tint=0.55 算出 0.739 高于下限，原观感不变 */
+  --lg-alpha-strong-min: 0.62;
+  --lg-alpha-strong: max(var(--lg-alpha-strong-min), clamp(0.42, calc(0.42 + var(--lg-tint) * 0.58), 1));
+  /* 清透版：只给媒体控件/导航面；tint=1 时同样到 1 */
+  --lg-alpha-clear: clamp(0.1, calc(0.1 + var(--lg-tint) * 0.9), 1);
   --lg-border: rgba(255, 255, 255, 0.55);
   --lg-edge-dark: rgba(0, 0, 0, 0.08);
   --lg-highlight: rgba(255, 255, 255, 0.75);
   --lg-shadow: 0 12px 40px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
   --lg-glass-bg: rgb(var(--lg-surface) / var(--lg-alpha));
   --lg-glass-bg-strong: rgb(var(--lg-surface) / var(--lg-alpha-strong));
+  /* 媒体/导航面（.lg-glass）：只有 clear 变体会替换这一层 */
+  --lg-media-bg: var(--lg-glass-bg-strong);
+  /* 浮层内部次级面：避免玻璃叠玻璃 */
+  --lg-nested-bg: rgb(var(--lg-surface) / calc(var(--lg-alpha-strong) * 0.5));
+  /* 浮层统一间距：普通弹窗与确认框共用同一套 */
+  --lg-popup-pad: 20px 24px;
+  --lg-popup-title-gap: 8px;
+  --lg-popup-actions-gap: 12px;
+  --lg-popup-btn-gap: 8px;
 }
 html[data-lg-appearance='dark'] {
   --lg-surface: 44 44 46;
+  --lg-alpha-strong-min: 0.72;
+  --lg-fg: rgba(255, 255, 255, 0.88);
+  --lg-fg-strong: rgba(255, 255, 255, 0.92);
   --lg-border: rgba(255, 255, 255, 0.22);
   --lg-edge-dark: rgba(0, 0, 0, 0.35);
   --lg-highlight: rgba(255, 255, 255, 0.28);
   --lg-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.30);
 }
+/* 清透版只影响媒体/导航面；文字浮层始终走常规版 alpha，保证可读 */
 html[data-lg-variant='clear'] {
-  --lg-alpha: calc(0.10 + var(--lg-tint) * 0.35);
-  --lg-alpha-strong: calc(0.18 + var(--lg-tint) * 0.42);
-  --lg-blur: 14px;
+  --lg-blur-media: 14px;
+  --lg-media-bg: rgb(var(--lg-surface) / var(--lg-alpha-clear));
 }
 
-/* ---------- 玻璃材质基元 ---------- */
+/* ---------- 玻璃材质基元（浮层/导航；antd 6 实际类名 + 旧版兼容） ---------- */
 .lg-glass,
+.ant-modal-container,
 .ant-modal-content,
+.ant-drawer-section,
 .ant-drawer-content,
 .ant-dropdown-menu,
+.ant-popover-container,
 .ant-popover-inner,
+.ant-tooltip-container,
+.ant-tooltip-inner,
 .ant-select-dropdown,
 .ant-picker-dropdown .ant-picker-panel-container,
-.ant-message-notice-content,
+.ant-message-notice,
 .ant-notification-notice,
 .ant-menu.ant-menu-root,
 .ant-segmented {
   background: var(--lg-glass-bg-strong) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
   backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-  border: 1px solid var(--lg-border);
+}
+/* antd 组件级规则（如 .ant-modal .ant-modal-container 的 border: 0 与盒阴影）
+   会盖掉基础层的描边与投影（实测 border 被算成 0px none、box-shadow 没有 inset）。
+   这里同时用 :root :is() 抬特异性与 !important 兜住顺序问题；
+   只抬 border / box-shadow，不碰背景与滤镜，后面的嵌套规则特异性更高，仍然生效 */
+:root :is(.lg-glass, .ant-modal-container, .ant-modal-content, .ant-drawer-section,
+    .ant-drawer-content, .ant-dropdown-menu, .ant-popover-container, .ant-popover-inner,
+    .ant-tooltip-container, .ant-tooltip-inner, .ant-select-dropdown,
+    .ant-picker-dropdown .ant-picker-panel-container, .ant-message-notice,
+    .ant-notification-notice, .ant-menu.ant-menu-root, .ant-segmented) {
+  border: 1px solid var(--lg-border) !important;
   /* 边缘镜面高光：上亮下暗的 inset 阴影组（iOS 27：高光略亮、边缘略深） */
   box-shadow:
     inset 0 1px 1px var(--lg-highlight),
@@ -61,18 +108,28 @@ html[data-lg-variant='clear'] {
     inset 0 14px 22px -16px rgba(255, 255, 255, 0.55),
     inset 0 -14px 22px -16px var(--lg-edge-dark),
     inset 0 -1px 1px var(--lg-edge-dark),
-    var(--lg-shadow);
+    var(--lg-shadow) !important;
+}
+/* 媒体/导航面：clear 变体只换这一层，文字浮层不受影响 */
+.lg-glass {
+  background: var(--lg-media-bg) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-media)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur-media)) saturate(var(--lg-saturate));
 }
 
 /* ---------- 真折射：浮层与导航（内容/高频控件不挂，保性能） ---------- */
+html.lg-refraction .ant-modal-container,
 html.lg-refraction .ant-modal-content,
+html.lg-refraction .ant-drawer-section,
 html.lg-refraction .ant-drawer-content,
 html.lg-refraction .ant-dropdown-menu,
+html.lg-refraction .ant-popover-container,
 html.lg-refraction .ant-popover-inner,
 html.lg-refraction .ant-select-dropdown,
 html.lg-refraction .ant-picker-dropdown .ant-picker-panel-container,
-html.lg-refraction .ant-message-notice-content,
+html.lg-refraction .ant-message-notice,
 html.lg-refraction .ant-notification-notice,
+html.lg-refraction .ant-tooltip-container,
 html.lg-refraction .ant-tooltip-inner,
 html.lg-refraction .ant-menu.ant-menu-root,
 html.lg-refraction .ant-segmented {
@@ -83,21 +140,72 @@ html.lg-refraction .ant-segmented {
 html.lg-refraction .lg-glass {
   backdrop-filter: url(#lg-refraction-bar) blur(8px) saturate(185%) brightness(1.05);
 }
-.ant-modal-content { border-radius: 24px !important; }
-.ant-drawer-content { border-radius: 24px 0 0 24px; }
-.ant-dropdown-menu,
-.ant-popover-inner,
-.ant-select-dropdown { border-radius: 16px !important; padding: 6px; }
-.ant-message-notice-content,
-.ant-notification-notice { border-radius: 16px !important; }
-.ant-tooltip-inner {
-  background: rgb(var(--lg-surface) / calc(var(--lg-alpha-strong) + 0.08)) !important;
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-  border: 1px solid var(--lg-border);
-  border-radius: 12px !important;
-  color: inherit;
+/* SVG 折射下弹窗与抽屉再加一档模糊：压住背景控件轮廓（如蓝色按钮边缘）透进图文行 */
+html.lg-refraction .ant-modal-container,
+html.lg-refraction .ant-drawer-section {
+  backdrop-filter: url(#lg-refraction) blur(14px) saturate(150%);
 }
+
+/* ---------- 圆角与内边距（浮层贴边处按方位收角） ---------- */
+.ant-modal-container { border-radius: 24px !important; }
+/* 抽屉：面板是 .ant-drawer-section，贴边侧收角、投影只留一份 */
+.ant-drawer-content-wrapper { box-shadow: none !important; }
+.ant-drawer-section { border-radius: 24px 0 0 24px; }
+.ant-drawer-left .ant-drawer-section { border-radius: 0 24px 24px 0; }
+.ant-drawer-top .ant-drawer-section { border-radius: 0 0 24px 24px; }
+.ant-drawer-bottom .ant-drawer-section { border-radius: 24px 24px 0 0; }
+.ant-dropdown-menu,
+.ant-select-dropdown { border-radius: 16px !important; padding: 6px; }
+.ant-popover-container,
+.ant-popover-inner { border-radius: 16px !important; }
+.ant-tooltip-container,
+.ant-tooltip-inner { border-radius: 12px !important; }
+.ant-message-notice,
+.ant-notification-notice { border-radius: 16px !important; }
+
+/* ---------- 文字浮层：始终常规版、始终可读 ---------- */
+/* 工具提示默认是深底白字，换成玻璃面后必须改成常规文字色，否则白字看不清 */
+.ant-tooltip .ant-tooltip-container,
+.ant-tooltip-inner { color: var(--lg-fg) !important; }
+/* 箭头跟随玻璃面色，避免出现一块实色补丁 */
+.ant-tooltip-arrow::before,
+.ant-popover-arrow::before { background: var(--lg-glass-bg-strong) !important; }
+
+/* ---------- 弹窗与确认框：同一材质、同一套标题/按钮间距 ---------- */
+.ant-modal-container { padding: var(--lg-popup-pad) !important; }
+.ant-modal-header {
+  padding: 0 !important;
+  margin-bottom: var(--lg-popup-title-gap) !important;
+  background: transparent !important;
+  border-bottom: 0 !important;
+}
+.ant-modal-footer {
+  padding: 0 !important;
+  margin-top: var(--lg-popup-actions-gap) !important;
+  background: transparent !important;
+  border-top: 0 !important;
+}
+/* 普通弹窗与确认框：标题到正文 8px、正文到按钮 12px、按钮间距 8px */
+.ant-modal-confirm .ant-modal-body { padding: 0 !important; }
+.ant-modal-confirm .ant-modal-confirm-paragraph { row-gap: var(--lg-popup-title-gap); }
+.ant-modal-confirm .ant-modal-confirm-btns {
+  margin-top: var(--lg-popup-actions-gap) !important;
+}
+.ant-modal-footer .ant-btn + .ant-btn,
+.ant-modal-confirm .ant-modal-confirm-btns .ant-btn + .ant-btn {
+  margin-inline-start: var(--lg-popup-btn-gap) !important;
+}
+
+/* ---------- 避免叠玻璃：浮层内部的玻璃导航退回平面 ---------- */
+:is(.ant-modal-container, .ant-drawer-section, .ant-popover-container, .ant-dropdown-menu,
+    .ant-message-notice, .ant-notification-notice)
+  :is(.ant-menu.ant-menu-root, .ant-segmented) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: var(--lg-nested-bg) !important;
+  box-shadow: none !important;
+}
+
 .ant-modal-mask,
 .ant-drawer-mask {
   -webkit-backdrop-filter: blur(6px);
@@ -105,47 +213,77 @@ html.lg-refraction .lg-glass {
   background: rgba(0, 0, 0, 0.28) !important;
 }
 
+/* ---------- 兜底：浏览器不支持 backdrop-filter ---------- */
+/* 降透明 / 高对比度由文件末尾的无障碍段落接管（alpha 与 clear 面都到 1） */
+/* 无滤镜时退回不透明实色面，保证文字仍然可读 */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  html:root {
+    --lg-alpha: 0.96;
+    --lg-alpha-strong: 0.98;
+    --lg-alpha-clear: 1;
+  }
+}
+
 /* ---------- 控件层 ---------- */
 .ant-btn {
-  -webkit-backdrop-filter: blur(14px) saturate(var(--lg-saturate));
-  backdrop-filter: blur(14px) saturate(var(--lg-saturate));
-  box-shadow:
-    inset 0 1px 1px var(--lg-highlight),
-    inset 0 -8px 14px -10px var(--lg-edge-dark),
-    0 2px 10px rgba(0, 0, 0, 0.08);
   /* 弹簧曲线（过冲）：按压收缩、松开轻微膨胀回弹 */
   transition:
     transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
     background 0.18s ease,
     box-shadow 0.18s ease;
 }
-.ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-text):not(.ant-btn-link) {
+/* antd 6 按钮变体实际使用 -variant-* / -color-* 类名：
+   玻璃只给“默认色 + 描边/虚线”，实心、文字、链接、幽灵保留语义色。 */
+.ant-btn-color-default.ant-btn-variant-outlined:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost),
+.ant-btn-color-default.ant-btn-variant-dashed:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost) {
   background: var(--lg-glass-bg) !important;
   border-color: var(--lg-border) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(var(--lg-saturate));
+  backdrop-filter: blur(14px) saturate(var(--lg-saturate));
+  box-shadow:
+    inset 0 1px 1px var(--lg-highlight),
+    inset 0 -8px 14px -10px var(--lg-edge-dark),
+    0 2px 10px rgba(0, 0, 0, 0.08);
 }
-.ant-btn:hover { transform: scale(1.03); }
-.ant-btn:active {
+/* 实心按钮保持语义色，只留轻微浮起 */
+.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost) {
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+}
+/* 文字 / 链接 / 幽灵是纯内容控件，不挂玻璃 */
+.ant-btn-variant-text,
+.ant-btn-variant-link,
+.ant-btn-background-ghost {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.ant-btn:not(:disabled):not(.ant-btn-disabled):hover { transform: scale(1.03); }
+.ant-btn:not(:disabled):not(.ant-btn-disabled):active {
   transform: scale(0.94);
   transition-duration: 0.12s;
   transition-timing-function: cubic-bezier(0.34, 1.3, 0.64, 1);
 }
-.ant-btn-primary { border: 1px solid rgba(255, 255, 255, 0.35) !important; }
+/* 禁用态：antd 6 同时输出 :disabled 与 .ant-btn-disabled，
+   清掉玻璃、高光和缩放，保留 antd 的禁用配色 */
+.ant-btn:disabled,
+.ant-btn-disabled {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1;
+}
 
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-input-number,
-.ant-select-selector,
-.ant-picker {
+/* 玻璃只给 outlined 变体；外壳与内嵌 input 不再重复叠玻璃 */
+.ant-input-outlined:not(:disabled):not(.ant-input-disabled):not(.ant-input-affix-wrapper-disabled),
+.ant-input-number-outlined:not(.ant-input-number-disabled),
+.ant-select.ant-select-outlined:not(.ant-select-disabled),
+.ant-picker-outlined:not(.ant-picker-disabled) {
   background: var(--lg-glass-bg) !important;
   -webkit-backdrop-filter: blur(14px) saturate(var(--lg-saturate));
   backdrop-filter: blur(14px) saturate(var(--lg-saturate));
-  border-color: var(--lg-border) !important;
   box-shadow: inset 0 1px 0 var(--lg-highlight);
-}
-.ant-input:focus,
-.ant-input-affix-wrapper-focused,
-.ant-select-focused .ant-select-selector {
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.28), inset 0 1px 0 var(--lg-highlight) !important;
 }
 
 .ant-switch {
@@ -193,8 +331,6 @@ html.lg-refraction .lg-glass {
 .ant-menu-item-selected { border-radius: 10px; }
 .ant-tag {
   border-radius: 999px !important;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 .ant-pagination .ant-pagination-item,
 .ant-pagination .ant-pagination-prev .ant-pagination-item-link,
@@ -207,49 +343,129 @@ html.lg-refraction .lg-glass {
 }
 .ant-alert {
   border-radius: 16px !important;
-  -webkit-backdrop-filter: blur(16px) saturate(var(--lg-saturate));
-  backdrop-filter: blur(16px) saturate(var(--lg-saturate));
 }
 .ant-badge .ant-badge-count { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20); border: none; }
 
 /* ---------- 内容层：标准材质（官方原则：不要玻璃化） ---------- */
 .ant-card {
-  background: rgb(var(--lg-surface) / calc(var(--lg-alpha-strong) + 0.10)) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  background: rgb(var(--lg-surface)) !important;
   border: 1px solid var(--lg-border) !important;
   border-radius: 20px !important;
   box-shadow: inset 0 1px 0 var(--lg-highlight), 0 6px 24px rgba(0, 0, 0, 0.07);
 }
 .ant-table-wrapper .ant-table {
-  background: rgb(var(--lg-surface) / calc(var(--lg-alpha-strong) + 0.12)) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  background: rgb(var(--lg-surface)) !important;
   border: 1px solid var(--lg-border);
   border-radius: 16px;
-  overflow: hidden;
 }
-.ant-table-thead > tr > th { background: transparent !important; }
 .ant-form-item-label > label { font-weight: 500; }
 
 /* ---------- 无障碍兜底 ---------- */
+/* 降低透明度：alpha 直接到 1，并对实际玻璃面逐一关滤镜（不用通配符） */
 html.lg-reduce-transparency {
-  --lg-alpha: 0.96;
-  --lg-alpha-strong: 0.98;
+  --lg-alpha: 1;
+  --lg-alpha-strong: 1;
+  --lg-alpha-clear: 1;
+  --lg-media-bg: rgb(var(--lg-surface));
+  --lg-nested-bg: rgb(var(--lg-surface));
 }
-html.lg-reduce-transparency * {
+html.lg-reduce-transparency :is(
+  .lg-glass,
+  .ant-modal-container,
+  .ant-modal-content,
+  .ant-drawer-section,
+  .ant-drawer-content,
+  .ant-dropdown-menu,
+  .ant-popover-container,
+  .ant-popover-inner,
+  .ant-tooltip-container,
+  .ant-tooltip-inner,
+  .ant-select,
+  .ant-select-dropdown,
+  .ant-picker-panel-container,
+  .ant-message-notice,
+  .ant-notification-notice,
+  .ant-menu.ant-menu-root,
+  .ant-segmented,
+  .ant-modal-mask,
+  .ant-drawer-mask,
+  .ant-btn,
+  .ant-input,
+  .ant-input-affix-wrapper,
+  .ant-input-number,
+  .ant-select-selector,
+  .ant-picker,
+  .ant-pagination-item,
+  .ant-pagination-item-link
+) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --lg-alpha: 0.96; --lg-alpha-strong: 0.98; }
-  * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:root {
+    --lg-alpha: 1;
+    --lg-alpha-strong: 1;
+    --lg-alpha-clear: 1;
+    --lg-media-bg: rgb(var(--lg-surface));
+    --lg-nested-bg: rgb(var(--lg-surface));
+  }
+  html:root :is(
+    .lg-glass,
+    .ant-modal-container,
+    .ant-modal-content,
+    .ant-drawer-section,
+    .ant-drawer-content,
+    .ant-dropdown-menu,
+    .ant-popover-container,
+    .ant-popover-inner,
+    .ant-tooltip-container,
+    .ant-tooltip-inner,
+    .ant-select,
+    .ant-select-dropdown,
+    .ant-picker-panel-container,
+    .ant-message-notice,
+    .ant-notification-notice,
+    .ant-menu.ant-menu-root,
+    .ant-segmented,
+    .ant-modal-mask,
+    .ant-drawer-mask,
+    .ant-btn,
+    .ant-input,
+    .ant-input-affix-wrapper,
+    .ant-input-number,
+    .ant-select-selector,
+    .ant-picker,
+    .ant-pagination-item,
+    .ant-pagination-item-link
+  ) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
 }
+/* 提高对比度最后生效：同时覆盖降低透明度的取值 */
 @media (prefers-contrast: more) {
-  :root { --lg-alpha: 0.92; --lg-alpha-strong: 0.96; --lg-border: rgba(0, 0, 0, 0.35); }
-  html[data-lg-appearance='dark'] { --lg-border: rgba(255, 255, 255, 0.55); }
+  html:root,
+  html.lg-reduce-transparency {
+    --lg-alpha: 1;
+    --lg-alpha-strong: 1;
+    --lg-alpha-clear: 1;
+    --lg-media-bg: rgb(var(--lg-surface));
+    --lg-nested-bg: rgb(var(--lg-surface));
+    --lg-border: rgba(0, 0, 0, 0.55);
+  }
+  html[data-lg-appearance='dark'],
+  html.lg-reduce-transparency[data-lg-appearance='dark'] {
+    --lg-border: rgba(255, 255, 255, 0.75);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ant-btn { transition: none; }
-  .ant-btn:active { transform: none; }
+  .ant-btn,
+  .ant-switch .ant-switch-handle,
+  .ant-segmented .ant-segmented-thumb {
+    transition: none !important;
+  }
+  .ant-btn:hover,
+  .ant-btn:active {
+    transform: none !important;
+  }
 }

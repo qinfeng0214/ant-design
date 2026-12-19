@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
  * 液态玻璃折射滤镜（以 Chrome 为准）。
@@ -28,6 +28,9 @@ function roundedBoxSdf(x: number, y: number): number {
   const ay = Math.max(qy, 0);
   return Math.hypot(ax, ay) + Math.min(Math.max(qx, qy), 0) - CORNER;
 }
+
+/** 模块级缓存：挂载-卸载-再挂载（路由切换、StrictMode）不重复生成贴图 */
+let cachedMapUrl: string | null = null;
 
 function generateDisplacementMap(): string | null {
   if (typeof document === 'undefined') return null;
@@ -79,62 +82,88 @@ export interface LiquidGlassFilterProps {
 }
 
 export function LiquidGlassFilter({ enabled = true, strength = 72 }: LiquidGlassFilterProps) {
-  const [mapUrl, setMapUrl] = useState<string | null>(null);
+  // 服务端与首次客户端渲染都为 null，避免 SSR 水合不一致
+  const [mapUrl, setMapUrl] = useState<string | null>(cachedMapUrl);
 
   useEffect(() => {
-    if (!enabled || mapUrl) return;
-    setMapUrl(generateDisplacementMap());
-  }, [enabled, mapUrl]);
+    if (!enabled) return;
+    if (cachedMapUrl) {
+      setMapUrl(cachedMapUrl);
+      return;
+    }
+    const url = generateDisplacementMap();
+    if (!url) return;
+    cachedMapUrl = url;
+    setMapUrl(url);
+  }, [enabled]);
+
+  const active = enabled && Boolean(mapUrl);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return undefined;
     const root = document.documentElement;
-    const on = enabled && Boolean(mapUrl);
-    root.classList.toggle('lg-refraction', on);
+    if (!active) {
+      root.classList.remove('lg-refraction');
+      return undefined;
+    }
+    root.classList.add('lg-refraction');
+    // 卸载或关闭折射时移除，避免滤镜类名与 SVG 定义残留在页面上
     return () => root.classList.remove('lg-refraction');
-  }, [enabled, mapUrl]);
+  }, [active]);
 
-  if (!enabled || !mapUrl) return null;
+  const defs = useMemo(() => {
+    if (!mapUrl) return null;
 
-  const channel = (scale: number, matrix: string, result: string, map: string) => (
-    <>
-      <feDisplacementMap
-        in="SourceGraphic"
-        in2={map}
-        scale={scale}
-        xChannelSelector="R"
-        yChannelSelector="G"
-        result={`${result}-disp`}
-      />
-      <feColorMatrix in={`${result}-disp`} type="matrix" values={matrix} result={result} />
-    </>
-  );
+    const channel = (scale: number, matrix: string, result: string, map: string) => (
+      <>
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2={map}
+          scale={scale}
+          xChannelSelector="R"
+          yChannelSelector="G"
+          result={`${result}-disp`}
+        />
+        <feColorMatrix in={`${result}-disp`} type="matrix" values={matrix} result={result} />
+      </>
+    );
 
-  const filterDef = (id: string, scale: number, prefix: string) => (
-    <filter
-      id={id}
-      x="-20%"
-      y="-20%"
-      width="140%"
-      height="140%"
-      colorInterpolationFilters="sRGB"
-    >
-      <feImage
-        href={mapUrl}
-        x="0"
-        y="0"
-        width="100%"
-        height="100%"
-        preserveAspectRatio="none"
-        result={`${prefix}-map`}
-      />
-      {channel(scale, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', `${prefix}-r`, `${prefix}-map`)}
-      {channel(scale * 0.92, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', `${prefix}-g`, `${prefix}-map`)}
-      {channel(scale * 0.84, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', `${prefix}-b`, `${prefix}-map`)}
-      <feBlend in={`${prefix}-r`} in2={`${prefix}-g`} mode="screen" result={`${prefix}-rg`} />
-      <feBlend in={`${prefix}-rg`} in2={`${prefix}-b`} mode="screen" />
-    </filter>
-  );
+    const filterDef = (id: string, scale: number, prefix: string) => (
+      <filter
+        id={id}
+        x="-20%"
+        y="-20%"
+        width="140%"
+        height="140%"
+        colorInterpolationFilters="sRGB"
+      >
+        <feImage
+          href={mapUrl}
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          preserveAspectRatio="none"
+          result={`${prefix}-map`}
+        />
+        {channel(scale, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', `${prefix}-r`, `${prefix}-map`)}
+        {channel(scale * 0.92, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', `${prefix}-g`, `${prefix}-map`)}
+        {channel(scale * 0.84, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', `${prefix}-b`, `${prefix}-map`)}
+        <feBlend in={`${prefix}-r`} in2={`${prefix}-g`} mode="screen" result={`${prefix}-rg`} />
+        <feBlend in={`${prefix}-rg`} in2={`${prefix}-b`} mode="screen" />
+      </filter>
+    );
+
+    return (
+      <>
+        {filterDef(LG_REFRACTION_FILTER_ID, strength, 'lg')}
+        {/* 导航条专用弱折射：全宽/全高条带用全强度会拉出色带 */}
+        {filterDef('lg-refraction-bar', strength * 0.38, 'lgb')}
+      </>
+    );
+  }, [mapUrl, strength]);
+
+  if (!active || !defs) return null;
 
   return (
     <svg
@@ -142,11 +171,7 @@ export function LiquidGlassFilter({ enabled = true, strength = 72 }: LiquidGlass
       focusable="false"
       style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
     >
-      <defs>
-        {filterDef(LG_REFRACTION_FILTER_ID, strength, 'lg')}
-        {/* 导航条专用弱折射：全宽/全高条带用全强度会拉出色带 */}
-        {filterDef('lg-refraction-bar', strength * 0.38, 'lgb')}
-      </defs>
+      <defs>{defs}</defs>
     </svg>
   );
 }

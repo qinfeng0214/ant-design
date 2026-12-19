@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { App, ConfigProvider } from 'antd';
 import {
   createLiquidGlassTheme,
@@ -37,6 +37,29 @@ export interface LiquidGlassProviderProps {
   children: ReactNode;
 }
 
+/** 系统「降低透明度」偏好：SSR 下先按 false 渲染，挂载后再同步 */
+function useSystemReduceTransparency(): boolean {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const query = window.matchMedia('(prefers-reduced-transparency: reduce)');
+    const sync = () => setReduced(query.matches);
+    sync();
+    // WebView / 旧 Safari 只实现了 addListener，保留回退
+    if (typeof query.addEventListener === 'function') {
+      query.addEventListener('change', sync);
+      return () => query.removeEventListener('change', sync);
+    }
+    query.addListener(sync);
+    return () => query.removeListener(sync);
+  }, []);
+
+  return reduced;
+}
+
 export function LiquidGlassProvider({
   appearance = 'light',
   variant = 'regular',
@@ -49,6 +72,10 @@ export function LiquidGlassProvider({
 }: LiquidGlassProviderProps) {
   const effectiveEngine: LiquidGlassEngine =
     engine ?? (refraction === false ? 'off' : 'svg');
+  const systemReduceTransparency = useSystemReduceTransparency();
+  // 系统偏好与 prop 任一命中，都退回实色毛玻璃，且不再挂折射滤镜
+  const effectiveReduceTransparency = reduceTransparency || systemReduceTransparency;
+  const theme = useMemo(() => createLiquidGlassTheme(appearance), [appearance]);
 
   useEffect(() => {
     if (effectiveEngine === 'webgl') {
@@ -63,14 +90,21 @@ export function LiquidGlassProvider({
     root.dataset.lgAppearance = appearance;
     root.dataset.lgVariant = variant;
     root.style.setProperty('--lg-tint', String(Math.min(1, Math.max(0, tint))));
-    root.classList.toggle('lg-reduce-transparency', reduceTransparency);
-  }, [appearance, variant, tint, reduceTransparency]);
+    root.classList.toggle('lg-reduce-transparency', effectiveReduceTransparency);
+    // 卸载时清掉本组件写入的全局状态，避免残留影响后续页面
+    return () => {
+      delete root.dataset.lgAppearance;
+      delete root.dataset.lgVariant;
+      root.style.removeProperty('--lg-tint');
+      root.classList.remove('lg-reduce-transparency');
+    };
+  }, [appearance, variant, tint, effectiveReduceTransparency]);
 
   return (
-    <ConfigProvider theme={createLiquidGlassTheme(appearance)}>
+    <ConfigProvider theme={theme}>
       <App>
         <LiquidGlassFilter
-          enabled={effectiveEngine !== 'off' && !reduceTransparency}
+          enabled={effectiveEngine !== 'off' && !effectiveReduceTransparency}
           strength={refractionStrength}
         />
         {children}
