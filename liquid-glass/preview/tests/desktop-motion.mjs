@@ -1,7 +1,7 @@
 /**
  * 桌面动效与焦点回归：真实 Chrome + 真实指针 / 键盘，视口 1440×960。
  *
- * 三组互相独立的上下文，各自在预览站上复现一段桌面交互：
+ * 五组互相独立的上下文，各自在预览站上复现一段桌面交互：
  * 1) 下拉菜单：在 #button 的「更多操作」按钮上按住 120ms 再松开（click 触发），
  *    用 rAF 逐帧采样可见的 .ant-dropdown-menu，从首次可见到动效结束，
  *    菜单左缘的 x 漂移必须 <= 1.5px，且采样窗口要覆盖完整入场动效。
@@ -13,6 +13,11 @@
  * 3) 表单输入：#form 的 input 用鼠标点中后聚焦，但不允许出现「描边 + 光环」式
  *    蓝色双圈（outline 与外层 box-shadow 环都不得存在）；键盘 Tab 聚焦时
  *    仍然要有可见的焦点样式（外圈或边界色变化）。
+ * 4) 暗色弹窗：#theme 切到「深色」后打开 #dialogs 的编辑照片弹窗，主按钮必须是
+ *    不透明的中性浅底（不是品牌蓝），与半透明的取消按钮拉开明度层级，两枚按钮
+ *    文字对各自底色的对比度都要 >= 4.5，尺寸一致、层级只靠颜色区分。
+ * 5) 分段控件：亮色与暗色两套外观下，选中项必须是不透明实色胶囊、未选中项不画底
+ *    （透出半透明轨道），两者底色不同；切换外观后选中项与底色都要跟着换。
  *
  * 运行（先启动预览站）：node liquid-glass/preview/tests/desktop-motion.mjs
  * 可选环境变量（与 switch.mjs / optics.mjs 一致）：
@@ -37,6 +42,15 @@ const DROPDOWN_MENU = '.ant-dropdown-menu';
 const POPOVER_TRIGGER = '#popover .ant-btn';
 const POPOVER_PANEL = '.ant-popover-container';
 const FORM_INPUT = '#form input';
+const MODAL_TRIGGER_NAME = '打开编辑照片弹窗';
+const MODAL_CONTAINER = '.ant-modal-container';
+const MODAL_PRIMARY = '.ant-modal-footer .ant-btn-color-primary.ant-btn-variant-solid';
+const MODAL_CANCEL = '.ant-modal-footer .ant-btn-color-default.ant-btn-variant-outlined';
+/** theme.ts 里暗色按钮的品牌蓝种子，用来证明弹窗主按钮已经换成中性浅底 */
+const BRAND_BLUE = { r: 10, g: 111, b: 216 };
+const SEGMENTED = '#theme .ant-segmented';
+const SEGMENTED_SELECTED = `${SEGMENTED} .ant-segmented-item-selected`;
+const SEGMENTED_OTHER = `${SEGMENTED} .ant-segmented-item:not(.ant-segmented-item-selected)`;
 const CHROME = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -645,6 +659,361 @@ async function inputFocus(browser) {
   }
 }
 
+/* ========================= 4) 暗色弹窗按钮层级 ========================= */
+
+const relativeLuminance = ({ r, g, b }) => {
+  const channel = (value) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+};
+
+/** top 盖在 bottom 上之后的实色 */
+const over = (top, bottom) => ({
+  r: top.r * top.a + bottom.r * (1 - top.a),
+  g: top.g * top.a + bottom.g * (1 - top.a),
+  b: top.b * top.a + bottom.b * (1 - top.a),
+  a: top.a + bottom.a * (1 - top.a),
+});
+
+/** 文字对实色底色的 WCAG 对比度（文字本身可能带 alpha，先合到底色上） */
+const contrastRatio = (text, background) => {
+  const solid = over(text, background);
+  const a = relativeLuminance(solid);
+  const b = relativeLuminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+const colorDistance = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+const rgbText = ({ r, g, b }) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+
+/**
+ * 暗色弹窗的按钮报告：只在「当前可见」的 .ant-modal-container 里取主 / 取消按钮，
+ * 同时把各自的底色沿祖先链合成为真实渲染色（玻璃面是半透明 + 渐变，取最近的实色近似）。
+ */
+const darkModalReport = (page) =>
+  page.evaluate(({ containerSel, primarySel, cancelSel }) => {
+    const parse = (value) => {
+      if (!value || value === 'none' || value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+      const functional = value.match(/rgba?\(([^)]+)\)/);
+      if (!functional) return { r: 0, g: 0, b: 0, a: 0 };
+      const parts = functional[1].split(/[,/\s]+/).filter(Boolean).map(Number);
+      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    };
+    const over = (top, bottom) => ({
+      r: top.r * top.a + bottom.r * (1 - top.a),
+      g: top.g * top.a + bottom.g * (1 - top.a),
+      b: top.b * top.a + bottom.b * (1 - top.a),
+      a: top.a + bottom.a * (1 - top.a),
+    });
+    const surfaceParts = getComputedStyle(document.documentElement)
+      .getPropertyValue('--lg-surface')
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    const base =
+      surfaceParts.length === 3 && surfaceParts.every(Number.isFinite)
+        ? { r: surfaceParts[0], g: surfaceParts[1], b: surfaceParts[2], a: 1 }
+        : { r: 255, g: 255, b: 255, a: 1 };
+    const rendered = (el) => {
+      const layers = [];
+      for (let node = el; node; node = node.parentElement) {
+        const color = parse(getComputedStyle(node).backgroundColor);
+        if (color.a > 0) layers.push(color);
+        if (color.a >= 0.999) break;
+      }
+      let out = base;
+      for (let i = layers.length - 1; i >= 0; i -= 1) out = over(layers[i], out);
+      return out;
+    };
+    const read = (el) => {
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        text: el.textContent?.trim() ?? '',
+        background: parse(style.backgroundColor),
+        rendered: rendered(el),
+        color: parse(style.color),
+        height: rect.height,
+        radius: style.borderRadius,
+        fontWeight: Number(style.fontWeight) || 400,
+      };
+    };
+    const container = [...document.querySelectorAll(containerSel)].find((el) => {
+      const style = getComputedStyle(el);
+      return (
+        el.getClientRects().length > 0 &&
+        style.display !== 'none' &&
+        style.visibility !== 'hidden'
+      );
+    });
+    if (!container) return { found: false };
+    return {
+      found: true,
+      appearance: document.documentElement.dataset.lgAppearance ?? '',
+      container: read(container),
+      primary: read(container.querySelector(primarySel)),
+      cancel: read(container.querySelector(cancelSel)),
+    };
+  }, { containerSel: MODAL_CONTAINER, primarySel: MODAL_PRIMARY, cancelSel: MODAL_CANCEL });
+
+async function darkModalHierarchy(browser) {
+  const { context, page } = await open(browser);
+  try {
+    // 切到暗色外观：分段控件里的「深色」
+    await bringIntoView(page, '#theme');
+    await page.locator(`${SEGMENTED} .ant-segmented-item`, { hasText: '深色' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.lgAppearance === 'dark');
+    await page.mouse.move(12, VIEWPORT.height - 12);
+    await settle(page);
+
+    await bringIntoView(page, '#dialogs');
+    await page.getByRole('button', { name: MODAL_TRIGGER_NAME, exact: true }).click();
+    await page.waitForSelector(MODAL_CONTAINER, { state: 'visible' });
+    await page.mouse.move(12, VIEWPORT.height - 12);
+    await settle(page);
+    await page.waitForTimeout(400); // 等 zoom-big 入场动效结束
+    await settle(page);
+
+    const report = await darkModalReport(page);
+    const { container, primary, cancel } = report;
+    const both = !!container && !!primary && !!cancel;
+    check(
+      '暗色弹窗：命中可见弹窗与主按钮、取消按钮',
+      report.found && report.appearance === 'dark' && both,
+      `appearance=${report.appearance} primary=${primary?.text ?? '缺失'} cancel=${cancel?.text ?? '缺失'}`,
+    );
+    if (!both) return;
+
+    const brandBlueDistance = colorDistance(primary.background, BRAND_BLUE);
+    const channelSpread =
+      Math.max(primary.background.r, primary.background.g, primary.background.b) -
+      Math.min(primary.background.r, primary.background.g, primary.background.b);
+    check(
+      '暗色弹窗：主按钮为不透明中性浅底（不是品牌蓝）',
+      primary.background.a >= 0.99 &&
+        channelSpread <= 8 &&
+        relativeLuminance(primary.background) >= 0.7 &&
+        brandBlueDistance >= 80,
+      `底色 ${rgbText(primary.background)} alpha=${px(primary.background.a)} 通道差 ${px(channelSpread)} 距品牌蓝 ${px(brandBlueDistance)}`,
+    );
+    check(
+      '暗色弹窗：取消按钮为半透明中性底，材质与主按钮不同',
+      cancel.background.a < 0.99 && colorDistance(cancel.background, BRAND_BLUE) >= 80,
+      `底色 rgba(${Math.round(cancel.background.r)}, ${Math.round(cancel.background.g)}, ${Math.round(cancel.background.b)}, ${px(cancel.background.a)})`,
+    );
+
+    const primaryLuminance = relativeLuminance(primary.rendered);
+    const cancelLuminance = relativeLuminance(cancel.rendered);
+    const containerLuminance = relativeLuminance(container.rendered);
+    check(
+      '暗色弹窗：主按钮合成亮度明显高于取消按钮（层级）',
+      primaryLuminance - cancelLuminance >= 0.3,
+      `主 ${px(primaryLuminance)} / 取消 ${px(cancelLuminance)}（${rgbText(primary.rendered)} / ${rgbText(cancel.rendered)}）`,
+    );
+    check(
+      '暗色弹窗：取消按钮贴近弹窗玻璃面，主按钮浮出可见（层级方向）',
+      primaryLuminance - containerLuminance >= 0.2 &&
+        Math.abs(cancelLuminance - containerLuminance) <= 0.15,
+      `主 ${px(primaryLuminance)} / 取消 ${px(cancelLuminance)} / 弹窗面 ${px(containerLuminance)}`,
+    );
+
+    const primaryContrast = contrastRatio(primary.color, primary.rendered);
+    const cancelContrast = contrastRatio(cancel.color, cancel.rendered);
+    check(
+      '暗色弹窗：主按钮文字对比度 >= 4.5',
+      primaryContrast >= 4.5,
+      `文字 rgba(${Math.round(primary.color.r)}, ${Math.round(primary.color.g)}, ${Math.round(primary.color.b)}, ${px(primary.color.a)}) 对 ${rgbText(primary.rendered)} = ${px(primaryContrast)}:1`,
+    );
+    check(
+      '暗色弹窗：取消按钮文字对比度 >= 4.5',
+      cancelContrast >= 4.5,
+      `文字 rgba(${Math.round(cancel.color.r)}, ${Math.round(cancel.color.g)}, ${Math.round(cancel.color.b)}, ${px(cancel.color.a)}) 对 ${rgbText(cancel.rendered)} = ${px(cancelContrast)}:1`,
+    );
+
+    check(
+      '暗色弹窗：两枚按钮同高同圆角（层级只靠颜色与字重）',
+      Math.abs(primary.height - cancel.height) <= 0.5 &&
+        primary.radius === cancel.radius &&
+        primary.fontWeight > cancel.fontWeight,
+      `高 ${px(primary.height)} / ${px(cancel.height)}，圆角 ${primary.radius} / ${cancel.radius}，字重 ${primary.fontWeight} / ${cancel.fontWeight}`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+/* =========================== 5) 分段控件底色 =========================== */
+
+/** 分段控件的底色报告：轨道 / 选中项 / 未选中项，底色都合成成真实渲染色 */
+const segmentedSurfaceReport = (page) =>
+  page.evaluate(({ rootSel, selectedSel, otherSel }) => {
+    const parse = (value) => {
+      if (!value || value === 'none' || value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+      const functional = value.match(/rgba?\(([^)]+)\)/);
+      if (!functional) return { r: 0, g: 0, b: 0, a: 0 };
+      const parts = functional[1].split(/[,/\s]+/).filter(Boolean).map(Number);
+      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    };
+    const over = (top, bottom) => ({
+      r: top.r * top.a + bottom.r * (1 - top.a),
+      g: top.g * top.a + bottom.g * (1 - top.a),
+      b: top.b * top.a + bottom.b * (1 - top.a),
+      a: top.a + bottom.a * (1 - top.a),
+    });
+    const surfaceParts = getComputedStyle(document.documentElement)
+      .getPropertyValue('--lg-surface')
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    const base =
+      surfaceParts.length === 3 && surfaceParts.every(Number.isFinite)
+        ? { r: surfaceParts[0], g: surfaceParts[1], b: surfaceParts[2], a: 1 }
+        : { r: 255, g: 255, b: 255, a: 1 };
+    const rendered = (el) => {
+      const layers = [];
+      for (let node = el; node; node = node.parentElement) {
+        const color = parse(getComputedStyle(node).backgroundColor);
+        if (color.a > 0) layers.push(color);
+        if (color.a >= 0.999) break;
+      }
+      let out = base;
+      for (let i = layers.length - 1; i >= 0; i -= 1) out = over(layers[i], out);
+      return out;
+    };
+    const read = (el) => {
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return {
+        label: el.textContent?.trim() ?? '',
+        background: parse(style.backgroundColor),
+        rendered: rendered(el),
+      };
+    };
+    const track = document.querySelector(rootSel);
+    return {
+      appearance: document.documentElement.dataset.lgAppearance ?? '',
+      track: read(track),
+      selected: read(document.querySelector(selectedSel)),
+      other: read(document.querySelector(otherSel)),
+      thumb: !!document.querySelector(`${rootSel} .ant-segmented-thumb`),
+    };
+  }, { rootSel: SEGMENTED, selectedSel: SEGMENTED_SELECTED, otherSel: SEGMENTED_OTHER });
+
+/**
+ * 分段控件的底色断言：选中项自带不透明胶囊底，未选中项自己不画底、透出半透明轨道，
+ * 两者的声明底色必须不同（颜色串 + alpha 都要不同），轨道本身仍然是玻璃。
+ * 这样既能抓住「选中项没底 = 选中态看不出来」，也能抓住「未选中项被涂成和选中一样的实色」。
+ */
+const assertSegmentedSurface = (label, report) => {
+  const { track, selected, other } = report;
+  check(
+    `${label}：分段控件轨道、选中项与未选中项都存在`,
+    !!track && !!selected && !!other && !report.thumb,
+    `track=${track?.label ?? '缺失'} selected=${selected?.label ?? '缺失'} other=${other?.label ?? '缺失'} thumb=${report.thumb}`,
+  );
+  if (!track || !selected || !other) return;
+  check(
+    `${label}：选中项为不透明实色胶囊`,
+    selected.background.a >= 0.99,
+    `选中底色 ${rgbText(selected.background)} alpha=${px(selected.background.a)}`,
+  );
+  check(
+    `${label}：未选中项不自绘底色（透出轨道）`,
+    other.background.a <= 0.02,
+    `未选中底色 ${rgbText(other.background)} alpha=${px(other.background.a)}`,
+  );
+  const sameFill =
+    Math.abs(selected.background.a - other.background.a) <= 0.01 &&
+    colorDistance(selected.background, other.background) <= 2;
+  check(
+    `${label}：选中底色与非选中底色不同`,
+    !sameFill,
+    `选中 ${rgbText(selected.background)} alpha=${px(selected.background.a)} vs 未选中 ${rgbText(other.background)} alpha=${px(other.background.a)}`,
+  );
+  const renderedDistance = colorDistance(selected.rendered, other.rendered);
+  check(
+    `${label}：选中胶囊与非选中区域合成后仍可辨`,
+    renderedDistance >= 16,
+    `选中 ${rgbText(selected.rendered)} / 非选中 ${rgbText(other.rendered)} / 距离 ${px(renderedDistance)}`,
+  );
+  check(
+    `${label}：轨道仍是半透明玻璃底，不与选中项同材质`,
+    track.background.a > 0.1 && track.background.a <= 0.95,
+    `轨道底色 ${rgbText(track.background)} alpha=${px(track.background.a)}`,
+  );
+  check(
+    `${label}：选中项为中性胶囊（不是品牌蓝色块）`,
+    colorDistance(selected.background, BRAND_BLUE) >= 100,
+    `选中 ${rgbText(selected.background)} 距品牌蓝 ${px(colorDistance(selected.background, BRAND_BLUE))}`,
+  );
+};
+
+async function segmentedSurface(browser) {
+  const { context, page } = await open(browser);
+  try {
+    await bringIntoView(page, '#theme');
+    await page.mouse.move(12, VIEWPORT.height - 12);
+    await settle(page);
+
+    const light = await segmentedSurfaceReport(page);
+    check('分段控件（亮色）：处于亮色外观', light.appearance === 'light', light.appearance);
+    assertSegmentedSurface('分段控件（亮色）', light);
+    check(
+      '分段控件（亮色）：选中底色跟随亮色外观（高亮中性浅色）',
+      !!light.selected &&
+        relativeLuminance(light.selected.background) >= 0.85,
+      `选中 ${light.selected ? rgbText(light.selected.background) : '缺失'} / 轨道 ${light.track ? rgbText(light.track.rendered) : '缺失'}`,
+    );
+
+    // 切到暗色：等胶囊位移动效结束、.ant-segmented-thumb 退场后再量底色
+    await page.locator(`${SEGMENTED} .ant-segmented-item`, { hasText: '深色' }).click();
+    await page.waitForFunction(
+      (rootSel) => {
+        const track = document.querySelector(rootSel);
+        return (
+          document.documentElement.dataset.lgAppearance === 'dark' &&
+          !!track?.querySelector('.ant-segmented-item-selected') &&
+          !track.querySelector('.ant-segmented-thumb')
+        );
+      },
+      SEGMENTED,
+      { timeout: 4000 },
+    );
+    await page.mouse.move(12, VIEWPORT.height - 12);
+    await settle(page);
+    await page.waitForTimeout(150);
+    await settle(page);
+
+    const dark = await segmentedSurfaceReport(page);
+    check('分段控件（暗色）：处于暗色外观', dark.appearance === 'dark', dark.appearance);
+    assertSegmentedSurface('分段控件（暗色）', dark);
+    check(
+      '分段控件（暗色）：选中底色跟随暗色外观（提权中性灰，不是亮色残留）',
+      !!dark.selected &&
+        relativeLuminance(dark.selected.background) <= 0.2,
+      `选中 ${dark.selected ? rgbText(dark.selected.background) : '缺失'} / 轨道 ${dark.track ? rgbText(dark.track.rendered) : '缺失'}`,
+    );
+    check(
+      '分段控件：选中项随外观切换',
+      light.selected?.label === '浅色' && dark.selected?.label === '深色',
+      `${light.selected?.label ?? '缺失'} → ${dark.selected?.label ?? '缺失'}`,
+    );
+    check(
+      '分段控件：亮暗两套选中底色不同',
+      !!light.selected && !!dark.selected &&
+        colorDistance(light.selected.rendered, dark.selected.rendered) >= 64,
+      `亮 ${light.selected ? rgbText(light.selected.rendered) : '缺失'} / 暗 ${dark.selected ? rgbText(dark.selected.rendered) : '缺失'} / 距离 ${px(
+        light.selected && dark.selected ? colorDistance(light.selected.rendered, dark.selected.rendered) : 0,
+      )}`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 /* ================================ 主流程 ================================ */
 
 if (!CHROME) throw new Error('未找到 Chrome，请用 CHROME_PATH 指定可执行文件路径');
@@ -654,6 +1023,8 @@ try {
   await dropdownMotion(browser);
   await popoverMotion(browser);
   await inputFocus(browser);
+  await darkModalHierarchy(browser);
+  await segmentedSurface(browser);
 } finally {
   await browser.close();
 }

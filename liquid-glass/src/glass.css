@@ -208,9 +208,18 @@ html.lg-refraction .ant-tooltip-container,
 html.lg-refraction .ant-tooltip-inner,
 html.lg-refraction .ant-menu.ant-menu-root,
 html.lg-refraction .ant-segmented {
-  /* 位移先行、轻模糊收尾：模糊太重会把折射弯折糊掉 */
-  backdrop-filter: url(#lg-refraction) blur(5px) saturate(190%)
+  /* 位移先行、轻模糊收尾：模糊太重会把折射弯折糊掉。
+     模糊档位在组内统一声明，嵌套浮层各自命中本组，不会继承外层加大的档位 */
+  --lg-refraction-blur: 5px;
+  backdrop-filter: url(#lg-refraction) blur(var(--lg-refraction-blur)) saturate(190%)
     brightness(var(--lg-brightness)) contrast(var(--lg-contrast));
+}
+/* 日期/选择器/气泡背后是成排文字，5px 压不住字影：只给这三处覆盖成 11px。
+   antd 6 气泡实际画在 .ant-popover-container 上，旧版 .ant-popover-inner 一并保留 */
+html.lg-refraction .ant-picker-dropdown .ant-picker-panel-container,
+html.lg-refraction .ant-select-dropdown,
+html.lg-refraction :is(.ant-popover-container, .ant-popover-inner) {
+  --lg-refraction-blur: 11px;
 }
 /* 通用玻璃面（顶栏/侧边栏等大面积导航）用弱折射，避免全宽条带拉出色带 */
 html.lg-refraction .lg-glass {
@@ -237,12 +246,34 @@ html.lg-refraction .ant-drawer-section {
 .ant-drawer-left .ant-drawer-section { border-radius: 0 24px 24px 0; }
 .ant-drawer-top .ant-drawer-section { border-radius: 0 0 24px 24px; }
 .ant-drawer-bottom .ant-drawer-section { border-radius: 24px 24px 0 0; }
+/* Dropdown / Select 下拉面板：macOS 27「Menu Background」的 Fill + Shadow 实测圆角 12 */
 .ant-dropdown-menu,
-.ant-select-dropdown { border-radius: 16px !important; padding: 6px; }
+.ant-select-dropdown { border-radius: 12px !important; padding: 6px; }
+/* Popover 面板（Body）实测 20 */
 .ant-popover-container,
-.ant-popover-inner { border-radius: 16px !important; }
+.ant-popover-inner { border-radius: 20px !important; }
 .ant-tooltip-container,
 .ant-tooltip-inner { border-radius: 12px !important; }
+/* Tooltip：27 桌面参考件 49×18，中文 12/16 + 上 3、右 6、下 2、左 6 内边距，
+   内容盒 21（16 + 3 + 2）。1px 玻璃描边改画成不占布局的 inset 环，渲染高度正好 21。
+   选择器要盖过「玻璃材质基元」那条 `:root :is(...)`（它的 :is 里含 `.ant-picker-dropdown
+   .ant-picker-panel-container`，特异性到 0,3,0），否则 border 仍然生效，实测会被撑到 23；
+   这里用 `.ant-tooltip` / `.ant-tooltip-unique-container` 祖先抬到 0,3,1 */
+html:root :is(.ant-tooltip, .ant-tooltip-unique-container) :is(.ant-tooltip-container, .ant-tooltip-inner) {
+  box-sizing: border-box;
+  min-height: 21px !important;
+  padding: 3px 6px 2px !important;
+  font-size: 12px;
+  line-height: 16px;
+  border: 0 !important;
+  box-shadow:
+    inset 0 0 0 1px var(--lg-border),
+    inset 0 1px 1px var(--lg-highlight),
+    inset 1px 0 1px rgba(255, 255, 255, 0.28),
+    inset -1px 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 -1px 1px var(--lg-edge-dark),
+    var(--lg-shadow) !important;
+}
 .ant-message-notice,
 .ant-notification-notice { border-radius: 16px !important; }
 
@@ -363,12 +394,12 @@ html[data-lg-appearance='dark'] :is(.ant-modal, .ant-modal-confirm) {
   --lg-modal-secondary-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 1px 2px rgba(0, 0, 0, 0.28);
-  /* 暗色反相：深底浅字 */
-  --lg-modal-primary-bg: #1c1c1e;
-  --lg-modal-primary-bg-hover: #2c2c2e;
-  --lg-modal-primary-bg-active: #3a3a3c;
-  --lg-modal-primary-fg: rgba(255, 255, 255, 0.92);
-  --lg-modal-primary-border: rgba(255, 255, 255, 0.18);
+  /* 暗色：浅中性底深字，和半透明次按钮拉开层次；hover 提亮、active 压深 */
+  --lg-modal-primary-bg: #e5e5ea;
+  --lg-modal-primary-bg-hover: #ffffff;
+  --lg-modal-primary-bg-active: #c7c7cc;
+  --lg-modal-primary-fg: rgba(0, 0, 0, 0.88);
+  --lg-modal-primary-border: rgba(0, 0, 0, 0.1);
   --lg-modal-primary-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.5);
@@ -428,7 +459,7 @@ html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
   border-radius: var(--lg-modal-btn-radius);
   font-size: 14px;
 }
-/* 主按钮：亮色白底深字 + 微阴影；暗色反相为深底浅字，避免大蓝块 */
+/* 主按钮：亮色白底深字 + 微阴影；暗色为浅中性底深字，避免大蓝块与深底混在一起 */
 html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
   .ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled) {
   background-color: var(--lg-modal-primary-bg);
@@ -907,41 +938,125 @@ html[data-lg-appearance='dark']:root {
       inset 0 1px 1px rgba(255, 255, 255, 0.9);
   }
 }
-/* 不写 padding：内边距交回 antd 的 trackPadding，1px 玻璃描边才不会把控件撑到 40px */
-.ant-segmented { border-radius: 999px !important; }
+/* ---------- 分段控件：中性轨道 + 可辨的选中胶囊 ---------- */
+/* 轨道原先取「玻璃材质基元」的白色厚面：径向光斑 + 12px 40px 浮层投影都叠在轨道上，
+   选中项又取 colorBgElevated（亮 #fff / 暗 #2C2C2E），与轨道同色，只剩一道阴影能分辨。
+   这里重算颜色、阴影与几何：轨道改成中性灰，选中胶囊用实色中性面 + 细影，
+   亮暗、浮层内、降透明 / 高对比下都能一眼看出选中项。
+   几何：令牌层已给轨道 24 高、圆角 6、trackPadding 2，这里补它管不到的两件——
+   24 是含 1px 玻璃描边的外高（height + border-box 一起钉死，描边不再把轨道撑到 26），
+   以及行 / 滑动块的 4（同心 6 − 2）。small / large / 竖向 / shape="round" 保持 antd 原尺寸 */
+.ant-segmented {
+  /* 在本元素上重算玻璃底色（基类那句 !important 背景吃这里的变量），轨道不再是一整块白面；
+     降透明 / 高对比段的实色轨道也取这枚中性灰，浅色外观比纯白更衬选中胶囊 */
+  --lg-surface: 233 233 236;
+  --lg-seg-track: 0.2;
+  --lg-glass-bg-strong: rgb(118 118 128 / var(--lg-seg-track));
+  /* 浮层内的 segmented 同样走中性轨道，避免「避免叠玻璃」段换回浅色底后选中项又糊掉 */
+  --lg-nested-bg: rgb(118 118 128 / var(--lg-seg-track));
+  /* 指针光斑只留一丝，顶边高光与投影一起收薄：轨道要安静，选中项才是视觉焦点 */
+  --lg-light-alpha: 0.05;
+  --lg-highlight: rgba(255, 255, 255, 0.35);
+  --lg-edge-dark: rgba(0, 0, 0, 0.05);
+  --lg-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  /* 选中胶囊：实色中性面。动画 thumb 与选中项共用同一组值，切换时不会闪色 */
+  --lg-seg-thumb-bg: #fff;
+  --lg-seg-thumb-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+html:root .ant-segmented:not(.ant-segmented-sm):not(.ant-segmented-lg):not(.ant-segmented-vertical):not(.ant-segmented-shape-round) {
+  height: 24px;
+  box-sizing: border-box;
+  /* trackPadding 钉住桌面套件的 2（antd 默认取 lineWidthBold，也是 2，这里显式写出，
+     免得业务改 lineWidth 时把内边距与下面的 18 行高一起带偏） */
+  padding: 2px !important;
+  border-radius: 6px !important;
+}
+/* 行高 = 24 − 2×1 描边 − 2×2 trackPadding = 18，标签与轨道同高；
+   滑动块是 .ant-segmented-group 的绝对定位子元素（height: 100%），
+   组高就是 18，切换时不会溢出到描边上 */
+html:root .ant-segmented:not(.ant-segmented-sm):not(.ant-segmented-lg):not(.ant-segmented-vertical)
+  .ant-segmented-item-label {
+  min-height: 18px;
+  line-height: 18px;
+}
+/* 行/滑动块圆角 4；Radio.Button 用的是另一套类名，不受影响 */
+html:root .ant-segmented:not(.ant-segmented-sm):not(.ant-segmented-lg):not(.ant-segmented-vertical):not(.ant-segmented-shape-round)
+  :is(.ant-segmented-item, .ant-segmented-thumb) {
+  border-radius: 4px;
+}
+html[data-lg-appearance='dark'] .ant-segmented {
+  --lg-surface: 58 58 62;
+  --lg-seg-track: 0.28;
+  --lg-light-alpha: 0.04;
+  --lg-highlight: rgba(255, 255, 255, 0.16);
+  --lg-edge-dark: rgba(0, 0, 0, 0.25);
+  --lg-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --lg-seg-thumb-bg: #636368;
+  --lg-seg-thumb-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+/* 没有 backdrop-filter 时轨道退回实色中性面，避免背后内容原样透上来（与文件的兜底段同向） */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .ant-segmented {
+    --lg-seg-track: 1;
+  }
+}
+/* 强制色：背景交给系统，选中胶囊用系统描边标出来；outline-offset 负值不参与布局 */
+@media (forced-colors: active) {
+  :is(.ant-segmented .ant-segmented-thumb, .ant-segmented .ant-segmented-item-selected) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+}
 .ant-segmented .ant-segmented-thumb {
-  border-radius: 999px;
+  background: var(--lg-seg-thumb-bg) !important;
   transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.16),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -6px 10px -6px rgba(0, 0, 0, 0.18),
-    inset 1px 0 1px rgba(255, 255, 255, 0.7),
-    inset -1px 0 1px rgba(255, 255, 255, 0.5);
+  box-shadow: var(--lg-seg-thumb-shadow) !important;
 }
 .ant-segmented .ant-segmented-item-selected {
-  border-radius: 999px;
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.16),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -6px 10px -6px rgba(0, 0, 0, 0.18);
+  background: var(--lg-seg-thumb-bg) !important;
+  box-shadow: var(--lg-seg-thumb-shadow) !important;
+}
+/* 禁用：整条轨道不再接受指针，选中胶囊也收掉投影、只留一档更浅的浮起，
+   文字沿用 antd 的 disabled 色，不另设低对比自绘色 */
+.ant-segmented-disabled {
+  --lg-seg-thumb-bg: rgba(255, 255, 255, 0.55);
+  --lg-seg-thumb-shadow: none;
+  --lg-light-alpha: 0;
+}
+html[data-lg-appearance='dark'] .ant-segmented-disabled {
+  --lg-seg-thumb-bg: rgba(142, 142, 147, 0.45);
 }
 /* 勾选 / 单选：antd 6 的盒体就是 .ant-checkbox / .ant-radio 本身（已无 -inner），
-   小面积控件不加滤镜，只留一道内高光保持材质一致 */
+   16×16 由 controlHeight 32 派生（controlInteractiveSize），几何全部交回 antd，
+   这里只钉方框圆角 5.5；小面积控件不加滤镜，只留一道内高光保持材质一致 */
 .ant-checkbox:not(.ant-checkbox-disabled),
 .ant-radio:not(.ant-radio-disabled) {
   box-shadow: inset 0 1px 1px var(--lg-highlight);
 }
-/* 18×18 的方框若沿用 borderRadiusSM=8 会接近圆形，收到 5px 与圆形 Radio 区分；
-   Radio 保持原生 50%，Radio.Button 用的是 .ant-radio-button，不受影响 */
-.ant-checkbox { border-radius: 5px !important; }
+.ant-checkbox { border-radius: 5.5px !important; }
 /* 选中态保持 antd 语义色（主色填充），不会被上面的内高光改掉 */
 .ant-checkbox-checked:not(.ant-checkbox-disabled),
 .ant-radio-checked:not(.ant-radio-disabled) { box-shadow: none; }
 .ant-tabs .ant-tabs-ink-bar { height: 3px; border-radius: 999px; }
 .ant-menu { background: transparent; }
-.ant-menu.ant-menu-root { border-radius: 18px; padding: 6px; }
-.ant-menu-item-selected { border-radius: 10px; }
+.ant-menu.ant-menu-root { border-radius: 12px; padding: 6px; }
+/* 菜单行圆角 8：令牌层已把 Menu 项圆角与 Dropdown.borderRadiusSM 都定为 8，
+   这里把下拉与选择器面板里的行一并钉住，避免它们在别的前缀下取到横向菜单的 0。
+   横向顶部菜单不参与——保留倒边与下划线选中，避免变成浮起色块；
+   Radio.Button、分页与标签页用的是另一套类名，也不在名单里 */
+html:root :is(
+    .ant-menu:not(.ant-menu-horizontal) .ant-menu-item,
+    .ant-menu:not(.ant-menu-horizontal) .ant-menu-submenu-title,
+    .ant-dropdown-menu-item,
+    .ant-dropdown-menu-submenu-title,
+    .ant-select-item
+  ) {
+  border-radius: 8px;
+}
 /* 分页：玻璃只给普通页码与可用的上一页/下一页；
    当前页与禁用态保留 antd 原生选中 / 禁用配色，不被统一玻璃覆盖 */
 .ant-pagination:not(.ant-pagination-disabled) .ant-pagination-item:not(.ant-pagination-item-active):not(.ant-pagination-item-disabled),
@@ -1034,6 +1149,12 @@ html.lg-refraction .ant-color-picker-panel {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
+}
+/* ColorPicker 触发器（默认尺寸）：文字行高继承全局 20.4286（13px × 1.5714），
+   加上 2×1 内距与 2×1 描边，实测 24.4219；钉回 20 后高度正好 24。
+   small / large 各自有尺寸档位，不参与 */
+html:root .ant-color-picker-trigger:not(.ant-color-picker-sm):not(.ant-color-picker-lg) {
+  line-height: 20px;
 }
 
 /* ---------- 控件层补强：只点名控件，不动前半的浮层变量 ---------- */
@@ -1203,4 +1324,12 @@ html.lg-reduce-transparency[data-lg-appearance='dark'] .ant-back-top .ant-back-t
   flex: 1 0 auto;
   white-space: nowrap;
   text-align: end;
+}
+
+/* ---------- 暗色日历：视图切换的选中档位用提亮蓝字 ---------- */
+/* 只收在 .ant-picker-calendar 内，且排除禁用与 solid 变体；
+   日历外的 Radio、禁用态和 .ant-radio-group-solid 继续沿用 antd 的取值 */
+html[data-lg-appearance='dark'] .ant-picker-calendar
+  .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled):not(.ant-radio-group-solid *) {
+  color: #6bb6ff;
 }

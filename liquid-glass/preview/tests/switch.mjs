@@ -1,11 +1,17 @@
 /**
  * 开关几何回归：对预览站真实 .ant-switch 量明亮 / 暗色外观下的开与关两态，
- * 断言手柄是圆形、上下与贴边留白都等于内边距、点击后位移正好走完剩余行程。
+ * 断言手柄是圆形、上下与贴边留白都等于内缩、点击后位移正好走完剩余行程。
  * 数值全部取自 getBoundingClientRect 与手柄伪元素的计算样式，不读 CSS 规则文本。
  *
- * 第一组是 #theme 卡片原位置的开关（初始关 → 点击开），按主题锁定的标准档核对绝对尺寸：
- * 轨道 48×28、手柄 24×24、内边距 2；对侧留白 22 = 行程 20 + 内边距 2。
+ * 尺寸来源分开写：套件只量到轨道 54×24（Figma「macOS 27」桌面套件），Knob 图层与轨道同大小，
+ * 量不出手柄直径；所以手柄 20 与内缩 2 都是 Web 适配值（24 - 20 = 4，上下各 2），不是套件原值。
+ * 手柄元素本身就是那个圆，::before 四边铺满手柄盒，量到的矩形就是眼睛看到的圆。
+ * 标准档：轨道 54×24、手柄 20×20、内缩 2；对侧留白 32 = 行程 30 + 内缩 2。
+ *
+ * 第一组是 #theme 卡片原位置的开关（初始关 → 点击开），按标准档核对绝对尺寸。
  * 第二组是 #switch 演示开关：明亮外观开→关→开，再切暗色外观开→关。
+ * 第三组是小号分支：预览站没有小号开关，克隆一份同一套 antd 样式的 .ant-switch-small，
+ * 核对小号仍按 antd 的推导式（手柄 = 轨道高 - 2×内缩、行程 = 手柄），没被标准档撑大。
  *
  * 运行（先启动预览站）：node liquid-glass/preview/tests/switch.mjs
  * 可选环境变量（与 optics.mjs 一致）：
@@ -62,7 +68,7 @@ const clickSwitch = async (page, selector) => {
   await settle(page);
 };
 
-/** 读轨道 / 手柄的视口矩形、伪元素圆角与四边间隙；inset 为手柄声明的内边距 */
+/** 读轨道 / 手柄的视口矩形、伪元素圆角与四边间隙；inset 为手柄声明的内缩 */
 const measure = (page, selector = SWITCH) => page.evaluate((sel) => {
   const tracks = document.querySelectorAll(sel);
   const track = tracks[0];
@@ -98,8 +104,8 @@ const measure = (page, selector = SWITCH) => page.evaluate((sel) => {
 const gapText = (g) => `L${px(g.gap.left)} R${px(g.gap.right)} T${px(g.gap.top)} B${px(g.gap.bottom)}`;
 
 /**
- * 单态几何：圆 + 上下与贴边留白等于内边距 + 对侧留白等于轨道余量。
- * 对侧留白 = 轨道 - 手柄 - 内边距，行程 = 对侧留白 - 内边距（标准档即 22 - 2 = 20）。
+ * 单态几何：圆 + 上下与贴边留白等于内缩 + 对侧留白等于轨道余量。
+ * 对侧留白 = 轨道 - 手柄 - 内缩，行程 = 对侧留白 - 内缩（标准档即 32 - 2 = 30）。
  */
 const assertState = (label, g) => {
   const { inset } = g.handle;
@@ -115,13 +121,35 @@ const assertState = (label, g) => {
     `${px(g.handle.width)}x${px(g.handle.height)} r=${g.handle.radius}`,
   );
   check(
-    `${label}：上下间隙均匀且等于内边距`,
+    `${label}：上下间隙均匀且等于内缩`,
     near(g.gap.top, inset) && near(g.gap.bottom, inset),
     `${gapText(g)} / inset ${px(inset)}`,
   );
-  check(`${label}：贴${edgeSide}侧留白等于内边距`, near(edge, inset), `${gapText(g)} / inset ${px(inset)}`);
-  check(`${label}：${farSide}侧留白等于轨道减手柄与内边距`, near(far, rest), `${gapText(g)} / ${px(rest)}`);
+  check(`${label}：贴${edgeSide}侧留白等于内缩`, near(edge, inset), `${gapText(g)} / inset ${px(inset)}`);
+  check(`${label}：${farSide}侧留白等于轨道减手柄与内缩`, near(far, rest), `${gapText(g)} / ${px(rest)}`);
   return rest - inset;
+};
+
+/**
+ * 小号分支：预览站只有标准档开关，克隆一份带 antd 样式的小号开关挂到视口左上角，
+ * 用同一套 measure 量完立即移除，不参与页面布局，也不改预览站源码。
+ */
+const measureSmall = async (page, sourceSelector = SWITCH) => {
+  const probeId = 'lg-switch-small-probe';
+  await page.evaluate(({ sourceSel, id }) => {
+    const clone = document.querySelector(sourceSel).cloneNode(true);
+    clone.id = id;
+    clone.classList.add('ant-switch-small');
+    clone.classList.remove('ant-switch-checked');
+    clone.setAttribute('aria-checked', 'false');
+    clone.style.cssText = 'position: fixed; left: 0; top: 0; margin: 0;';
+    document.body.append(clone);
+  }, { sourceSel: sourceSelector, id: probeId });
+  try {
+    return await measure(page, `#${probeId}`);
+  } finally {
+    await page.evaluate((id) => document.getElementById(id)?.remove(), probeId);
+  }
 };
 
 if (!CHROME) throw new Error('未找到 Chrome，请用 CHROME_PATH 指定可执行文件路径');
@@ -133,16 +161,16 @@ try {
   const themeOff = await measure(theme.page, THEME_SWITCH);
   check('主题开关：初始为关', !themeOff.checked);
   check(
-    '主题开关：标准档固定 48×28 / 手柄 24 / 内边距 2',
-    near(themeOff.track.width, 48, 0.5)
-      && near(themeOff.track.height, 28, 0.5)
-      && near(themeOff.handle.width, 24, 0.5)
-      && near(themeOff.handle.height, 24, 0.5)
+    '主题开关：标准档固定 54×24 / 手柄 20 / 内缩 2',
+    near(themeOff.track.width, 54, 0.5)
+      && near(themeOff.track.height, 24, 0.5)
+      && near(themeOff.handle.width, 20, 0.5)
+      && near(themeOff.handle.height, 20, 0.5)
       && near(themeOff.handle.inset, 2, 0.5),
     `${px(themeOff.track.width)}x${px(themeOff.track.height)} / ${px(themeOff.handle.width)}x${px(themeOff.handle.height)} / inset ${px(themeOff.handle.inset)}`,
   );
   const themeTravel = assertState('主题开关·关', themeOff);
-  check('主题开关：标准档行程为 20', near(themeTravel, 20, 0.5), px(themeTravel));
+  check('主题开关：标准档行程为 30', near(themeTravel, 30, 0.5), px(themeTravel));
 
   await clickSwitch(theme.page, THEME_SWITCH);
   const themeOn = await measure(theme.page, THEME_SWITCH);
@@ -204,6 +232,27 @@ try {
   assertState('暗色·关', darkOff);
   const darkShift = darkOn.centerX - darkOff.centerX;
   check('暗色：点击位移等于行程', near(darkShift, darkTravel), `${px(darkShift)} / ${px(darkTravel)}`);
+
+  // 3) 小号分支：小号仍按 antd 推导式，不能被标准档的 54×24 撑大
+  const small = await measureSmall(page);
+  check('小号开关：唯一命中 .ant-switch-small', small.count === 1, String(small.count));
+  check('小号开关：内缩仍为 2', near(small.handle.inset, 2, 0.5), px(small.handle.inset));
+  check(
+    '小号开关：轨道高 = 手柄 + 2×内缩',
+    near(small.track.height, small.handle.height + small.handle.inset * 2, 0.5),
+    `${px(small.track.height)} / 手柄 ${px(small.handle.height)} / inset ${px(small.handle.inset)}`,
+  );
+  const smallTravel = assertState('小号·关', small);
+  check(
+    '小号开关：行程 = 手柄（轨道宽 = 2×手柄 + 2×内缩）',
+    near(smallTravel, small.handle.height, 0.5),
+    `${px(smallTravel)} / 手柄 ${px(small.handle.height)}`,
+  );
+  check(
+    '小号开关：比标准档小，没被 54×24 撑大',
+    small.track.width < themeOff.track.width && small.track.height < themeOff.track.height,
+    `${px(small.track.width)}x${px(small.track.height)} < ${px(themeOff.track.width)}x${px(themeOff.track.height)}`,
+  );
 
   await context.close();
 } finally {

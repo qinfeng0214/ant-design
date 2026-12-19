@@ -582,6 +582,13 @@ function Preview({
               </ol>
             </DemoCard>
 
+            <p className="optics-note">
+              尺寸对照以 macOS 27 桌面为先，iOS 27 作交叉参考；本项目为 Web 适配。
+              <a href={`${import.meta.env.BASE_URL}desktop-71.html`} target="_blank" rel="noreferrer">
+                桌面 71 项尺寸对照
+              </a>
+            </p>
+
             <section className="demo-card theme-card" id="theme" data-spy>
               <div className="demo-head">
                 <h3>主题定制</h3>

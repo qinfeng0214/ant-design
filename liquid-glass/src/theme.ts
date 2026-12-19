@@ -30,6 +30,13 @@ const DARK_SELECTED = {
 };
 
 /**
+ * 亮色 Menu 选中项文字/图标：系统蓝 #0071E3 压在选中胶囊的浅蓝底
+ * （colorPrimaryBg #E6F7FF）上只有约 4.3:1，未达 WCAG AA。
+ * 只换选中项文字/图标，选中胶囊底色、全局主色与主按钮都不动。
+ */
+const LIGHT_SELECTED = '#005FC4';
+
+/**
  * iOS 27 Liquid Glass（液态玻璃）设计令牌。
  * 依据 Apple（苹果）官方材质指南：玻璃只用于控件/导航/浮层，
  * 内容层使用标准材质；常规版模糊背景并调整明度，清透版高度半透明。
@@ -61,7 +68,11 @@ export function createLiquidGlassTheme(
       borderRadius: 12,
       borderRadiusLG: 20,
       borderRadiusSM: 8,
-      controlHeight: 36,
+      // 尺寸档位统一：常规 32（Checkbox 由此派生 16）、小 20、大 32。
+      // 具体控件（按钮、输入类）在组件层再落到 24，见下方注释。
+      controlHeight: 32,
+      controlHeightSM: 20,
+      controlHeightLG: 32,
       fontFamily:
         "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif",
       fontSize: 14,
@@ -77,47 +88,116 @@ export function createLiquidGlassTheme(
     components: {
       // 主按钮固定白字：底色取更稳的蓝，hover/active 显式变深，
       // 避免算法派生色变亮后白字掉对比。
+      // macOS 27 桌面：默认高 24 / 圆角 6 / 横向内距 16 / 字号 13；小 20、大 32。
       Button: {
-        borderRadius: 999,
-        borderRadiusSM: 999,
-        borderRadiusLG: 999,
-        controlHeight: 38,
+        borderRadius: 6,
+        borderRadiusSM: 6,
+        borderRadiusLG: 6,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        paddingInline: 16,
+        fontSize: 13,
         fontWeight: 500,
         primaryColor: '#FFFFFF',
         colorPrimary: dark ? '#0A6FD8' : '#0071E3',
         colorPrimaryHover: dark ? '#0A62C4' : '#0062CC',
         colorPrimaryActive: dark ? '#0957AE' : '#0057B8',
       },
-      // 输入类控件统一默认高度 38，与 Button 同高；small / large 继续沿用全局派生值。
+      // 输入类控件统一默认高度 24、圆角 6、字号 13；左右内距 8（Text Field 实测值）。
+      // 13px 文字在 24 高里仍留 0.8 的上下内距，不夹字。
       // TimePicker 复用 DatePicker 的样式钩子，不单独建令牌，避免无效属性。
-      Input: { borderRadius: 12, controlHeight: 38 },
-      InputNumber: { controlHeight: 38 },
-      Select: { borderRadius: 12, controlHeight: 38 },
-      DatePicker: { controlHeight: 38 },
-      Mentions: { controlHeight: 38 },
-      ColorPicker: { controlHeight: 38 },
-      // 与同排 18px Checkbox 对齐，圆点沿用 AntD 的每侧 4px 留白和 1px 描边。
-      Radio: { radioSize: 18, dotSize: 8 },
-      // 分段控件各尺寸都保持胶囊
+      Input: {
+        borderRadius: 6,
+        borderRadiusSM: 6,
+        borderRadiusLG: 6,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        paddingInline: 8,
+        fontSize: 13,
+      },
+      InputNumber: {
+        borderRadius: 6,
+        borderRadiusSM: 6,
+        borderRadiusLG: 6,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        fontSize: 13,
+      },
+      // 下拉面板圆角 12，多选标签圆角 8。
+      // 单选框（含 Cascader / TreeSelect / AutoComplete，共用 Select 令牌）高度由
+      // content + controlHeight − fontHeight 推出，fontHeight 是全局 22，
+      // 所以行高必须让 13px 文字正好占 22（22/13≈1.6923）才能落 24，不再用 1.5。
+      Select: {
+        borderRadius: 6,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        fontSize: 13,
+        lineHeight: 22 / 13,
+      },
+      DatePicker: {
+        borderRadius: 6,
+        borderRadiusSM: 6,
+        borderRadiusLG: 6,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        fontSize: 13,
+      },
+      Mentions: {
+        borderRadius: 6,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        fontSize: 13,
+      },
+      // 触发器高 24，内部色块走 controlHeightSM，钉到 18；
+      // 内边距取 paddingXXS 2（减 1px 描边后每侧 1）。
+      ColorPicker: {
+        borderRadius: 6,
+        borderRadiusSM: 5,
+        controlHeight: 24,
+        controlHeightSM: 18,
+        controlHeightLG: 32,
+        paddingXXS: 2,
+        fontSize: 13,
+      },
+      // 与同排 16px 的 Checkbox 对齐，圆点沿用 AntD 每侧 4px 留白 + 1px 描边：16 - (4+1)*2 = 6。
+      Radio: { radioSize: 16, dotSize: 6 },
+      // 桌面套件 Checkbox 16 / 圆角 5.5
+      Checkbox: { borderRadiusSM: 5.5 },
+      // 分段控件：高 24、圆角 6（轨道与选中块同半径，靠 2px 轨道内距分层）
       Segmented: {
-        borderRadius: 999,
-        borderRadiusSM: 999,
-        borderRadiusLG: 999,
+        borderRadius: 6,
+        borderRadiusSM: 6,
+        borderRadiusLG: 6,
+        controlHeight: 24,
+        controlHeightSM: 20,
+        controlHeightLG: 32,
+        fontSize: 13,
         trackBg: dark ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.14)',
       },
       Card: { borderRadiusLG: 20 },
       Modal: { borderRadiusLG: 18 },
       Menu: {
-        itemBorderRadius: 10,
-        itemHeight: 38,
-        // 选中项文字与图标（图标继承 currentColor）单独提亮，选中胶囊底色保持不变
-        ...(dark
-          ? {
-              itemSelectedColor: DARK_SELECTED.color,
-              subMenuItemSelectedColor: DARK_SELECTED.color,
-              horizontalItemSelectedColor: DARK_SELECTED.color,
-            }
-          : {}),
+        itemBorderRadius: 8,
+        itemHeight: 24,
+        // 选中项文字与图标（图标继承 currentColor）单独调色，选中胶囊底色保持不变：
+        // 亮色用更深的蓝压住浅蓝底，暗色用提亮后的亮蓝。
+        itemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
+        subMenuItemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
+        horizontalItemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
+      },
+      // 下拉面板圆角 12、菜单项圆角 8；项高由行高 22 + 上下各 1 内距收成 24。
+      Dropdown: {
+        paddingBlock: 1,
+        borderRadiusSM: 8,
+        borderRadiusLG: 12,
       },
       Tabs: {
         horizontalItemPadding: '8px 4px',
@@ -129,11 +209,20 @@ export function createLiquidGlassTheme(
           : {}),
       },
       Tag: { borderRadius: 999, borderRadiusSM: 999 },
-      Table: { borderRadiusLG: 16, headerBg: 'transparent' },
-      // 普通页码默认跟 controlHeight（36）走，比 38 的尺寸选择器矮一截，单钉默认尺寸；
-      // itemSizeSM / itemSizeLG 继续沿用 controlHeightSM / controlHeightLG。
+      // 表格以中文可读为先：13–14px 正文行高约 22，默认上下各留 4，行高约 30；
+      // middle 4 / small 3 把 40 的 small 行压回 28 上下。
+      Table: {
+        borderRadiusLG: 16,
+        headerBg: 'transparent',
+        cellPaddingBlock: 4,
+        cellPaddingBlockMD: 4,
+        cellPaddingBlockSM: 3,
+      },
+      // 分页与 24 档对齐：普通 24、小 20、大 32。
       Pagination: {
-        itemSize: 38,
+        itemSize: 24,
+        itemSizeSM: 20,
+        itemSizeLG: 32,
         // 当前页页码文字提亮；激活底色 itemActiveBg 与尺寸不动
         ...(dark
           ? {
@@ -149,17 +238,19 @@ export function createLiquidGlassTheme(
             colorTextLightSolid: DARK_SELECTED.onSolid,
           }
         : {},
-      // 标准 48×28 胶囊：把手 24 时上下左右各留 2 才对中，所以把把手与内边距一起钉死。
+      // 标准 54×24 胶囊：把手 20 时上下各留 2 才对中，所以把把手与内边距一起钉死。
       // 关联内边距按 antd 的推导式同步核算：innerMinMargin = handleSize/2，
       // innerMaxMargin = handleSize + trackPadding × 3；small 尺寸保持原生不变。
       Switch: {
-        trackHeight: 28,
-        trackMinWidth: 48,
+        trackHeight: 24,
+        trackMinWidth: 54,
         trackPadding: 2,
-        handleSize: 24,
-        innerMinMargin: 12,
-        innerMaxMargin: 30,
+        handleSize: 20,
+        innerMinMargin: 10,
+        innerMaxMargin: 26,
       },
+      // 气泡卡片（Popover Body）圆角 20
+      Popover: { borderRadiusLG: 20 },
       // 内容层：列表与提示保持实色面，不参与玻璃
       List: { itemPadding: '12px 0' },
       // Alert 的语义面收在组件级：全局语义色的深色种子派生出的亮色底偏灰绿泥色，

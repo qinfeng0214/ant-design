@@ -10,12 +10,15 @@ description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液�
 - 适用：桌面 Chrome / Tauri Windows（WebView2）里的 React 18/19 + antd 6 函数组件应用。
 - 不适用：原生 App、antd 4/5、Vue、移动端 WebView；Safari、Firefox 未验收。
 - 本实现是 Web 层风格参考：不调用任何系统材质 API，不是 Apple 原生 Liquid Glass，也不是官方实现。
-- 官方依据（读设计意图，不读参数）：
+- 官方依据（桌面优先：先核对 macOS 27，再参考 iOS 27；读设计意图，不读参数）：
+  - macOS 27 Figma 社区套件：https://www.figma.com/community/file/1651309434229735362/macos-27
+  - iOS / iPadOS 27 Figma 社区套件：https://www.figma.com/community/file/1651309003795292092/ios-and-ipados-27
   - Apple HIG Materials：https://developer.apple.com/design/human-interface-guidelines/materials
   - WWDC25「Meet Liquid Glass」：https://developer.apple.com/videos/play/wwdc2025/219/
-  - 官方设计资源：https://developer.apple.com/design/resources/ （含 iOS 27 / macOS 27 的 Figma / Sketch 套件）
-  - iOS 页面：https://www.apple.com/os/ios/
-- Apple 官方提供 HIG、SDK 与 Figma / Sketch 设计套件；套件是设计文件，只用来核对材质分层、形状与交互意图，**没有一整套可直接套用的 CSS 数值**。页面尺寸取下面「弹窗与按钮参考值」里的项目值，不要从设计稿反推数字再写成官方值。
+  - 官方设计资源：https://developer.apple.com/design/resources/
+- 证据分三档，不能互相替代：**库检索**（Community / antd 文档里按名称找组件与令牌，只确认命名与结构）→ **Figma 实测**（经授权在 Figma 中用插件从 Apple 组件库量取尺寸、圆角、内距）→ **Web CSS 实测**（在预览站用 `getComputedStyle` / Playwright 读本项目计算值）。尺寸与圆角取 Figma 实测值，色值、模糊与对比度取 Web CSS 实测值，两套分开写。
+- 套件是设计文件，用来核对材质分层、形状、尺寸与交互意图；它给的是组件级数值，**不是一套可直接照抄的页面 CSS**。页面布局仍按本项目内容决定。
+- 桌面测量表在线版：https://qinfeng0214.github.io/ant-design/desktop-71.html
 
 ## 真实边界
 
@@ -45,21 +48,71 @@ description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液�
 
 - 契约：内容实色、文字浮层恒 regular、clear 只作用于 `.lg-glass`；浮层内 Menu / Segmented 退回平面，不叠玻璃。
 
-## 弹窗与按钮参考值（项目桌面）
+## 桌面控件尺寸（macOS 27 套件）
 
-本项目桌面端的落地参考值，不是 Apple 官方数值。改动前先量当前实现，不要拿设计稿反推。
+数据来源：经授权在 Figma 中用插件从 Apple 组件库（macOS 27）实测；色值另由预览站 Web CSS 实测。
+
+「套件实测」是 **Figma 设计单位**，「本项目取值」是落地 **CSS px**；套件没量到的写 —，**不要把 Web 适配值倒填成套件值**。
+
+| 元素 | 套件实测（Figma 设计单位） | 本项目取值（CSS px） | 说明 |
+| --- | --- | --- | --- |
+| 控件尺寸档位 | 常规 24（仅此档有量取） | 常规 24 / 小 20 / 大 32 | 小、大为项目适配，无对应量取 |
+| 默认文字按钮 | 高 24、圆角 6、横向内距 16 | 同套件值 | 按钮基本形态 |
+| Text Field | 高 24、左右内距 8 | 同套件值 | 与 Combo Box 同高 |
+| Combo Box | 高 24 | 同套件值 | |
+| Segmented | 高 24、圆角 6 | 同套件值 | |
+| Checkbox | 16、圆角 5.5 | 同套件值 | |
+| Radio | 16 | 同套件值 | |
+| Menu Item | 高 24 | 同套件值 | |
+| Dropdown / Select 下拉面板 | 圆角 12 | 同套件值 | |
+| Popover Body | 圆角 20 | 同套件值 | |
+| 折射态模糊 | — | 11 | 只在 Web：DatePicker / Select / Popover 的 `--lg-refraction-blur`，套件无对应量取 |
+| Switch | 54×24（iOS 套件 64×28） | 54×24 | 内缩 2、圆把手 20 是 Web 适配 |
+| Tooltip | 49×18、内距 3/6/2/6 | 中文约 21 高 | Web 中文行高适配 |
+| Table Row | 20 | 按中文行高适配 | Web 不照搬 20 |
+| Modal 圆角 | — | 18（用户参考图） | 项目参考适配，非套件值 |
+
+弹窗底部按钮（用户参考适配）：
 
 | 位置 | 参考值（CSS px） |
 | --- | --- |
-| 弹窗圆角 | 18 |
+| 按钮高度 | 40 |
+| 按钮圆角 | 10 |
 | 弹窗内距 | 26 |
 | 正文到操作区 | 32 |
 | 按钮间距 | 12 |
-| 按钮高度 | 40 |
-| 按钮圆角 | 8–10 |
 
-- 只对弹窗 footer 的默认主按钮做中性强化（主题 CSS 里按 `.ant-modal-footer .ant-btn-color-primary` 收口）；**不要改全局 `colorPrimary`**，全局按钮继续用系统蓝。破坏性操作才用危险语义（`danger`），确认框里写清后果。
-- 这些值只在 `theme.ts` 令牌与 `glass.css` 的 `--lg-popup-*` 消费处调整，不在业务样式里写死。
+- Modal 底部按钮的高 40 / 圆角 10 是用户参考适配，属于弹窗 footer 的例外：不要用“常规 24”把它改掉，也不要扩散到全局控件。
+- 圆角按元素分开：按钮与 Segmented 6、Checkbox 5.5、下拉面板 12、Popover Body 20、Modal 18；不要用一条全局圆角抹平。
+- Modal 圆角 18 来自用户参考图，**与官方 Alert Side-by-side 的 260×152 / r10 区分**：那是单行告警示例的固定尺寸 + 小圆角，不能当弹窗规范，也不要让两者互相覆盖。
+- 折射态模糊 11 是 Web 值，套件没有对应项：只给 DatePicker、Select、Popover；其他玻璃面（Modal、Drawer、Menu、Tooltip 等）保持现值，不要顺手统一。
+- Switch 取桌面 54×24；iOS 的 64×28 不采用，内缩 2、圆把手 20 是 Web 适配值。
+- Tooltip：套件 49×18，内距上 3 / 右 6 / 下 2 / 左 6；Web 中文按约 21 行高适配，底部收紧，英文单行仍按 18。
+- Table Row 20 是 Figma 样例密度；Web 按中文行高与内容适配，不作为行高令牌。
+- 这些尺寸落在 `theme.ts` 令牌、`glass.css` 的浮层圆角与 `--lg-refraction-blur` 上，不在业务样式里写死。
+- 只对弹窗 footer 的默认主按钮做中性强化（`.ant-modal-footer` 与 `.ant-modal-confirm-btns` 同一条收口）；**不要改全局 `colorPrimary`**，全局按钮继续用系统蓝。
+- 主按钮两套（桌面 Chrome 实测，1440×960）：
+  - 亮色：白底 `#fff` + 深字 `rgba(0, 0, 0, 0.88)`；hover `#fff`、active `rgba(242, 242, 247, 0.96)`。
+  - 暗色：统一 `#e5e5ea` 浅中性底 + 深字 `rgba(0, 0, 0, 0.88)`；hover `#ffffff`、active `#c7c7cc`。不要用深底浅字，会和半透明次按钮糊在一起。
+  - 文字对比（`rgba(0,0,0,0.88)` 合成后）：暗色静止 13.7:1、hover 16.5:1、active 10.5:1；亮色静止 16.5:1、active 15.2:1。
+- 删除类 `Popconfirm` 显式传 `okButtonProps={{ danger: true }}`（`Modal.confirm` 用 `okButtonProps: { danger: true }`），否则 OK 按钮会落回中性主按钮，破坏性语义丢失。
+- 这些值只在 `theme.ts` 令牌与 `glass.css` 的 `--lg-popup-*`、`--lg-modal-primary-*` 消费处调整，不在业务样式里写死。
+
+## 选中态层次（Segmented / 导航 / 分页）
+
+亮暗都用「中性轨道 + 实色选中面」分层，不靠抬高大面积对比。色值为桌面 Chrome 实测（1440×960）；尺寸按套件实测：高 24、圆角 6。
+
+| 位置 | 亮色 | 暗色 | 实测 |
+| --- | --- | --- | --- |
+| Segmented 轨道 | `rgba(118,118,128,0.2)` | `rgba(118,118,128,0.28)` | 合成后约 `#e4e4e6` / `#4a4a4f` |
+| Segmented 选中胶囊 | `#fff` | `#636368` | 与轨道 1.27:1 / 1.47:1，靠实色面 + 细影 + 1px 环区分 |
+| Menu / Tabs 选中文字 | `#005FC4` / `#0071E3` | `#6BB6FF` | Menu 5.57:1 / 5.73:1 |
+| Menu 选中胶囊 | `#E6F7FF` | `#11365B` | 与浮层底 1.10:1 / 1.15:1 |
+| 分页当前页 | `#fff` + `#0071E3` 描边/数字 | `#1C1C1E` + `#0C73DC` 描边、`#6BB6FF` 数字 | 表面 1.00:1 / 1.19:1 |
+| 分页禁用 | `#74747A` | `#8E8E93` | 约 4.6:1 |
+
+- Segmented 选中块不要为了凑 3:1 做成高反差块；禁用态更浅且无投影，浮层内退回 `--lg-nested-bg` 平面。
+- 亮色分页当前页与普通页同底色（1.00:1），只靠 1px 描边和数字区分，压在有色玻璃面上容易糊，验收时专门看。
 
 ## 接入
 
@@ -165,6 +218,10 @@ Chrome：
 - [ ] 菜单锚点：Dropdown、Select、Menu 打开时浮层与触发元素对齐，改方向、滚动、缩放后不偏移。
 - [ ] 输入框焦点只有一层：outlined 的 Input、Select、DatePicker 聚焦时内嵌 input 与外壳不叠出双描边。
 - [ ] 亮暗两套桌面实图各留一张（弹窗 + 按钮 + 表单），确认中性主按钮在亮暗下都可辨认，危险按钮语义色没被冲掉。
+- [ ] 暗色弹窗主按钮实测为 `#e5e5ea` 底 + 深字，hover 到 `#fff`、active 到 `#c7c7cc`；亮色仍是白底深字。
+- [ ] Segmented 亮暗两套：轨道中性灰、选中胶囊实色面可辨，选中文字对胶囊 ≥ 4.5:1；禁用态更浅且无投影。
+- [ ] 导航（Menu / Tabs）选中项与分页当前页在亮暗、浮层内、降透明三种情形下都能一眼分出选中；分页当前页描边与数字同时可见。
+- [ ] 删除类 Popconfirm 的 OK 按钮是 danger 外观（`okButtonProps={{ danger: true }}`），不是中性主按钮。
 - [ ] 打开降低透明度后回归：弹窗、菜单、输入框仍是实色可读，无残留模糊、高光与透字。
 - [ ] 指针扫过浮层与按钮，高光跟随指针，离开后消失；`data-lg-lit` 只出现在最内层。
 - [ ] 玻璃顶栏滚动后 `data-lg-scrolled` 出现；纯色深/浅背景上 `data-lg-backdrop` 取值正确；照片背景保持中性、不误判。
@@ -173,6 +230,10 @@ Chrome：
 - [ ] `node liquid-glass/preview/tests/optics.mjs` 全绿（含黑白斜纹上的折射边缘 / 中心对照）。
 - [ ] 运行 `node liquid-glass/preview/tests/switch.mjs`。开关切换结束后测量圆钮到轨道的上下间隙，检查两端留白。标准、小号、禁用、加载和带文字的开关需分别查看。
 - [ ] 在桌面表单中并排检查同尺寸的输入框、数字输入框、下拉框和日期选择器。对照原生 AntD、仅加载主题的页面和预览站，区分组件尺寸、主题覆盖和演示布局引起的偏差。
+- [ ] 控件高度：常规 24（套件量取）、小 20 / 大 32（项目适配）；文字按钮横向内距 16、圆角 6，Text Field 左右内距 8，Combo Box 与 Text Field 同高。
+- [ ] Checkbox 16 / 圆角 5.5 与 Radio 16 形状易区分；Switch 54×24、圆把手 20、上下各留 2 空隙，两端不偏。
+- [ ] 下拉面板圆角 12、Popover Body 20、Menu Item 高 24；Tooltip 单行 49×18，中文行高约 21 不夹字；Table 按中文行高适配后 10 行数据不挤（Figma 样例为 20）。
+- [ ] 打开 `html.lg-refraction`，DatePicker、Select、Popover 的模糊是 11，其他玻璃面模糊值未变；Modal 圆角仍是 18，没有被 Alert Side-by-side 的 260×152 / r10 顶掉。
 - [ ] 亮暗外观下检查滑杆的已选轨道、圆钮和焦点，确认复选框与单选框形状易区分，分页当前页和禁用项可辨认。
 - [ ] 内容层 Card、Table 实色；Tag、Badge、Alert 无玻璃。
 - [ ] 10 行以上真实表格、分页、空状态、表单校验态正常；键盘 Tab 焦点可见；`prefers-reduced-motion` 下无额外位移。
@@ -190,7 +251,9 @@ WebView2：
 - 动效与对比保持克制（团队偏好，不是平台要求）：不做大面积镜面高光、强色散、夸张回弹。
 - 不改 `components/` 下 antd 源码；定制走令牌加 `glass.css`。
 - 不声称本实现是 Apple 原生实现或官方规范；未验收的平台不写“已支持”。
-- 不把设计稿反推的数字写成 Apple 官方值；官方给的是 HIG、SDK 与 Figma / Sketch 套件，没有可直接套用的 CSS 数值。
+- 不把 Figma 量取的设计单位当成 Apple 官方 CSS 规范：套件给的是组件级尺寸与材质分层，页面落地值仍按本项目写。
+- 不把库检索或 Web CSS 实测说成“Figma 实测”：尺寸与圆角标 Figma 来源，色值与对比度标 Web CSS 来源，两边不互相顶替。
+- 不把 Web 适配值（折射态模糊 11、Tooltip 中文约 21、Table Row 中文行高、Switch 把手 20、小 20 / 大 32 两档）写成套件量取值；也不把 Alert Side-by-side 的 260×152 / r10 当弹窗规范。
 
 ## 快速备忘
 
@@ -201,6 +264,7 @@ cd liquid-glass/preview; npm install; npm run dev -- --port 4188
 # 光学冒烟：playwright-core 装到临时目录，用环境变量指过去，不写进 package.json
 npm i --prefix $env:TEMP\lg-pw playwright-core
 $env:PLAYWRIGHT_CORE_PATH = "$env:TEMP\lg-pw\node_modules\playwright-core"
+# 机器上已有 playwright-core 时直接指向它，不必再装（如相邻的浏览器测试目录）
 node liquid-glass/preview/tests/optics.mjs   # 回仓库根目录跑；BASE_URL / CHROME_PATH 可选
 node liquid-glass/preview/tests/switch.mjs
 
