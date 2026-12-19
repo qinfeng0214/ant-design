@@ -84,6 +84,8 @@ export function createLiquidGlassTheme(
       DatePicker: { controlHeight: 38 },
       Mentions: { controlHeight: 38 },
       ColorPicker: { controlHeight: 38 },
+      // 与同排 18px Checkbox 对齐，圆点沿用 AntD 的每侧 4px 留白和 1px 描边。
+      Radio: { radioSize: 18, dotSize: 8 },
       // 分段控件各尺寸都保持胶囊
       Segmented: {
         borderRadius: 999,
