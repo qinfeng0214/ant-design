@@ -346,15 +346,27 @@ pre.code {
 .entry-tags { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .entry-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 
-/* 弹窗内容：信息项与说明，主次操作层级由 Modal footer 承担 */
-.dialog-facts { border: 1px solid var(--doc-border); border-radius: 12px; padding: 2px 14px; }
-.dialog-facts .line {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 10px 0; font-size: 13px; color: var(--doc-text-2);
+/* 弹窗标题区：浅色圆片内嵌深色实心感叹号，绝对定位在左侧；标题文字左缩进 64 */
+.dialog-modal { max-width: calc(100vw - 32px); }
+.dialog-head { position: relative; padding: 4px 0 0 64px; }
+.dialog-badge {
+  position: absolute; left: 0; top: 0;
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 28px; line-height: 1;
+  color: rgba(0, 0, 0, 0.82);
+  background: rgba(255, 255, 255, 0.62);
 }
-.dialog-facts .line + .line { border-top: 1px solid var(--doc-border); }
-.dialog-facts b { color: var(--doc-text); font-weight: 500; }
-.dialog-hint { margin: 12px 0 0; font-size: 13px; line-height: 1.7; color: var(--doc-text-2); }
+/* 暗色下圆片转暗色半透明、图标转白色，保证对比 */
+html[data-lg-appearance='dark'] .dialog-badge {
+  color: rgba(255, 255, 255, 0.94);
+  background: rgba(0, 0, 0, 0.36);
+}
+.dialog-head-title { display: block; min-width: 0; overflow-wrap: anywhere; }
+
+/* 弹窗正文：与标题文字同一起点，紧接标题下方，只保留一段说明 */
+.dialog-body { padding-left: 64px; }
+.dialog-hint { margin: 0; font-size: 14px; line-height: 1.6; color: var(--doc-text); }
+.dialog-body > .dialog-hint + .dialog-hint { margin-top: 8px; }
 
 /* ---------- 窄屏：侧边栏收为顶部横向滚动菜单 ---------- */
 @media (max-width: 992px) {
@@ -391,7 +403,7 @@ pre.code {
   .demo-body { padding-top: 16px; }
   .demo-head, .demo-body { padding-left: 14px; padding-right: 14px; }
   .entry-foot .ant-btn { width: 100%; }
-  .dialog-facts .line { flex-wrap: wrap; gap: 4px 12px; }
+  .dialog-modal { max-width: calc(100vw - 24px); }
 }
 @media (max-width: 345px) {
   .topbar { padding: 0 12px; gap: 8px; }

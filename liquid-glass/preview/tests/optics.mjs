@@ -93,7 +93,7 @@ try {
   await base.page.getByRole('button', { name: '打开弹窗', exact: true }).click();
   await base.page.waitForSelector('.ant-modal-container', { state: 'visible' });
   const modal = await snap(base.page, { modal: '.ant-modal-container' });
-  check('弹窗为玻璃面并挂真折射', modal.modal.filter.includes('lg-refraction') && modal.modal.radius === '24px', JSON.stringify(modal.modal));
+  check('弹窗为玻璃面并挂真折射', modal.modal.filter.includes('lg-refraction') && modal.modal.radius === '18px', JSON.stringify(modal.modal));
   await base.context.close();
 
   // 2) prefers-reduced-motion：关指针光照与过渡

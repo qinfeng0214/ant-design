@@ -6,8 +6,9 @@ import {
 } from 'antd';
 import {
   AimOutlined, AppstoreOutlined, BellOutlined, CodeOutlined, DeleteOutlined, DownOutlined,
-  GithubOutlined, HolderOutlined, HomeOutlined, MinusOutlined, MoonOutlined, PictureOutlined,
-  PlusOutlined, SearchOutlined, SettingOutlined, StarFilled, StarOutlined, SunOutlined,
+  ExclamationCircleFilled, GithubOutlined, HolderOutlined, HomeOutlined, MinusOutlined, MoonOutlined,
+  PictureOutlined, PlusOutlined, SearchOutlined, SettingOutlined, StarFilled, StarOutlined,
+  SunOutlined,
 } from '@ant-design/icons';
 import { LiquidGlassProvider } from '../../src/index.ts';
 
@@ -345,6 +346,19 @@ function SectionTitle({ id, children }) {
   );
 }
 
+/**
+ * 弹窗标题：圆形感叹号图标绝对定位在标题区左侧，标题文字与正文统一左缩进，
+ * 两者左边缘对齐；图标顶部与标题顶部齐平，标题文字下移 4px。
+ */
+function DialogHead({ children }) {
+  return (
+    <div className="dialog-head">
+      <span className="dialog-badge" aria-hidden="true"><ExclamationCircleFilled /></span>
+      <span className="dialog-head-title">{children}</span>
+    </div>
+  );
+}
+
 /** 主题参数在 Provider 外维护，页面主体渲染在 Provider 的 App 内，才能拿到 App.useApp() 的 message/notification。 */
 export default function App() {
   const [appearance, setAppearance] = useState('light');
@@ -646,7 +660,7 @@ function Preview({
             <DemoCard
               id="dialogs"
               title="弹窗示例：恢复草稿与编辑照片"
-              desc="两个入口都打开真实 Modal，均为液态玻璃常规版；标题、按钮与间距保持一致，可对照操作层级与浮层材质。"
+              desc="两个入口都打开真实弹窗，共用同一套标题区：左侧圆形感叹号图标，标题与正文左对齐，底部按钮右对齐，主次操作一眼可分。"
             >
               <div className="dialog-demo">
                 <section className="dialog-entry" aria-labelledby="dialog-draft-title">
@@ -675,7 +689,7 @@ function Preview({
                     <span className="entry-icon" aria-hidden="true"><PictureOutlined /></span>
                     <div>
                       <h4 id="dialog-edit-title">编辑所选照片</h4>
-                      <p>已有编辑队列。优先把这 1 张照片加入现有队列；替换队列会丢弃未导出的调整。</p>
+                      <p>已有编辑队列。将这 1 张照片加入现有队列，或替换当前队列；替换会丢弃尚未导出的调整。</p>
                     </div>
                   </div>
                   <ul className="entry-meta">
@@ -704,7 +718,10 @@ function Preview({
                 <Button danger>危险按钮</Button>
                 <Button type="text">文字按钮</Button>
                 <Badge count={5}><Button shape="circle" icon={<BellOutlined />} /></Badge>
-                <Dropdown menu={{ items: [{ key: '1', label: '导出' }, { key: '2', label: '分享' }, { key: '3', label: '删除', danger: true }] }}>
+                <Dropdown
+                  trigger={['click']}
+                  menu={{ items: [{ key: '1', label: '导出' }, { key: '2', label: '分享' }, { key: '3', label: '删除', danger: true }] }}
+                >
                   <Button>更多操作 <DownOutlined /></Button>
                 </Dropdown>
               </div>
@@ -872,8 +889,8 @@ function Preview({
             <DemoCard
               id="modal"
               title="弹窗 Modal"
-              desc="弹窗使用常规版液态玻璃，背景被模糊并调整明度，文字保持可读。"
-              code={`<Modal title="编辑照片" open={open} centered>…</Modal>`}
+              desc="弹窗使用常规版液态玻璃：标题左侧是圆形感叹号图标，正文与标题左对齐，底部按钮右对齐；替换保持危险语义。"
+              code={`<Modal title="编辑所选照片" width={520} open={open} centered>…</Modal>`}
             >
               <div className="row">
                 <Button type="primary" onClick={() => setModalOpen(true)}>打开弹窗</Button>
@@ -964,15 +981,16 @@ function Preview({
         </div>
       </div>
 
-      {/* 恢复草稿：常规版液态玻璃弹窗 */}
+      {/* 恢复草稿：常规版液态玻璃弹窗，与编辑照片共用图标、标题与正文布局 */}
       <Modal
-        title="恢复草稿"
+        className="dialog-modal"
+        width={520}
+        title={<DialogHead>恢复草稿</DialogHead>}
         open={draftOpen}
         centered
         onCancel={() => setDraftOpen(false)}
         footer={[
-          <Button key="discard" type="text" danger onClick={() => setDraftOpen(false)}>丢弃草稿</Button>,
-          <Button key="cancel" onClick={() => setDraftOpen(false)}>取消</Button>,
+          <Button key="cancel" autoInsertSpace={false} onClick={() => setDraftOpen(false)}>取消</Button>,
           <Button
             key="restore"
             type="primary"
@@ -983,47 +1001,54 @@ function Preview({
           >
             恢复草稿
           </Button>,
+          <Button key="discard" danger onClick={() => setDraftOpen(false)}>丢弃草稿</Button>,
         ]}
       >
-        <div className="dialog-facts">
-          <div className="line"><span>照片文件</span><b>DSC07024.ARW</b></div>
-          <div className="line"><span>保存时间</span><b>12/18 23:27</b></div>
-          <div className="line">
-            <span>包含调整</span>
-            <span className="entry-tags"><Tag color="blue">调色</Tag><Tag>裁剪</Tag><Tag>风格</Tag></span>
-          </div>
+        <div className="dialog-body">
+          <p className="dialog-hint">DSC07024.ARW · 12/18 23:27 · 调色、裁剪、风格</p>
+          <p className="dialog-hint">恢复将覆盖当前调整。丢弃将删除本地草稿。</p>
         </div>
-        <p className="dialog-hint">恢复后会覆盖当前照片的调整参数；丢弃草稿将删除这些本地修改。</p>
       </Modal>
 
-      {/* 编辑照片：沿用已有编辑弹窗，液态玻璃常规版 */}
+      {/* 编辑照片：常规版液态玻璃弹窗，底部右对齐取消、加入、替换 */}
       <Modal
-        title="编辑照片"
+        className="dialog-modal"
+        width={520}
+        title={<DialogHead>编辑所选照片</DialogHead>}
         open={modalOpen}
         centered
         onCancel={() => setModalOpen(false)}
         footer={[
-          <Button key="replace" type="text" danger onClick={() => setModalOpen(false)}>替换现有队列</Button>,
-          <Button key="cancel" onClick={() => setModalOpen(false)}>取消</Button>,
+          <Button key="cancel" autoInsertSpace={false} onClick={() => setModalOpen(false)}>取消</Button>,
           <Button
             key="join"
             type="primary"
+            autoInsertSpace={false}
             onClick={() => {
               setModalOpen(false);
               message.success('已加入编辑队列');
             }}
           >
-            加入现有队列
+            加入
+          </Button>,
+          <Button
+            key="replace"
+            danger
+            autoInsertSpace={false}
+            onClick={() => {
+              setModalOpen(false);
+              message.info('演示：替换会丢弃未导出的调整');
+            }}
+          >
+            替换
           </Button>,
         ]}
       >
-        <div className="dialog-facts">
-          <div className="line"><span>所选照片</span><b>1 张</b></div>
-          <div className="line"><span>当前队列</span><b>3 张待导出</b></div>
+        <div className="dialog-body">
+          <p className="dialog-hint">
+            已有编辑队列。将这 1 张照片加入现有队列，或替换当前队列。替换会丢失未导出的调整。
+          </p>
         </div>
-        <p className="dialog-hint">
-          已有编辑队列。把这 1 张照片加入现有队列即可继续编辑；替换会覆盖当前队列，未导出的调整将丢失。
-        </p>
       </Modal>
 
       <Drawer title="编辑参数" open={drawerOpen} onClose={() => setDrawerOpen(false)}>

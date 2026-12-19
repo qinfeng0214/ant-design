@@ -106,7 +106,7 @@ export function createLiquidGlassTheme(
         trackBg: dark ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.14)',
       },
       Card: { borderRadiusLG: 20 },
-      Modal: { borderRadiusLG: 24 },
+      Modal: { borderRadiusLG: 18 },
       Menu: {
         itemBorderRadius: 10,
         itemHeight: 38,

@@ -66,11 +66,6 @@
   --lg-media-bg: var(--lg-glass-bg-strong);
   /* 浮层内部次级面：避免玻璃叠玻璃 */
   --lg-nested-bg: rgb(var(--lg-surface) / calc(var(--lg-alpha-strong) * 0.5));
-  /* 浮层统一间距：普通弹窗与确认框共用同一套 */
-  --lg-popup-pad: 20px 24px;
-  --lg-popup-title-gap: 8px;
-  --lg-popup-actions-gap: 12px;
-  --lg-popup-btn-gap: 8px;
 }
 html[data-lg-appearance='dark'] {
   --lg-surface: 44 44 46;
@@ -147,8 +142,6 @@ html[data-lg-variant='clear'] {
     inset 0 1px 1px var(--lg-highlight),
     inset 1px 0 1px rgba(255, 255, 255, 0.28),
     inset -1px 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 14px 22px -16px rgba(255, 255, 255, 0.55),
-    inset 0 -14px 22px -16px var(--lg-edge-dark),
     inset 0 -1px 1px var(--lg-edge-dark),
     var(--lg-shadow) !important;
 }
@@ -194,8 +187,6 @@ html:root .lg-glass[data-lg-scrolled] {
     inset 0 1px 1px var(--lg-highlight),
     inset 1px 0 1px rgba(255, 255, 255, 0.28),
     inset -1px 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 14px 22px -16px rgba(255, 255, 255, 0.55),
-    inset 0 -14px 22px -16px var(--lg-edge-dark),
     inset 0 -1px 1px var(--lg-edge-dark),
     var(--lg-scrolled-shadow),
     var(--lg-shadow) !important;
@@ -239,7 +230,7 @@ html.lg-refraction .ant-drawer-section {
 }
 
 /* ---------- 圆角与内边距（浮层贴边处按方位收角） ---------- */
-.ant-modal-container { border-radius: 24px !important; }
+/* Modal 的圆角 / 内边距 / 间距统一由下方「弹窗与确认框」段接管，这里不再重复声明 */
 /* 抽屉：面板是 .ant-drawer-section，贴边侧收角、投影只留一份 */
 .ant-drawer-content-wrapper { box-shadow: none !important; }
 .ant-drawer-section { border-radius: 24px 0 0 24px; }
@@ -287,29 +278,207 @@ html.lg-refraction .ant-drawer-section {
   }
 }
 
-/* ---------- 弹窗与确认框：同一材质、同一套标题/按钮间距 ---------- */
-.ant-modal-container { padding: var(--lg-popup-pad) !important; }
+/* ---------- 浮层初现：首个可见帧即 opacity 1、无 transform ---------- */
+/* antd 6 的 slide / zoom 让浮层首帧 opacity < 1。外层 opacity 会隔断 backdrop-filter：
+   内层玻璃采样不到真实背景，底层文字清晰穿透；transform 则让气泡几何偏移。
+   只压这两项取值，动画照跑，rc-motion 结束事件与销毁不受影响，-leave 与其他组件不动 */
+:is(
+    .ant-dropdown,
+    .ant-popover,
+    .ant-popconfirm,
+    .ant-tooltip,
+    .ant-popover-unique-container,
+    .ant-popconfirm-unique-container,
+    .ant-tooltip-unique-container
+  ):is(
+    .ant-slide-up-enter,
+    .ant-slide-up-appear,
+    .ant-slide-down-enter,
+    .ant-slide-down-appear,
+    .ant-slide-left-enter,
+    .ant-slide-left-appear,
+    .ant-slide-right-enter,
+    .ant-slide-right-appear,
+    .ant-zoom-big-enter,
+    .ant-zoom-big-appear,
+    .ant-zoom-big-fast-enter,
+    .ant-zoom-big-fast-appear
+  ) {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ---------- 弹窗与确认框：轻薄环境玻璃 + 统一标题/按钮间距 ---------- */
+/* 只作用于 Modal / confirm：520 宽（antd 默认）、圆角 18、内边距 26。
+   间距与按钮令牌就近声明在弹窗根上，不改变其他浮层的取值 */
+:is(.ant-modal, .ant-modal-confirm) {
+  --lg-popup-pad: 26px;
+  --lg-popup-title-gap: 8px;
+  --lg-popup-actions-gap: 32px; /* 正文到按钮 */
+  --lg-popup-btn-gap: 12px; /* footer 按钮间隔 */
+  --lg-modal-radius: 18px;
+  --lg-modal-border: rgba(255, 255, 255, 0.5);
+  /* 只留薄白边与一道细内高光，去掉基础层的厚金属内高光 */
+  --lg-modal-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.05),
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    0 24px 60px -24px rgba(0, 0, 0, 0.26);
+  --lg-modal-btn-height: 40px;
+  --lg-modal-btn-min-width: 68px;
+  --lg-modal-btn-radius: 10px;
+  --lg-modal-secondary-bg: rgba(255, 255, 255, 0.42);
+  --lg-modal-secondary-bg-hover: rgba(255, 255, 255, 0.6);
+  --lg-modal-secondary-bg-active: rgba(255, 255, 255, 0.72);
+  --lg-modal-secondary-border: rgba(255, 255, 255, 0.45);
+  --lg-modal-secondary-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+  --lg-modal-primary-bg: #fff;
+  --lg-modal-primary-bg-hover: #fff;
+  --lg-modal-primary-bg-active: rgba(242, 242, 247, 0.96);
+  --lg-modal-primary-fg: rgba(0, 0, 0, 0.88);
+  --lg-modal-primary-border: rgba(0, 0, 0, 0.08);
+  --lg-modal-action-fg: var(--lg-fg);
+  /* danger outlined 只换文字红，材质与次按钮一致 */
+  --lg-modal-danger-fg: #a10015;
+  --lg-modal-primary-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 6px 16px -8px rgba(0, 0, 0, 0.22);
+}
+html[data-lg-appearance='dark'] :is(.ant-modal, .ant-modal-confirm) {
+  /* 暗色也轻薄：内高光只留一道细线，边与影收薄 */
+  --lg-modal-border: rgba(255, 255, 255, 0.16);
+  --lg-modal-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.3),
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    0 28px 64px -28px rgba(0, 0, 0, 0.6);
+  --lg-modal-secondary-bg: rgba(118, 118, 128, 0.24);
+  --lg-modal-secondary-bg-hover: rgba(118, 118, 128, 0.32);
+  --lg-modal-secondary-bg-active: rgba(118, 118, 128, 0.4);
+  --lg-modal-secondary-border: rgba(255, 255, 255, 0.18);
+  --lg-modal-danger-fg: #ff9d96;
+  --lg-modal-secondary-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  /* 暗色反相：深底浅字 */
+  --lg-modal-primary-bg: #1c1c1e;
+  --lg-modal-primary-bg-hover: #2c2c2e;
+  --lg-modal-primary-bg-active: #3a3a3c;
+  --lg-modal-primary-fg: rgba(255, 255, 255, 0.92);
+  --lg-modal-primary-border: rgba(255, 255, 255, 0.18);
+  --lg-modal-primary-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+/* 弹窗面：背景、模糊与环境色全部沿用基础层（tint / 降透明 / 高对比照常生效），
+   这里只收薄白边、细内高光、圆角与内边距 */
+html:root :is(.ant-modal, .ant-modal-confirm) :is(.ant-modal-container, .ant-modal-content) {
+  --lg-light-alpha: 0.14; /* 顶部光斑收轻，避免压出金属边 */
+  border: 1px solid var(--lg-modal-border) !important;
+  border-radius: var(--lg-modal-radius) !important;
+  padding: var(--lg-popup-pad) !important;
+  box-shadow: var(--lg-modal-shadow) !important;
+}
+html[data-lg-appearance='dark'] :is(.ant-modal, .ant-modal-confirm) :is(.ant-modal-container, .ant-modal-content) {
+  --lg-light-alpha: 0.07;
+}
+
 .ant-modal-header {
   padding: 0 !important;
   margin-bottom: var(--lg-popup-title-gap) !important;
   background: transparent !important;
   border-bottom: 0 !important;
 }
-.ant-modal-footer {
+/* 普通弹窗与确认框：标题到正文 8px、正文到按钮 32px、按钮间距 12px */
+.ant-modal-footer,
+.ant-modal-confirm .ant-modal-confirm-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--lg-popup-btn-gap);
   padding: 0 !important;
   margin-top: var(--lg-popup-actions-gap) !important;
   background: transparent !important;
   border-top: 0 !important;
 }
-/* 普通弹窗与确认框：标题到正文 8px、正文到按钮 12px、按钮间距 8px */
-.ant-modal-confirm .ant-modal-body { padding: 0 !important; }
-.ant-modal-confirm .ant-modal-confirm-paragraph { row-gap: var(--lg-popup-title-gap); }
-.ant-modal-confirm .ant-modal-confirm-btns {
-  margin-top: var(--lg-popup-actions-gap) !important;
-}
+/* 间距交给 gap，清掉 antd 的相邻按钮外边距，窄屏才能整组换行 */
 .ant-modal-footer .ant-btn + .ant-btn,
 .ant-modal-confirm .ant-modal-confirm-btns .ant-btn + .ant-btn {
-  margin-inline-start: var(--lg-popup-btn-gap) !important;
+  margin-inline-start: 0 !important;
+}
+.ant-modal-confirm .ant-modal-body { padding: 0 !important; }
+.ant-modal-confirm .ant-modal-confirm-paragraph { row-gap: var(--lg-popup-title-gap); }
+
+/* 操作按钮：只给弹窗底部的次按钮（含 danger outlined）与主按钮统一 40 高、10 圆角；
+   ghost / disabled / loading / 圆形 / small / large 与业务自定义尺寸不参与几何规则 */
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  :is(
+    .ant-btn-color-default.ant-btn-variant-outlined,
+    .ant-btn-color-dangerous.ant-btn-variant-outlined,
+    .ant-btn-color-primary.ant-btn-variant-solid
+  ):not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost):not(.ant-btn-loading):not(.ant-btn-circle):not(.ant-btn-sm):not(.ant-btn-lg) {
+  height: var(--lg-modal-btn-height);
+  min-height: var(--lg-modal-btn-height);
+  min-width: var(--lg-modal-btn-min-width);
+  padding-inline: 18px;
+  border-radius: var(--lg-modal-btn-radius);
+  font-size: 14px;
+}
+/* 主按钮：亮色白底深字 + 微阴影；暗色反相为深底浅字，避免大蓝块 */
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  .ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled) {
+  background-color: var(--lg-modal-primary-bg);
+  border: 1px solid var(--lg-modal-primary-border) !important;
+  color: var(--lg-modal-primary-fg) !important;
+  font-weight: 600;
+  box-shadow: var(--lg-modal-primary-shadow) !important;
+}
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  .ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled):hover {
+  background-color: var(--lg-modal-primary-bg-hover);
+  color: var(--lg-modal-primary-fg) !important;
+}
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  .ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled):active {
+  background-color: var(--lg-modal-primary-bg-active);
+}
+/* 次按钮：半透明中性色，只留薄边与一道细高光；danger outlined 共用材质，只换文字色 */
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  :is(.ant-btn-color-default, .ant-btn-color-dangerous).ant-btn-variant-outlined:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost) {
+  background: var(--lg-modal-secondary-bg) !important;
+  border-color: var(--lg-modal-secondary-border) !important;
+  color: var(--lg-modal-action-fg) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-weight: 500; /* 权重写在次按钮规则里，主按钮的 600 才能后置生效 */
+  box-shadow: var(--lg-modal-secondary-shadow) !important;
+}
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  :is(.ant-btn-color-default, .ant-btn-color-dangerous).ant-btn-variant-outlined:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost):hover {
+  background: var(--lg-modal-secondary-bg-hover) !important;
+}
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  :is(.ant-btn-color-default, .ant-btn-color-dangerous).ant-btn-variant-outlined:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost):active {
+  background: var(--lg-modal-secondary-bg-active) !important;
+}
+/* danger outlined 只单独指定文字色变量，材质与状态全部复用上面的次按钮规则 */
+html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
+  .ant-btn-color-dangerous.ant-btn-variant-outlined {
+  --lg-modal-action-fg: var(--lg-modal-danger-fg);
+}
+
+/* 窄屏：内边距与圆角收一档，按钮整组换行由上面的 flex-wrap 兜住 */
+@media (max-width: 480px) {
+  :is(.ant-modal, .ant-modal-confirm) {
+    --lg-popup-pad: 20px;
+  }
+  html:root :is(.ant-modal, .ant-modal-confirm) :is(.ant-modal-container, .ant-modal-content) {
+    border-radius: 16px !important;
+  }
 }
 
 /* ---------- 避免叠玻璃：浮层内部的玻璃导航退回平面 ---------- */
@@ -499,17 +668,23 @@ html:root {
   --lg-dashed-border: rgba(0, 0, 0, 0.34);
   /* 光斑复用前半的 --lg-light-x / --lg-light-y / --lg-light-alpha，本层不重复声明 */
   --lg-btn-lift: 0 2px 10px rgba(0, 0, 0, 0.08);
+  /* 普通按钮 hover / open：中性文字 + 一档极轻的底色，替代 antd 的主色蓝底蓝字。
+     文字取 theme.ts 的 colorText（不改明度，只换掉变蓝这一项）；
+     底色仍走 --lg-surface，只把玻璃抬高一点，材质、光斑与描边都不变 */
+  --lg-btn-text-neutral: #1D1D1F;
+  --lg-btn-bg-neutral: rgb(var(--lg-surface) / clamp(0.4, calc(var(--lg-alpha) + 0.1), 1));
 }
 html[data-lg-appearance='dark']:root {
   --lg-focus-ring: rgba(10, 132, 255, 0.62);
   --lg-dashed-border: rgba(255, 255, 255, 0.4);
   --lg-btn-lift: 0 2px 10px rgba(0, 0, 0, 0.32);
+  --lg-btn-text-neutral: #F5F5F7;
 }
 
 /* ---------- 桌面键盘焦点：只走 :focus-visible，指针点击不显示 ---------- */
+/* 输入类不在这份名单里：文本框点中同样会点亮 :focus-visible，
+   留在这里会和 antd 的蓝色描边叠成双框，单独交给下面一段处理 */
 .ant-btn:focus-visible,
-.ant-input:focus-visible,
-.ant-input-number-input:focus-visible,
 .ant-picker:focus-visible,
 .ant-checkbox:has(.ant-checkbox-input:focus-visible),
 .ant-radio:has(.ant-radio-input:focus-visible),
@@ -524,6 +699,46 @@ html[data-lg-appearance='dark']:root {
 .ant-dropdown-menu-item:focus-visible {
   outline: 2px solid var(--lg-focus-ring) !important;
   outline-offset: 2px;
+}
+
+/* ---------- 文本输入焦点：单层低饱和边界，内部不再二次描边 ---------- */
+/* 原先是“antd 蓝色描边 + 0 0 0 2px 蓝晕 + 主题 2px 外圈”三道，
+   这里只在外壳上留一条低饱和边界；status-error / status-warning 不参与，
+   校验色与校验晕仍归 antd；强制色下整段让位，保留系统 Highlight */
+html:root {
+  /* 低饱和蓝灰：浅底上约 4:1、暗底上约 4.7:1，够当非文本边界又不抢色 */
+  --lg-field-focus: rgba(38, 79, 133, 0.72);
+}
+html[data-lg-appearance='dark']:root {
+  --lg-field-focus: rgba(158, 195, 245, 0.72);
+}
+@media (forced-colors: none) {
+  /* 外壳：Input（含前后缀）、textarea、InputNumber、Mentions 一条边界。
+     文本域点中也会命中 :focus-visible 且与键盘无法区分，所以指针与键盘共用这一条，
+     不再另加外圈；描边取低饱和蓝灰，浅暗底都保持非文本对比度 */
+  .ant-input-outlined:not([class*='-status-error']):not([class*='-status-warning']):not(:disabled):not(.ant-input-affix-wrapper-disabled):is(:focus, :focus-within),
+  .ant-mentions-outlined:not([class*='-status-error']):not([class*='-status-warning']):not(.ant-mentions-disabled):is(:focus, :focus-within),
+  .ant-input-number-outlined:not([class*='-status-error']):not([class*='-status-warning']):not(.ant-input-number-disabled):is(:focus, :focus-within) {
+    border-color: var(--lg-field-focus) !important;
+    box-shadow: inset 0 1px 0 var(--lg-highlight) !important;
+    outline: none !important;
+  }
+  /* 外壳里面的输入框只负责光标，不再画自己的描边或光环 */
+  .ant-input-outlined :is(input.ant-input, textarea):focus,
+  .ant-input-number-outlined .ant-input-number-input:focus,
+  .ant-mentions-outlined textarea:focus {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+/* 高对比度下把同一条边界加深，不引入第二层外框 */
+@media (prefers-contrast: more) {
+  html:root {
+    --lg-field-focus: rgba(20, 55, 100, 0.95);
+  }
+  html[data-lg-appearance='dark']:root {
+    --lg-field-focus: rgba(214, 231, 252, 0.95);
+  }
 }
 
 /* ---------- 动作：按钮（弹簧动效 + 默认描边玻璃 + 细腻光斑） ---------- */
@@ -577,6 +792,17 @@ html[data-lg-appearance='dark']:root {
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
   box-shadow: var(--lg-btn-lift);
 }
+/* 默认 / 描边按钮在 hover 与下拉 trigger open 时，antd 会把文字与底色推成主色蓝；
+    压深底玻璃上蓝字几乎读不出来，这里换成中性文字 + 一档极轻底色做区分。
+    danger / disabled / ghost 交回 antd；不动 transform，也不碰弹出层本身 */
+:root :is(
+    .ant-btn-color-default.ant-btn-variant-outlined,
+    .ant-btn-color-default.ant-btn-variant-dashed,
+    .ant-btn.ant-btn-default
+  ):not(:disabled):not(.ant-btn-disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):is(:hover, .ant-dropdown-open) {
+  color: var(--lg-btn-text-neutral) !important;
+  background-color: var(--lg-btn-bg-neutral) !important;
+}
 /* 文字 / 链接 / 幽灵是纯内容控件，不挂玻璃 */
 .ant-btn-variant-text,
 .ant-btn-variant-link,
@@ -601,6 +827,15 @@ html[data-lg-appearance='dark']:root {
   background-image: none !important;
   transform: none !important;
   opacity: 1;
+}
+
+/* ---------- 浮层锚点：按钮触发器不参与缩放位移 ---------- */
+/* 锚点吃 .ant-btn 的 hover scale(1.03) / active scale(0.94)，浮层按缩放后的矩形对齐，
+   松手后停在偏移位置。只限 .ant-btn，业务自定义定位的元素不受影响 */
+.ant-btn:is(.ant-dropdown-trigger, .ant-tooltip-open, .ant-popover-open, .ant-popconfirm-open) {
+  transform: none !important;
+  /* 摘掉 transform 过渡：打开瞬间对齐不取到中间值 */
+  transition-property: background-color, background-image, box-shadow;
 }
 
 /* ---------- 输入：只给 outlined 变体，外壳与内嵌 input 不重复叠玻璃 ---------- */

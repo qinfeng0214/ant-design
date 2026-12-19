@@ -9,11 +9,13 @@ description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液�
 
 - 适用：桌面 Chrome / Tauri Windows（WebView2）里的 React 18/19 + antd 6 函数组件应用。
 - 不适用：原生 App、antd 4/5、Vue、移动端 WebView；Safari、Firefox 未验收。
-- 本实现是 Web 层风格参考：不调用任何系统材质 API，不是 Apple 原生 Liquid Glass，也不是官方规范或官方实现。
+- 本实现是 Web 层风格参考：不调用任何系统材质 API，不是 Apple 原生 Liquid Glass，也不是官方实现。
 - 官方依据（读设计意图，不读参数）：
   - Apple HIG Materials：https://developer.apple.com/design/human-interface-guidelines/materials
   - WWDC25「Meet Liquid Glass」：https://developer.apple.com/videos/play/wwdc2025/219/
+  - 官方设计资源：https://developer.apple.com/design/resources/ （含 iOS 27 / macOS 27 的 Figma / Sketch 套件）
   - iOS 页面：https://www.apple.com/os/ios/
+- Apple 官方提供 HIG、SDK 与 Figma / Sketch 设计套件；套件是设计文件，只用来核对材质分层、形状与交互意图，**没有一整套可直接套用的 CSS 数值**。页面尺寸取下面「弹窗与按钮参考值」里的项目值，不要从设计稿反推数字再写成官方值。
 
 ## 真实边界
 
@@ -42,6 +44,22 @@ description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液�
 | 媒体/导航面 | 自定义顶栏、侧栏、压在内容上的玻璃面 | `.lg-glass`，唯一受 clear 影响；竖向加 `.lg-glass-vertical` |
 
 - 契约：内容实色、文字浮层恒 regular、clear 只作用于 `.lg-glass`；浮层内 Menu / Segmented 退回平面，不叠玻璃。
+
+## 弹窗与按钮参考值（项目桌面）
+
+本项目桌面端的落地参考值，不是 Apple 官方数值。改动前先量当前实现，不要拿设计稿反推。
+
+| 位置 | 参考值（CSS px） |
+| --- | --- |
+| 弹窗圆角 | 18 |
+| 弹窗内距 | 26 |
+| 正文到操作区 | 32 |
+| 按钮间距 | 12 |
+| 按钮高度 | 40 |
+| 按钮圆角 | 8–10 |
+
+- 只对弹窗 footer 的默认主按钮做中性强化（主题 CSS 里按 `.ant-modal-footer .ant-btn-color-primary` 收口）；**不要改全局 `colorPrimary`**，全局按钮继续用系统蓝。破坏性操作才用危险语义（`danger`），确认框里写清后果。
+- 这些值只在 `theme.ts` 令牌与 `glass.css` 的 `--lg-popup-*` 消费处调整，不在业务样式里写死。
 
 ## 接入
 
@@ -143,6 +161,11 @@ Chrome：
 - [ ] `appearance` 三态：light、dark、auto（改系统明暗后跟随），`tint` 两端都拉过。
 - [ ] `regular` / `clear` 在浅色、深色四组都看过。
 - [ ] 彩色渐变或照片背景上，Modal、Drawer、Dropdown、Popover、Tooltip 文字可读，主按钮语义色没被冲掉。
+- [ ] 首帧：实际触发弹窗、抽屉、下拉后逐帧录制，检查**首个可见帧**的标题与正文不透字，背后内容不应透上来。
+- [ ] 菜单锚点：Dropdown、Select、Menu 打开时浮层与触发元素对齐，改方向、滚动、缩放后不偏移。
+- [ ] 输入框焦点只有一层：outlined 的 Input、Select、DatePicker 聚焦时内嵌 input 与外壳不叠出双描边。
+- [ ] 亮暗两套桌面实图各留一张（弹窗 + 按钮 + 表单），确认中性主按钮在亮暗下都可辨认，危险按钮语义色没被冲掉。
+- [ ] 打开降低透明度后回归：弹窗、菜单、输入框仍是实色可读，无残留模糊、高光与透字。
 - [ ] 指针扫过浮层与按钮，高光跟随指针，离开后消失；`data-lg-lit` 只出现在最内层。
 - [ ] 玻璃顶栏滚动后 `data-lg-scrolled` 出现；纯色深/浅背景上 `data-lg-backdrop` 取值正确；照片背景保持中性、不误判。
 - [ ] 顶栏、横条、侧栏三种形状边缘弯折正常，竖向 `.lg-glass-vertical` 没有横向色带。
@@ -167,6 +190,7 @@ WebView2：
 - 动效与对比保持克制（团队偏好，不是平台要求）：不做大面积镜面高光、强色散、夸张回弹。
 - 不改 `components/` 下 antd 源码；定制走令牌加 `glass.css`。
 - 不声称本实现是 Apple 原生实现或官方规范；未验收的平台不写“已支持”。
+- 不把设计稿反推的数字写成 Apple 官方值；官方给的是 HIG、SDK 与 Figma / Sketch 套件，没有可直接套用的 CSS 数值。
 
 ## 快速备忘
 
