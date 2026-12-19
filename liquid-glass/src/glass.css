@@ -444,14 +444,16 @@ html[data-lg-appearance='dark'] :is(.ant-modal, .ant-modal-confirm) :is(.ant-mod
 .ant-modal-confirm .ant-modal-body { padding: 0 !important; }
 .ant-modal-confirm .ant-modal-confirm-paragraph { row-gap: var(--lg-popup-title-gap); }
 
-/* 操作按钮：只给弹窗底部的次按钮（含 danger outlined）与主按钮统一 40 高、10 圆角；
-   ghost / disabled / loading / 圆形 / small / large 与业务自定义尺寸不参与几何规则 */
+/* 操作按钮：弹窗底部的次按钮（含 danger outlined）、主按钮与 danger solid（删除确认）
+   统一 40 高、10 圆角。disabled / loading 也吃这条几何——按钮在提交中变矮会抖一下，
+   状态只换配色；ghost / 圆形 / small / large 与业务自定义尺寸仍不参与 */
 html:root :is(.ant-modal-footer, .ant-modal-confirm-btns)
   :is(
     .ant-btn-color-default.ant-btn-variant-outlined,
     .ant-btn-color-dangerous.ant-btn-variant-outlined,
+    .ant-btn-color-dangerous.ant-btn-variant-solid,
     .ant-btn-color-primary.ant-btn-variant-solid
-  ):not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost):not(.ant-btn-loading):not(.ant-btn-circle):not(.ant-btn-sm):not(.ant-btn-lg) {
+  ):not(.ant-btn-background-ghost):not(.ant-btn-circle):not(.ant-btn-sm):not(.ant-btn-lg) {
   height: var(--lg-modal-btn-height);
   min-height: var(--lg-modal-btn-height);
   min-width: var(--lg-modal-btn-min-width);
