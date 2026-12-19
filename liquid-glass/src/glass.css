@@ -263,6 +263,30 @@ html.lg-refraction .ant-drawer-section {
 .ant-tooltip-arrow::before,
 .ant-popover-arrow::before { background: var(--lg-glass-bg-strong) !important; }
 
+/* ---------- 浮层 backdrop root 修复（Popover / Popconfirm / Tooltip / ColorPicker） ---------- */
+/* antd 在最外层 .ant-popover / .ant-tooltip / .ant-tooltip-unique-container 上写了
+   filter: drop-shadow(...)。filter 会在浮层内部新建 backdrop root：内层玻璃面
+   （.ant-popover-container / .ant-tooltip-container / ColorPicker 面板）的
+   backdrop-filter 只能采样浮层自身的子树（空的），真实背景不被模糊，背景文字原样
+   穿透并和前景文字叠在一起。这里只清掉外层滤镜：玻璃面自身的 --lg-shadow 盒阴影、
+   箭头和 zoom 动效都不动。will-change: transform 只建合成层、不建 backdrop root
+   （实测清掉前后模糊一致），保留给 antd 做字形稳定。 */
+:is(.ant-popover, .ant-tooltip, .ant-tooltip-unique-container) {
+  filter: none !important;
+}
+/* 无 backdrop-filter 的浏览器：这四类文字浮层退回不透明实色面，避免背景文字透上来 */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  :is(
+    .ant-popover-container,
+    .ant-popover-inner,
+    .ant-tooltip-container,
+    .ant-tooltip-inner,
+    .ant-color-picker-panel
+  ) {
+    background: rgb(var(--lg-surface)) !important;
+  }
+}
+
 /* ---------- 弹窗与确认框：同一材质、同一套标题/按钮间距 ---------- */
 .ant-modal-container { padding: var(--lg-popup-pad) !important; }
 .ant-modal-header {
@@ -470,11 +494,15 @@ html.lg-reduce-transparency :is(.ant-modal-mask, .ant-drawer-mask) {
 html:root {
   --lg-control-blur: 14px;
   --lg-focus-ring: rgba(0, 113, 227, 0.55);
+  /* 虚线按钮的描边：默认描边玻璃用白色 --lg-border，虚线若沿用会在浅色玻璃面上消失，
+     这里单独给一档可辨的深色虚线，暗色外观再反相 */
+  --lg-dashed-border: rgba(0, 0, 0, 0.34);
   /* 光斑复用前半的 --lg-light-x / --lg-light-y / --lg-light-alpha，本层不重复声明 */
   --lg-btn-lift: 0 2px 10px rgba(0, 0, 0, 0.08);
 }
 html[data-lg-appearance='dark']:root {
   --lg-focus-ring: rgba(10, 132, 255, 0.62);
+  --lg-dashed-border: rgba(255, 255, 255, 0.4);
   --lg-btn-lift: 0 2px 10px rgba(0, 0, 0, 0.32);
 }
 
@@ -517,6 +545,11 @@ html[data-lg-appearance='dark']:root {
     inset 0 1px 1px var(--lg-highlight),
     inset 0 -8px 14px -10px var(--lg-edge-dark),
     var(--lg-btn-lift);
+}
+/* 虚线按钮：外壳材质与次按钮共用上一条，只把描边换成浅色玻璃面上可辨的一档，
+   与次按钮（outlined）能一眼区分；disabled / ghost 仍交回 antd */
+.ant-btn-color-default.ant-btn-variant-dashed:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost) {
+  border-color: var(--lg-dashed-border) !important;
 }
 /* data-lg-lit：把径向光斑叠在同一背景色上，不新增节点、不叠第二层玻璃。
    --lg-light-x / --lg-light-y 为百分比，默认居中即上缘柔光。 */
@@ -574,6 +607,7 @@ html[data-lg-appearance='dark']:root {
 /* 不写 border-color：校验态（status）与键盘焦点的原生描边交回 antd，
    玻璃层只负责底色、模糊与内高光；按钮的描边玻璃不受影响 */
 .ant-input-outlined:not(:disabled):not(.ant-input-disabled):not(.ant-input-affix-wrapper-disabled),
+.ant-mentions-outlined:not(.ant-mentions-disabled),
 .ant-input-number-outlined:not(.ant-input-number-disabled),
 .ant-select.ant-select-outlined:not(.ant-select-disabled):not(.ant-select-borderless),
 .ant-picker-outlined:not(.ant-picker-disabled) {
@@ -606,24 +640,30 @@ html[data-lg-appearance='dark']:root {
     inset 1px 0 1px rgba(255, 255, 255, 0.8),
     inset -1px 0 1px rgba(255, 255, 255, 0.6);
 }
-.ant-slider .ant-slider-rail { background: rgba(118, 118, 128, 0.25) !important; }
+/* 普通滑块的轨道底色；ColorPicker 的色相 / 透明度滑杆（.ant-color-picker-slider）用内联渐变画轨道，
+   必须排除，否则这里的 !important 简写会把整条渐变盖成灰色 */
+.ant-slider:not(.ant-color-picker-slider) .ant-slider-rail {
+  background: rgba(118, 118, 128, 0.25) !important;
+}
 /* 已选轨道：antd 默认取 colorPrimaryBorder，暗色下是偏深的蓝，压在 44 44 46 卡片上读不出来，
    换成亮暗都可读的系统蓝。刻意不用 !important：业务给轨道写的内联背景要能盖过这里；
-   禁用态与自定义轨道（track-draggable）排除在外；强制色下整段不生效，交回系统色 */
+    禁用态、自定义轨道（track-draggable）与颜色选择器内部滑杆排除在外；强制色下整段不生效，交回系统色 */
 @media (forced-colors: none) {
-  .ant-slider:not(.ant-slider-disabled) .ant-slider-track:not(.ant-slider-track-draggable) {
+  .ant-slider:not(.ant-slider-disabled):not(.ant-color-picker-slider)
+    .ant-slider-track:not(.ant-slider-track-draggable) {
     background-color: #0071e3;
   }
   html:root[data-lg-appearance='dark']
-    .ant-slider:not(.ant-slider-disabled)
+    .ant-slider:not(.ant-slider-disabled):not(.ant-color-picker-slider)
     .ant-slider-track:not(.ant-slider-track-draggable) {
     background-color: #0a84ff;
   }
   /* 滑块：白色玻璃圆钮。antd 拿 colorBgContainer 当底色（暗色下与卡片同色，等于隐形），
      原生描边挂在 box-shadow 的 0 0 0 环上、会被这里的柔影盖掉，所以细轮廓一并重画；
      不写 outline，antd 悬停/拖动的 6px 蓝晕照旧当反馈；不写 width / height / inset，
-     尺寸与位移留给 antd；禁用态被 :not 排除，交回 antd 的灰环 */
-  .ant-slider:not(.ant-slider-disabled)
+     尺寸与位移留给 antd；禁用态被 :not 排除，交回 antd 的灰环；
+     颜色选择器的手柄靠 ::after 透明露出色点，排除在外，交回 antd 原生画法 */
+  .ant-slider:not(.ant-slider-disabled):not(.ant-color-picker-slider)
     .ant-slider-handle:not(.ant-slider-handle-disabled)::after {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.86));
     box-shadow:
@@ -865,4 +905,67 @@ html.lg-reduce-transparency :is(
   html.lg-reduce-transparency[data-lg-appearance='dark'] {
     --lg-border: rgba(255, 255, 255, 0.75);
   }
+}
+
+/* ---------- BackTop：暗色换成与 FloatButton 同源的玻璃圆钮 ---------- */
+html[data-lg-appearance='dark'] .ant-back-top .ant-back-top-content {
+  color: var(--lg-fg) !important;
+  border: 1px solid var(--lg-border) !important;
+  background-color: var(--lg-glass-bg) !important;
+  background-image: radial-gradient(
+    62% 70% at var(--lg-light-x) var(--lg-light-y),
+    rgba(255, 255, 255, var(--lg-light-alpha)),
+    rgba(255, 255, 255, 0) 72%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--lg-control-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-control-blur)) saturate(var(--lg-saturate));
+  box-shadow:
+    inset 0 1px 1px var(--lg-highlight),
+    inset 0 -8px 14px -10px var(--lg-edge-dark),
+    var(--lg-btn-lift);
+}
+/* 悬停只加厚玻璃，不跟随 antd 的 colorText 翻白 */
+html[data-lg-appearance='dark'] .ant-back-top .ant-back-top-content:hover {
+  background-color: var(--lg-glass-bg-strong) !important;
+}
+/* 降透明 / 高对比：退回不透明实色面 */
+html.lg-reduce-transparency[data-lg-appearance='dark'] .ant-back-top .ant-back-top-content,
+html.lg-reduce-transparency[data-lg-appearance='dark'] .ant-back-top .ant-back-top-content:hover {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+  background-color: rgb(var(--lg-surface)) !important;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html:root[data-lg-appearance='dark'] .ant-back-top .ant-back-top-content,
+  html:root[data-lg-appearance='dark'] .ant-back-top .ant-back-top-content:hover {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-image: none !important;
+    background-color: rgb(var(--lg-surface)) !important;
+  }
+}
+@media (forced-colors: active) {
+  html:root .ant-back-top .ant-back-top-content,
+  html:root .ant-back-top .ant-back-top-content:hover {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    border: 1px solid ButtonBorder !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ---------- 紧凑日历：240px 头部不再挤压（仅 mini，不碰普通日历） ---------- */
+.ant-picker-calendar-mini .ant-picker-calendar-header {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 8px;
+}
+.ant-picker-calendar-mini .ant-picker-calendar-mode-switch {
+  /* 不压缩：放不下时整组换行，而不是把 Month / Year 挤成两行 */
+  flex: 1 0 auto;
+  white-space: nowrap;
+  text-align: end;
 }

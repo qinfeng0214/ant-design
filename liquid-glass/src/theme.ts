@@ -18,6 +18,18 @@ const DARK_TEXT = {
 };
 
 /**
+ * 暗色选中态：深色算法会把全局主色压暗（#0A84FF 实际渲染为 #0C73DC），
+ * 直接用它画选中文字/图标，压在 Menu 的 colorPrimaryBg 深蓝选中底上只有约 2.6:1。
+ * 这里只在组件层提亮选中态，不改全局主色、主按钮与尺寸。
+ */
+const DARK_SELECTED = {
+  /** 选中文字/图标：对深蓝选中底约 5.7:1，对内容层约 7.9:1 */
+  color: '#6BB6FF',
+  /** 提亮后的实色主色底上的文字：白字只有约 2.2:1，改用深墨 */
+  onSolid: '#0B1B2A',
+};
+
+/**
  * iOS 27 Liquid Glass（液态玻璃）设计令牌。
  * 依据 Apple（苹果）官方材质指南：玻璃只用于控件/导航/浮层，
  * 内容层使用标准材质；常规版模糊背景并调整明度，清透版高度半透明。
@@ -95,13 +107,48 @@ export function createLiquidGlassTheme(
       },
       Card: { borderRadiusLG: 20 },
       Modal: { borderRadiusLG: 24 },
-      Menu: { itemBorderRadius: 10, itemHeight: 38 },
-      Tabs: { horizontalItemPadding: '8px 4px' },
+      Menu: {
+        itemBorderRadius: 10,
+        itemHeight: 38,
+        // 选中项文字与图标（图标继承 currentColor）单独提亮，选中胶囊底色保持不变
+        ...(dark
+          ? {
+              itemSelectedColor: DARK_SELECTED.color,
+              subMenuItemSelectedColor: DARK_SELECTED.color,
+              horizontalItemSelectedColor: DARK_SELECTED.color,
+            }
+          : {}),
+      },
+      Tabs: {
+        horizontalItemPadding: '8px 4px',
+        // 选中页签文字单独提亮，下划线保持全局主色
+        ...(dark
+          ? {
+              itemSelectedColor: DARK_SELECTED.color,
+            }
+          : {}),
+      },
       Tag: { borderRadius: 999, borderRadiusSM: 999 },
       Table: { borderRadiusLG: 16, headerBg: 'transparent' },
       // 普通页码默认跟 controlHeight（36）走，比 38 的尺寸选择器矮一截，单钉默认尺寸；
       // itemSizeSM / itemSizeLG 继续沿用 controlHeightSM / controlHeightLG。
-      Pagination: { itemSize: 38 },
+      Pagination: {
+        itemSize: 38,
+        // 当前页页码文字提亮；激活底色 itemActiveBg 与尺寸不动
+        ...(dark
+          ? {
+              itemActiveColor: DARK_SELECTED.color,
+            }
+          : {}),
+      },
+      // 步骤条「处理中/已完成」的小号蓝字与图标：实色前缀底色保持主色，
+      // 只把其上文字换成深墨，避免主色提亮后白字对比崩塌
+      Steps: dark
+        ? {
+            colorPrimary: DARK_SELECTED.color,
+            colorTextLightSolid: DARK_SELECTED.onSolid,
+          }
+        : {},
       // 标准 48×28 胶囊：把手 24 时上下左右各留 2 才对中，所以把把手与内边距一起钉死。
       // 关联内边距按 antd 的推导式同步核算：innerMinMargin = handleSize/2，
       // innerMaxMargin = handleSize + trackPadding × 3；small 尺寸保持原生不变。
@@ -115,7 +162,24 @@ export function createLiquidGlassTheme(
       },
       // 内容层：列表与提示保持实色面，不参与玻璃
       List: { itemPadding: '12px 0' },
-      Alert: { containerBorderRadius: 16 },
+      // Alert 的语义面收在组件级：全局语义色的深色种子派生出的亮色底偏灰绿泥色，
+      // warning / error 描边又过亮。这里只钉亮色的底色与描边，保持同一套清淡明度，
+      // 文字（colorTextHeading）与图标（colorSuccess 等）继续用全局色保证对比；暗色不覆盖。
+      Alert: {
+        containerBorderRadius: 16,
+        ...(dark
+          ? {}
+          : {
+              colorSuccessBg: '#E9F2EB',
+              colorSuccessBorder: '#BED9C5',
+              colorWarningBg: '#F7EEE6',
+              colorWarningBorder: '#E6C7A9',
+              colorErrorBg: '#FCEBEC',
+              colorErrorBorder: '#F0B5BA',
+              colorInfoBg: '#EBF3FC',
+              colorInfoBorder: '#B9CFEC',
+            }),
+      },
       // 浮层补充：Tour 走常规版玻璃（补充样式在 glass.css 控件层之后）
       Tour: { borderRadiusLG: 18 },
     },
