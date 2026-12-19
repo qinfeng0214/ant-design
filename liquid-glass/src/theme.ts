@@ -92,6 +92,11 @@ export function createLiquidGlassTheme(
       Tag: { borderRadius: 999, borderRadiusSM: 999 },
       Table: { borderRadiusLG: 16, headerBg: 'transparent' },
       Switch: { trackHeight: 28, trackMinWidth: 48 },
+      // 内容层：列表与提示保持实色面，不参与玻璃
+      List: { itemPadding: '12px 0' },
+      Alert: { containerBorderRadius: 16 },
+      // 浮层补充：Tour 走常规版玻璃（补充样式在 glass.css 控件层之后）
+      Tour: { borderRadiusLG: 18 },
     },
   };
 }

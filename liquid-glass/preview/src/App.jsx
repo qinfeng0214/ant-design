@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, App as AntdApp, Badge, Breadcrumb, Button, Card, Drawer, Dropdown, Form, Input,
   Menu, Modal, Pagination, Popover, Segmented, Select, Slider, Switch, Table, Tabs, Tag,
   Tooltip,
 } from 'antd';
 import {
-  AppstoreOutlined, BellOutlined, CodeOutlined, DeleteOutlined, DownOutlined,
-  GithubOutlined, HomeOutlined, MoonOutlined, PictureOutlined, SearchOutlined,
-  SettingOutlined, SunOutlined,
+  AimOutlined, AppstoreOutlined, BellOutlined, CodeOutlined, DeleteOutlined, DownOutlined,
+  GithubOutlined, HolderOutlined, HomeOutlined, MinusOutlined, MoonOutlined, PictureOutlined,
+  PlusOutlined, SearchOutlined, SettingOutlined, StarFilled, StarOutlined, SunOutlined,
 } from '@ant-design/icons';
 import { LiquidGlassProvider } from '../../src/index.ts';
 
@@ -110,6 +110,212 @@ function useMediaQuery(query) {
   return matches;
 }
 
+/** 跟随系统外观：Provider 自身支持 auto；这里只读取系统结果，供预览判断暗色 class 与图标。 */
+function useSystemDark() {
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemDark(e.matches);
+    setSystemDark(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return systemDark;
+}
+
+const SCENES = [
+  { label: '明亮', value: 'light' },
+  { label: '暗色', value: 'dark' },
+  { label: '彩色', value: 'color' },
+];
+
+/**
+ * 光学演示：真实 .lg-glass 悬浮工具栏 + 可拖动玻璃 + 内容层对照。
+ * 指针高光由主题的 useGlassInteraction 写在 [data-lg-lit] 上，这里不复刻。
+ * 场景容器用 data-lg-scene 标注真实明暗（light / dark / color），背景由 preview.css 提供。
+ */
+function OpticsDemo({ reduceTransparency }) {
+  const sceneRef = useRef(null);
+  const barRef = useRef(null);
+  const dragRef = useRef(null);
+  const posRef = useRef({ x: 24, y: 28 });
+  const [scene, setScene] = useState('color');
+  const [pos, setPos] = useState({ x: 24, y: 28 });
+  const [dragging, setDragging] = useState(false);
+  const [starred, setStarred] = useState(false);
+  const [drift, setDrift] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const systemReduceTransparency = useMediaQuery('(prefers-reduced-transparency: reduce)');
+  // 降透明时玻璃转实色、折射关闭，漂移动效没有意义，一并停用
+  const calm = reducedMotion || reduceTransparency || systemReduceTransparency;
+
+  /** 按场景与工具栏的实际尺寸算出可放位置：水平居中，纵向压在色彩交界处 */
+  const homePos = () => {
+    const rect = sceneRef.current?.getBoundingClientRect();
+    const bar = barRef.current?.getBoundingClientRect();
+    if (!rect || !bar) return { x: 24, y: 28 };
+    return {
+      x: Math.max(10, (rect.width - bar.width) / 2),
+      y: Math.max(10, Math.min(rect.height * 0.5 - bar.height / 2, rect.height - bar.height - 10)),
+    };
+  };
+
+  const applyPos = (next, commit) => {
+    const rect = sceneRef.current?.getBoundingClientRect();
+    const bar = barRef.current?.getBoundingClientRect();
+    let target = next;
+    if (rect && bar) {
+      target = {
+        x: Math.min(Math.max(10, next.x), Math.max(10, rect.width - bar.width - 10)),
+        y: Math.min(Math.max(10, next.y), Math.max(10, rect.height - bar.height - 10)),
+      };
+    }
+    posRef.current = target;
+    // 拖动过程只写样式，指针抬起时才提交 React 状态
+    if (barRef.current) {
+      barRef.current.style.left = `${target.x}px`;
+      barRef.current.style.top = `${target.y}px`;
+    }
+    if (commit) setPos(target);
+    return target;
+  };
+
+  // 首次进入与窗口变化都按实际宽度重新限制位置
+  useLayoutEffect(() => {
+    applyPos(homePos(), true);
+    const onResize = () => applyPos(posRef.current, true);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const onDown = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, base: posRef.current,
+    };
+    setDragging(true);
+  };
+  const onMove = (e) => {
+    const d = dragRef.current;
+    if (d?.id !== e.pointerId) return;
+    applyPos({ x: d.base.x + e.clientX - d.x, y: d.base.y + e.clientY - d.y }, false);
+  };
+  const onUp = (e) => {
+    if (dragRef.current?.id !== e.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    setPos(posRef.current);
+  };
+
+  // 键盘微调：方向键 8px，Shift + 方向键 24px
+  const onKeyDown = (e) => {
+    const step = e.shiftKey ? 24 : 8;
+    const delta = {
+      ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step],
+    }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    applyPos({ x: posRef.current.x + delta[0], y: posRef.current.y + delta[1] }, true);
+  };
+
+  return (
+    <div className="optics">
+      <div className="optics-bar-row">
+        <Segmented
+          value={scene}
+          onChange={setScene}
+          options={SCENES}
+          aria-label="演示背景明暗"
+        />
+        <div className="optics-top-actions">
+          <Button
+            size="small"
+            icon={<MinusOutlined />}
+            aria-label="缩小场景图案"
+            disabled={zoom <= 0.7}
+            onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+          />
+          <Button
+            size="small"
+            icon={<PlusOutlined />}
+            aria-label="放大场景图案"
+            disabled={zoom >= 1.6}
+            onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+          />
+          <Button
+            size="small"
+            icon={<AimOutlined />}
+            aria-pressed={drift}
+            disabled={calm}
+            onClick={() => setDrift((v) => !v)}
+          >
+            {drift ? '停止漂移' : '漂移背景'}
+          </Button>
+        </div>
+      </div>
+
+      <div
+        ref={sceneRef}
+        className={`optics-scene${drift && !calm ? ' is-drifting' : ''}${dragging ? ' is-dragging' : ''}`}
+        data-lg-scene={scene}
+        style={{ '--optics-zoom': zoom }}
+      >
+        <div className="optics-art" aria-hidden="true">
+          <span className="art-ribbon art-r1" />
+          <span className="art-ribbon art-r2" />
+          <span className="art-ribbon art-r3" />
+          <span className="art-ridge art-m1" />
+          <span className="art-ridge art-m2" />
+          <span className="art-lines" />
+        </div>
+
+        <span className="optics-layer">内容层</span>
+
+        <div
+          ref={barRef}
+          className="optics-toolbar lg-glass"
+          role="toolbar"
+          aria-label="光学演示玻璃工具栏"
+          style={{ left: pos.x, top: pos.y }}
+        >
+          <Button
+            className="optics-handle"
+            type="text"
+            icon={<HolderOutlined />}
+            aria-label="拖动玻璃工具栏，方向键微调"
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            onKeyDown={onKeyDown}
+          />
+          <span className="optics-sep" aria-hidden="true" />
+          <Tooltip title={starred ? '取消收藏' : '收藏'}>
+            <Button
+              type="text"
+              icon={starred ? <StarFilled /> : <StarOutlined />}
+              aria-label="收藏"
+              aria-pressed={starred}
+              onClick={() => setStarred((v) => !v)}
+            />
+          </Tooltip>
+          <Tooltip title="玻璃居中">
+            <Button type="text" icon={<HomeOutlined />} aria-label="玻璃居中" onClick={() => applyPos(homePos(), true)} />
+          </Tooltip>
+        </div>
+      </div>
+
+      <p className="optics-note">
+        拖动玻璃条或用方向键移动，观察边缘折射。切换背景可比较不同光线下的可读性。
+      </p>
+    </div>
+  );
+}
+
 function DemoCard({ id, title, desc, code, children }) {
   const [showCode, setShowCode] = useState(false);
   return (
@@ -142,10 +348,13 @@ function SectionTitle({ id, children }) {
 /** 主题参数在 Provider 外维护，页面主体渲染在 Provider 的 App 内，才能拿到 App.useApp() 的 message/notification。 */
 export default function App() {
   const [appearance, setAppearance] = useState('light');
+  const systemDark = useSystemDark();
   const [variant, setVariant] = useState('regular');
   const [tint, setTint] = useState(55);
   const [reduce, setReduce] = useState(false);
   const [engine, setEngine] = useState('svg');
+  // Provider 自身支持 auto；resolvedAppearance 只给预览自己判断暗色 class 与图标
+  const resolvedAppearance = appearance === 'auto' ? (systemDark ? 'dark' : 'light') : appearance;
 
   return (
     <LiquidGlassProvider
@@ -157,6 +366,7 @@ export default function App() {
     >
       <Preview
         appearance={appearance}
+        resolvedAppearance={resolvedAppearance}
         onAppearance={setAppearance}
         variant={variant}
         onVariant={setVariant}
@@ -172,7 +382,7 @@ export default function App() {
 }
 
 function Preview({
-  appearance, onAppearance,
+  appearance, resolvedAppearance, onAppearance,
   variant, onVariant,
   tint, onTint,
   reduce, onReduce,
@@ -185,7 +395,7 @@ function Preview({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [active, setActive] = useState('quick-start');
   const [query, setQuery] = useState('');
-  const dark = appearance === 'dark';
+  const dark = resolvedAppearance === 'dark';
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -362,10 +572,8 @@ function Preview({
               <div className="demo-head">
                 <h3>主题定制</h3>
                 <p>
-                  对应官方主题编辑器与 iOS 27 的玻璃滑杆：调整后整页控件与浮层实时生效。
-                  清透版（clear）只用于 <code>.lg-glass</code> 玻璃层，适合浮在照片、视频上的控件，内容区保持标准材质。
-                  折射引擎对照：SVG（矢量图形）真折射、WebGL（网页图形库，预留接口，选中回退 SVG）、
-                  关闭即普通毛玻璃；以 Chrome（谷歌浏览器）为准。
+                  调整外观、材质与玻璃滑杆，整页控件和浮层实时生效；清透版只作用于
+                  <code>.lg-glass</code> 玻璃层。下方可拖动玻璃条观察真实折射。
                 </p>
               </div>
               <div className="demo-body">
@@ -375,7 +583,11 @@ function Preview({
                     <Segmented
                       value={appearance}
                       onChange={onAppearance}
-                      options={[{ label: '浅色', value: 'light' }, { label: '深色', value: 'dark' }]}
+                      options={[
+                        { label: '浅色', value: 'light' },
+                        { label: '深色', value: 'dark' },
+                        { label: '跟随系统', value: 'auto' },
+                      ]}
                     />
                   </div>
                   <div className="group">
@@ -424,6 +636,7 @@ function Preview({
                     <Switch checked={reduce} onChange={onReduce} />
                   </div>
                 </div>
+                <OpticsDemo reduceTransparency={reduce} />
               </div>
               <div className="demo-codebar">
                 <pre className="code">{`<LiquidGlassProvider appearance="${appearance}" variant="${variant}" tint={${(tint / 100).toFixed(2)}} engine="${engine}" reduceTransparency={${reduce}} />`}</pre>

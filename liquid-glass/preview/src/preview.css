@@ -167,6 +167,136 @@ pre.code {
 .controls .label { font-size: 13px; color: var(--doc-text-2); white-space: nowrap; }
 .controls .tint-value { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* ---------- 光学演示：真实 .lg-glass 悬浮工具栏 ---------- */
+.optics { margin-top: 22px; }
+.optics-bar-row {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  justify-content: space-between; margin-bottom: 12px;
+}
+.optics-top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.optics-scene {
+  position: relative; overflow: hidden; border-radius: 18px;
+  border: 1px solid var(--doc-border);
+  height: 260px; touch-action: none; isolation: isolate;
+}
+/* 真实背景：明 / 暗 / 彩，data-lg-scene 决定渐变实际明暗 */
+.optics-scene[data-lg-scene='light'] {
+  background:
+    radial-gradient(420px 260px at 18% 12%, rgba(255, 255, 255, 0.95), transparent 62%),
+    linear-gradient(135deg, #f7f8fa 0%, #e8ebf0 55%, #dfe4ec 100%);
+}
+.optics-scene[data-lg-scene='dark'] {
+  background:
+    radial-gradient(420px 260px at 20% 15%, rgba(94, 92, 230, 0.30), transparent 62%),
+    linear-gradient(135deg, #15151a 0%, #1e1b26 55%, #101722 100%);
+}
+.optics-scene[data-lg-scene='color'] {
+  background:
+    radial-gradient(360px 240px at 12% 10%, rgba(255, 149, 0, 0.62), transparent 60%),
+    radial-gradient(420px 280px at 86% 18%, rgba(191, 90, 242, 0.60), transparent 62%),
+    radial-gradient(460px 300px at 58% 96%, rgba(10, 132, 255, 0.62), transparent 62%),
+    linear-gradient(150deg, #ffd9c7 0%, #e7d5ff 48%, #c9e6ff 100%);
+}
+/* 场景里的细纹理：拖动时提供可辨认的弯折参照 */
+.optics-art {
+  position: absolute; inset: 0; pointer-events: none;
+  scale: var(--optics-zoom, 1);
+  transition: scale 0.28s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+/* 渐变丝带：连续色带 + 明暗过渡，边缘弯折一眼可见 */
+.optics-art .art-ribbon {
+  position: absolute; left: -18%; width: 136%; border-radius: 50%;
+  filter: blur(0.5px);
+}
+.art-r1 {
+  top: 2%; height: 132px; rotate: -8deg; opacity: 0.92;
+  background: linear-gradient(96deg, #ff9f0a 0%, #ff375f 34%, #bf5af2 66%, #0a84ff 100%);
+}
+.art-r2 {
+  top: 30%; height: 96px; rotate: 6deg; opacity: 0.72;
+  background: linear-gradient(268deg, rgba(10, 132, 255, 0.9) 0%, rgba(100, 210, 255, 0.75) 46%, rgba(48, 209, 88, 0.72) 100%);
+}
+.art-r3 {
+  top: 48%; height: 150px; rotate: -3deg; opacity: 0.62;
+  background: linear-gradient(90deg, rgba(255, 214, 10, 0.85) 0%, rgba(255, 55, 95, 0.5) 52%, rgba(191, 90, 242, 0.8) 100%);
+}
+/* 层叠远山：由亮到暗的纵深，提供明暗过渡 */
+.optics-art .art-ridge { position: absolute; left: -4%; width: 108%; bottom: 0; }
+.art-m1 {
+  height: 76%;
+  background: linear-gradient(180deg, rgba(86, 60, 128, 0.18) 0%, rgba(40, 26, 68, 0.78) 100%);
+  clip-path: polygon(0% 62%, 14% 34%, 26% 52%, 40% 22%, 54% 46%, 68% 28%, 82% 50%, 94% 30%, 100% 44%, 100% 100%, 0% 100%);
+}
+.art-m2 {
+  height: 54%;
+  background: linear-gradient(180deg, rgba(24, 18, 40, 0.52) 0%, rgba(10, 8, 20, 0.92) 100%);
+  clip-path: polygon(0% 72%, 10% 50%, 24% 66%, 38% 42%, 52% 64%, 66% 44%, 80% 62%, 92% 46%, 100% 60%, 100% 100%, 0% 100%);
+}
+/* 细线：折射会把直线压弯，弯折幅度最容易读 */
+.art-lines {
+  position: absolute; inset: 0;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(12, 12, 18, 0.22) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.34) 0 1px, transparent 1px 54px);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.9) 55%, rgba(0, 0, 0, 0.4) 100%);
+}
+/* 暗色场景把远山提亮，避免整块糊掉 */
+.optics-scene[data-lg-scene='dark'] .art-m1 {
+  background: linear-gradient(180deg, rgba(120, 116, 220, 0.22) 0%, rgba(28, 24, 52, 0.86) 100%);
+}
+.optics-scene[data-lg-scene='dark'] .art-m2 {
+  background: linear-gradient(180deg, rgba(18, 16, 34, 0.6) 0%, rgba(6, 5, 12, 0.94) 100%);
+}
+.optics-scene[data-lg-scene='light'] .art-m1 {
+  background: linear-gradient(180deg, rgba(150, 160, 190, 0.20) 0%, rgba(70, 82, 110, 0.62) 100%);
+}
+.optics-scene[data-lg-scene='light'] .art-m2 {
+  background: linear-gradient(180deg, rgba(90, 100, 128, 0.30) 0%, rgba(46, 54, 74, 0.80) 100%);
+}
+.optics-scene.is-drifting .optics-art { animation: lg-art-drift 9s ease-in-out infinite alternate; }
+@keyframes lg-art-drift {
+  from { translate: -14px 4px; }
+  to { translate: 18px -8px; }
+}
+
+/* 内容层标记：只做一行小注，不抢背景 */
+.optics-layer {
+  position: absolute; left: 14px; bottom: 10px; z-index: 1;
+  font-size: 11px; letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.optics-scene[data-lg-scene='light'] .optics-layer {
+  color: rgba(30, 32, 40, 0.55);
+  text-shadow: none;
+}
+
+/* 玻璃工具栏本体：仍是 .lg-glass；高光由主题的 data-lg-lit 提供，这里不复刻 */
+.optics-toolbar {
+  position: absolute; z-index: 2;
+  display: flex; align-items: center; gap: 2px;
+  padding: 6px; border-radius: 999px;
+  cursor: grab; user-select: none;
+}
+.optics-scene.is-dragging .optics-toolbar { cursor: grabbing; }
+.optics-handle { cursor: grab; touch-action: none; }
+.optics-handle:focus-visible,
+.optics-toolbar .ant-btn:focus-visible { outline: 2px solid var(--doc-primary); outline-offset: 1px; }
+.optics-sep {
+  width: 1px; height: 18px; margin: 0 2px; flex: none;
+  background: var(--lg-border);
+}
+.optics-note {
+  margin: 12px 0 0; font-size: 12.5px; line-height: 1.75; color: var(--doc-text-3);
+}
+.optics-note code { font-size: 11.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .optics-scene.is-drifting .optics-art { animation: none; }
+  .optics-art { transition: none; }
+}
+
 /* ---------- 本页目录 ---------- */
 .toc {
   position: sticky; top: 92px; flex: none; width: 172px; padding-top: 34px;

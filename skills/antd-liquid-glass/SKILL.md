@@ -1,98 +1,74 @@
 ---
 name: antd-liquid-glass
-description: 为 React 18/19 + antd 6 应用接入液态玻璃（Liquid Glass）风格时使用。覆盖按需求选组件与材质、本地源码接入与包别名、TSX 编译、Provider 内 App.useApp 示例、单根作用域与 Portal、engine 优先级、off 与降透明的差异、Chrome 与 WebView2 分开验收。用户提到液态玻璃、毛玻璃浮层、antd 玻璃主题时触发。
+description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液态玻璃（Liquid Glass）风格时使用。覆盖 appearance=auto 系统跟随、材质分层、本地源码接入与包别名、Provider 内 App.useApp、指针高光（data-lg-lit、--lg-light-x/y）、环境自适应（useGlassEnvironment、data-lg-scene）、三档折射贴图与 .lg-glass-vertical、Chrome 与 WebView2 分开验收。用户提到液态玻璃、毛玻璃浮层、antd 玻璃主题时触发。
 ---
 
 # antd 液态玻璃（Liquid Glass）
 
 ## 适用范围
 
-- 适用：React 18/19 函数组件 + antd 6；本地验收覆盖 Chrome 与 WebView2。
-- 不适用：Vue/Element、antd 4/5、React Native、原生 App、只换品牌色的换肤。
-- 这是风格参考实现，不是任何平台的官方规范或官方实现。设计参照 Apple 材质指南：https://developer.apple.com/design/human-interface-guidelines/materials
-  与 iOS 27 材质更新说明：https://www.apple.com/newsroom/2026/09/major-updates-for-apples-software-platforms-are-now-available
-- Safari、Firefox、移动端 WebView 未验收，不要承诺效果。
+- 适用：桌面 Chrome / Tauri Windows（WebView2）里的 React 18/19 + antd 6 函数组件应用。
+- 不适用：原生 App、antd 4/5、Vue、移动端 WebView；Safari、Firefox 未验收。
+- 本实现是 Web 层风格参考：不调用任何系统材质 API，不是 Apple 原生 Liquid Glass，也不是官方规范或官方实现。
+- 官方依据（读设计意图，不读参数）：
+  - Apple HIG Materials：https://developer.apple.com/design/human-interface-guidelines/materials
+  - WWDC25「Meet Liquid Glass」：https://developer.apple.com/videos/play/wwdc2025/219/
+  - iOS 页面：https://www.apple.com/os/ios/
+
+## 真实边界
+
+| 能做到 | 做不到 |
+| --- | --- |
+| `backdrop-filter` 对元素背后的**已合成像素**做模糊、位移、饱和 | 读取页面内容做取色、截图、canvas 回读 |
+| 按圆角矩形 SDF 贴图 + `feDisplacementMap` 在边缘弯折与色散 | 与 iOS 原生材质逐像素一致，或调用系统折射 |
+| 按纯色背景 / `data-lg-scene` 提示推断明暗 | 识别照片、视频、渐变、canvas 上的明暗 |
+| 默认 svg 引擎，可切 `off` | `webgl` 引擎（未实现，选它会告警并回退 svg） |
+
+- 承诺前必须实机看过：Safari/Firefox、移动端 WebView、软件渲染下的 WebView2 均无验收数据。
 
 ## 前提检查
 
-1. 版本以 `liquid-glass/package.json` 的 peerDependencies 为准：antd `^6`，`react` / `react-dom` `^18 || ^19`。
-2. 构建器能编译 `.tsx`：Vite/esbuild 默认支持；webpack 要让 babel 或 ts-loader 的 include 覆盖主题源码目录，`jsx` 用 `react-jsx`。
-3. `react`、`react-dom`、`antd` 各只能有一份，否则 Provider 上下文与 `App.useApp` 会断。
+1. 版本以 `liquid-glass/package.json` 为准：antd `^6`，react / react-dom `^18 || ^19`。
+2. 构建器能编译 `.tsx`：Vite/esbuild 默认支持；webpack 让 babel 或 ts-loader 的 include 覆盖主题目录，`jsx` 用 `react-jsx`。
+3. react、react-dom、antd 各只能有一份，否则 Provider 上下文与 `App.useApp` 会断。
 
 ## 材质分层
 
 | 层 | 组件 | 材质 |
 | --- | --- | --- |
 | 内容层 | Card、Table、Form、List、Descriptions、Tag、Badge、Alert | 实色，无玻璃 |
-| 文字浮层 | Modal、Drawer、Dropdown、Popover、Tooltip、Select/DatePicker 下拉、message、notification、Menu、Segmented | 常规版，始终 regular |
+| 文字浮层 | Modal、Drawer、Dropdown、Popover、Tooltip、Select/DatePicker 下拉、message、notification、Menu、Segmented | 常规版，恒 regular |
 | 控件 | Button、Input、Select、Switch、Slider、Tabs、Pagination | 部分挂玻璃，见 references |
-| 媒体/导航面 | 自定义顶栏、侧栏、压在图像上的控件 | `.lg-glass`，唯一受 clear 影响的面 |
+| 媒体/导航面 | 自定义顶栏、侧栏、压在内容上的玻璃面 | `.lg-glass`，唯一受 clear 影响；竖向加 `.lg-glass-vertical` |
 
-- 主题契约：内容实色、文字浮层恒 regular、clear 只作用于 `.lg-glass`；浮层内部的 Menu / Segmented 退回平面，不叠玻璃。
+- 契约：内容实色、文字浮层恒 regular、clear 只作用于 `.lg-glass`；浮层内 Menu / Segmented 退回平面，不叠玻璃。
 
 ## 接入
 
 ### 方式 A：仓库内直接引用源码
 
-- 导入 `liquid-glass/src/index.ts` 与 `liquid-glass/src/glass.css`，`liquid-glass/preview` 就是这样接的。
-- 主题源码在预览根目录之外，`preview/vite.config.js` 用 alias 把 `react`、`react-dom`、`antd` 钉到 `preview/node_modules` 并 `dedupe`；少了这步会出现两份 React/antd。
-- 本地预览：`cd liquid-glass/preview; npm install; npm run dev`。
+- 引入 `liquid-glass/src/index.ts` 与 `liquid-glass/src/glass.css`，`liquid-glass/preview` 即如此。
+- 主题源码在预览根目录外，`preview/vite.config.js` 用 alias 把 react / react-dom / antd 钉到 `preview/node_modules` 并 `dedupe`；少了这步会出现两份 React/antd。
+- 预览：`cd liquid-glass/preview; npm install; npm run dev -- --port 4188`（`optics.mjs` 默认连 4188）。
 
-### 方式 B：复制进宿主项目（相对路径，无需别名）
+### 方式 B：复制进宿主项目
 
 ```
 src/glass/
   index.ts
   LiquidGlassProvider.tsx
   LiquidGlassFilter.tsx
+  useGlassInteraction.ts
+  useGlassEnvironment.ts
   theme.ts
   glass.css
 ```
 
-```tsx
-// src/main.tsx
-import 'antd/dist/reset.css';
-import './glass/glass.css';
-import { LiquidGlassProvider } from './glass/index';
-// 已配别名时，换成 'antd-liquid-glass' 与 'antd-liquid-glass/glass.css'
-```
+- 包内只互相相对引用，antd / react 走包名解析；样式顺序 `antd/dist/reset.css` → `glass.css` → 业务样式。
+- 想用 `antd-liquid-glass` 包名：`tsconfig.paths` 只影响类型，必须同时配打包器 alias，且两边指向同一目录。
+- 不要让 Node 直接 require 源码。
 
-```tsx
-// src/glass/LiquidGlassProvider.tsx 内部保持相对引用
-import { LiquidGlassFilter } from './LiquidGlassFilter';
-import { createLiquidGlassTheme } from './theme';
-```
-
-- 包内部只互相相对引用，`antd` / `react` 照常走包名解析，不改配置即可运行。
-- 想用 `antd-liquid-glass` 这样的包名，`tsconfig` 的 `paths` 只解决类型与 IDE 提示，不改变运行时解析；必须同时配打包器 alias，且两边指向同一目录：
-
-```json
-// tsconfig.json
-{
-  "compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "antd-liquid-glass": ["src/glass"],
-      "antd-liquid-glass/*": ["src/glass/*"]
-    }
-  }
-}
-```
-
-```js
-// vite.config.js
-import { fileURLToPath, URL } from 'node:url';
-export default {
-  resolve: {
-    alias: { 'antd-liquid-glass': fileURLToPath(new URL('./src/glass', import.meta.url)) },
-  },
-};
-```
-
-- 样式顺序：`antd/dist/reset.css` → `glass.css` → 业务样式。
-- 不要让 Node 直接 require 源码，统一交给构建器。
-
-## 用法：Provider + App.useApp
+## 用法
 
 ```tsx
 import { App, Button } from 'antd';
@@ -101,113 +77,108 @@ import './glass/glass.css';
 import { LiquidGlassProvider } from './glass/index';
 
 function Actions() {
-  const { message, notification, modal } = App.useApp();
-
+  const { message, modal } = App.useApp();
   return (
-    <div style={{ display: 'flex', gap: 8 }}>
-      <Button onClick={() => message.success('已保存')}>轻提示</Button>
-      <Button
-        onClick={() =>
-          modal.confirm({
-            title: '删除这张照片？',
-            content: '删除后不可恢复。',
-            okText: '删除',
-            okButtonProps: { danger: true },
-          })
-        }
-      >
-        确认框
-      </Button>
-      <Button
-        onClick={() =>
-          notification.open({ title: '导出完成', description: '已写入 12 个文件' })
-        }
-      >
-        通知
-      </Button>
-    </div>
+    <Button onClick={() => message.success('已保存')}>
+      确认框
+    </Button>
   );
 }
 
 export default function Page() {
-  // 参数留空取默认值，默认值以 Provider 源码为准
   return (
-    <LiquidGlassProvider appearance="light" variant="regular">
+    <LiquidGlassProvider appearance="auto" variant="regular" tint={0.55}>
       <Actions />
     </LiquidGlassProvider>
   );
 }
 ```
 
-- Provider 内已包 `ConfigProvider` 与 antd `App`，子组件才能用 `App.useApp()`；`useApp` 放到 Provider 外会拿到空对象或报错。
-- 不用静态 `message` / `notification` / `modal`：拿不到上下文，主题退回默认。
-- notification 用 `title`（`message` 已废弃）；message 的参数就是内容。
-- Provider 会渲染一层 antd `App` 容器节点（默认 `div`），满屏布局若依赖根节点高度需自行处理。
+- `appearance`：`'light'`（默认）/ `'dark'` / `'auto'`。`auto` 读 `prefers-color-scheme` 并监听变化；显式传 light/dark 时不受系统影响。SSR 首屏按 light 渲染，挂载后再跟随系统，首帧闪一下属正常。
+- 其余参数：`variant` `regular|clear`、`tint` 0–1（Provider 内钳制）、`reduceTransparency`（独立开关）、`engine` `svg|off|webgl`（webgl 未实现，回退 svg 并告警）、`refractionStrength`（默认值以源码为准，以 Chrome 调校）。
+- Provider 内已包 `ConfigProvider` + antd `App`，子组件才能用 `App.useApp()`；不要用静态 `message` / `notification` / `modal`。
+- Provider 会多渲染一层 antd `App` 容器节点，满屏布局若依赖根节点高度需自行处理。
 
 ## 运行行为
 
 ### 单根作用域
 
-- Provider 在 effect 里写 `document.documentElement`：`data-lg-appearance`、`data-lg-variant`、`--lg-tint`、`lg-reduce-transparency`，卸载时清理。
-- 一个 document 只挂一个 Provider，多实例互相覆盖；作用域是当前 document，iframe 与新窗口拿不到变量。
-- SSR：变量在 effect 里写，首屏用 `:root` 默认值，首帧没玻璃属正常。
+- Provider 在 effect 里写 `document.documentElement`：`data-lg-appearance`（写入解析后的 light/dark）、`data-lg-variant`、`--lg-tint`、`lg-reduce-transparency`，卸载时清理。
+- 一个 document 只挂一个 Provider；作用域是当前 document，iframe 与新窗口拿不到变量。
+- 浮层默认挂 body，变量在 `html` 上照常生效；挂进 Shadow DOM 时变量可继承，但 `glass.css` 选择器不穿透边界。
 
-### Portal 与 Shadow DOM
+### 指针高光（useGlassInteraction）
 
-- 浮层默认挂 `document.body`；message/notification 取 `getPopupContainer`，没有就用 body。变量在 `html` 上，照常生效。
-- 挂进 Shadow DOM 时 CSS 变量能继承，但 `glass.css` 的选择器不穿透 shadow 边界，需要在 shadow root 内注入同款样式。
+- 监听 `pointermove`，用 `closest` 找最近的玻璃面：`.lg-glass`、Modal 容器、Drawer 面板、Popover、Dropdown、Select 下拉、Segmented，以及**只限默认色的描边 / 虚线按钮**（`.ant-btn-color-default.ant-btn-variant-outlined` / `-dashed`）；solid、text、link、ghost 按钮不参与，disabled 面跳过。只给最内层挂光照，避免玻璃叠玻璃。
+- 写内联 `--lg-light-x` / `--lg-light-y`（百分比）并加 `data-lg-lit`，rAF 合帧、不触发 React 重渲染；离开、`pointercancel`、窗口失焦、卸载时清掉。
+- `prefers-reduced-motion`、降透明、`prefers-contrast: more`、`forced-colors` 任一命中时不挂高光，样式退回 `50% 0%` 的静态高光。
+- 只改 CSS 变量，不读背景像素。
 
-### engine 优先级
+### 环境自适应（useGlassEnvironment）
 
-系统 `prefers-reduced-transparency` 与 `reduceTransparency` 任一命中 → 不挂滤镜、走实色；否则取显式 `engine`；未传时 `refraction === false` 取 `off`，其余取 `svg`。即 降透明 > `engine` > `refraction` > 默认 `svg`。
+- 只处理 `.lg-glass`（含 `.lg-glass-vertical`），内容层不参与。
+- 判定顺序：被覆盖元素或其祖先的 `data-lg-scene="light|dark"` 提示（只认这两个值）→ 玻璃面自身祖先的同类提示（回退）→ 向上合成纯色 `background-color` 求感知亮度。
+- 用 `elementsFromPoint` 取玻璃面中心点下方的元素。未标注场景时，遇到 SVG、iframe、图片、视频、canvas、渐变、滤镜或无法解析的颜色，清除 `data-lg-backdrop`，保持中性。采样只读取 DOM 与计算样式。
+- 结果写 `data-lg-backdrop="light|dark"`；贴住视口顶部且已滚动的顶栏另写 `data-lg-scrolled`。
+- 触发点：滚动（capture）、resize、玻璃面尺寸变化、相关的 class / `data-lg-scene` / `hidden` 变化；另外**按采样节点单独监听 `style`**（独立的轻量 observer，只盯参与采样的节点，不监听全树 style）。rAF 合帧 + 百毫秒级节流，读写分两阶段。卸载时只清自己写的属性。
+
+### engine 与降透明
+
+- `engine` 只有三项：`svg`（默认）、`off`（只留毛玻璃）、`webgl`（预留接口、未实现，选中告警并回退 svg）。
+- 降透明是独立开关：系统 `prefers-reduced-transparency` 或 `reduceTransparency` 任一命中 → 不挂滤镜、走实色，并停用动态光照与环境采样。它优先于 `engine`，所以不要把它当作 engine 的第四项。
 
 ### off 与降透明
 
 - `engine="off"`：只关折射，保留模糊、饱和与描边高光，仍是毛玻璃。
-- 降透明：alpha 推到 1 并关掉命中的玻璃面滤镜，结果是实色。
+- 降透明：alpha 推到 1 并关掉命中的玻璃面滤镜，结果是实色；动态光照与环境采样同时停用。
 - 浏览器不支持 `backdrop-filter` 时另有接近实色的兜底，不要删。
-
-### webgl 未实现
-
-只有 `svg` 与 `off` 可用。选 `webgl` 会打一条控制台警告，实际仍按 `svg` 渲染，不是 `off`。
 
 ## 验收
 
-Chrome 与 WebView2 分开做，结论分开写。WebView2 运行时版本独立，Chrome 通过不代表它通过。
+Chrome 与 WebView2 分开做，结论分开写；WebView2 运行时版本独立，Chrome 通过不代表它通过。
 
 Chrome：
 
-- [ ] `npm run dev` 起得来，控制台无报错（只有故意选 `webgl` 时那条警告）。
-- [ ] `regular` / `clear` × 浅色 / 深色四组都看过，`tint` 两端都拉过。
+- [ ] `npm run dev -- --port 4188` 起得来，控制台无报错（只有故意选 `webgl` 时那条警告）。
+- [ ] `appearance` 三态：light、dark、auto（改系统明暗后跟随），`tint` 两端都拉过。
+- [ ] `regular` / `clear` 在浅色、深色四组都看过。
 - [ ] 彩色渐变或照片背景上，Modal、Drawer、Dropdown、Popover、Tooltip 文字可读，主按钮语义色没被冲掉。
-- [ ] `engine` 切 `off` 只剩模糊、无边缘弯折；开降透明后变实色、无模糊。
+- [ ] 指针扫过浮层与按钮，高光跟随指针，离开后消失；`data-lg-lit` 只出现在最内层。
+- [ ] 玻璃顶栏滚动后 `data-lg-scrolled` 出现；纯色深/浅背景上 `data-lg-backdrop` 取值正确；照片背景保持中性、不误判。
+- [ ] 顶栏、横条、侧栏三种形状边缘弯折正常，竖向 `.lg-glass-vertical` 没有横向色带。
+- [ ] `engine` 切 `off` 只剩模糊、无边缘弯折；开降透明后变实色、无模糊、无高光。
+- [ ] `node liquid-glass/preview/tests/optics.mjs` 全绿（含黑白斜纹上的折射边缘 / 中心对照）。
 - [ ] 内容层 Card、Table 实色；Tag、Badge、Alert 无玻璃。
-- [ ] 10 行以上真实表格、分页、空状态、表单校验态正常。
-- [ ] 键盘 Tab 焦点可见；`prefers-reduced-motion` 下没有额外位移动效。
+- [ ] 10 行以上真实表格、分页、空状态、表单校验态正常；键盘 Tab 焦点可见；`prefers-reduced-motion` 下无额外位移。
 
 WebView2：
 
-- [ ] 单独起 WebView2 应用，重复浮层与内容层项。
+- [ ] 单独起 WebView2 应用，重复浮层、内容层与指针高光项。
 - [ ] 记录运行时版本；软件渲染下重点看整层透明、发黑、掉帧。
 
 ## 禁止事项
 
 - 不给内容层加玻璃或折射；不全屏玻璃化；不玻璃叠玻璃。
-- 不用静态 `message` / `notification` / `modal`。
-- 不写死透明度、模糊、强度，走 `--lg-*` 变量与 Provider 参数。
+- 不用静态 `message` / `notification` / `modal`；不写死透明度、模糊、强度。
+- 不用截图 / canvas 回读 / 图片像素做“页面取色”，背景明暗只走纯色合成与 `data-lg-scene` 提示。
 - 动效与对比保持克制（团队偏好，不是平台要求）：不做大面积镜面高光、强色散、夸张回弹。
 - 不改 `components/` 下 antd 源码；定制走令牌加 `glass.css`。
-- 不声称本实现是 Apple 官方实现或官方规范。
+- 不声称本实现是 Apple 原生实现或官方规范；未验收的平台不写“已支持”。
 
 ## 快速备忘
 
 ```powershell
-# 本地预览
-cd liquid-glass/preview; npm install; npm run dev
+# 本地预览（optics.mjs 默认连 4188）
+cd liquid-glass/preview; npm install; npm run dev -- --port 4188
+
+# 光学冒烟：playwright-core 装到临时目录，用环境变量指过去，不写进 package.json
+npm i --prefix $env:TEMP\lg-pw playwright-core
+$env:PLAYWRIGHT_CORE_PATH = "$env:TEMP\lg-pw\node_modules\playwright-core"
+node liquid-glass/preview/tests/optics.mjs   # 回仓库根目录跑；BASE_URL / CHROME_PATH 可选
 
 # 找材质挂载点与状态钩子
 Get-ChildItem liquid-glass/src -Recurse -Include *.ts,*.tsx,*.css |
-  Select-String -Pattern 'lg-refraction|lg-reduce-transparency|data-lg-'
+  Select-String -Pattern 'data-lg-|lg-refraction|lg-light'
 ```
 
 变量语义、antd 6 选择器、折射原理、故障排查见 `references/materials.md`。

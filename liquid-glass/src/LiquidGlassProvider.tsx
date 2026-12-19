@@ -6,12 +6,15 @@ import {
   type LiquidGlassVariant,
 } from './theme';
 import { LiquidGlassFilter } from './LiquidGlassFilter';
+import { useGlassInteraction } from './useGlassInteraction';
+import { useGlassEnvironment } from './useGlassEnvironment';
 
 /** 折射引擎：svg 真折射（默认）/ webgl 预留接口 / off 关闭只留毛玻璃 */
 export type LiquidGlassEngine = 'svg' | 'webgl' | 'off';
 
 export interface LiquidGlassProviderProps {
-  appearance?: LiquidGlassAppearance;
+  /** auto 跟随系统明暗；默认 light，SSR 下首屏按 light 渲染 */
+  appearance?: LiquidGlassAppearance | 'auto';
   /** regular（常规版）适合文字多的浮层；clear（清透版）适合照片/视频上方的控件 */
   variant?: LiquidGlassVariant;
   /** 玻璃滑杆：0 = 极清透，1 = 完全着色（对应 iOS 27 设置里的滑杆） */
@@ -37,27 +40,38 @@ export interface LiquidGlassProviderProps {
   children: ReactNode;
 }
 
-/** 系统「降低透明度」偏好：SSR 下先按 false 渲染，挂载后再同步 */
-function useSystemReduceTransparency(): boolean {
-  const [reduced, setReduced] = useState(false);
+/** 系统偏好（明暗 + 降低透明度）：SSR 下先按浅色/不降透明渲染，挂载后再同步 */
+function useSystemPreferences(): { dark: boolean; reduceTransparency: boolean } {
+  const [preferences, setPreferences] = useState({
+    dark: false,
+    reduceTransparency: false,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return undefined;
     }
-    const query = window.matchMedia('(prefers-reduced-transparency: reduce)');
-    const sync = () => setReduced(query.matches);
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const transparencyQuery = window.matchMedia('(prefers-reduced-transparency: reduce)');
+    const sync = () =>
+      setPreferences({
+        dark: darkQuery.matches,
+        reduceTransparency: transparencyQuery.matches,
+      });
     sync();
     // WebView / 旧 Safari 只实现了 addListener，保留回退
-    if (typeof query.addEventListener === 'function') {
-      query.addEventListener('change', sync);
-      return () => query.removeEventListener('change', sync);
-    }
-    query.addListener(sync);
-    return () => query.removeListener(sync);
+    const cleanups = [darkQuery, transparencyQuery].map((query) => {
+      if (typeof query.addEventListener === 'function') {
+        query.addEventListener('change', sync);
+        return () => query.removeEventListener('change', sync);
+      }
+      query.addListener(sync);
+      return () => query.removeListener(sync);
+    });
+    return () => cleanups.forEach((cleanup) => cleanup());
   }, []);
 
-  return reduced;
+  return preferences;
 }
 
 export function LiquidGlassProvider({
@@ -72,10 +86,21 @@ export function LiquidGlassProvider({
 }: LiquidGlassProviderProps) {
   const effectiveEngine: LiquidGlassEngine =
     engine ?? (refraction === false ? 'off' : 'svg');
-  const systemReduceTransparency = useSystemReduceTransparency();
+  const system = useSystemPreferences();
+  // auto 才读系统偏好，显式 light/dark 不受系统影响
+  const resolvedAppearance: LiquidGlassAppearance =
+    appearance === 'auto' ? (system.dark ? 'dark' : 'light') : appearance;
   // 系统偏好与 prop 任一命中，都退回实色毛玻璃，且不再挂折射滤镜
-  const effectiveReduceTransparency = reduceTransparency || systemReduceTransparency;
-  const theme = useMemo(() => createLiquidGlassTheme(appearance), [appearance]);
+  const effectiveReduceTransparency = reduceTransparency || system.reduceTransparency;
+  const theme = useMemo(
+    () => createLiquidGlassTheme(resolvedAppearance),
+    [resolvedAppearance],
+  );
+
+  // 桌面动态光照：命中面写内联百分比变量，不触发 React 重渲染
+  useGlassInteraction(!effectiveReduceTransparency);
+  // 玻璃环境（由 useGlassEnvironment 实现）：传入未降透明时为 true
+  useGlassEnvironment(!effectiveReduceTransparency);
 
   useEffect(() => {
     if (effectiveEngine === 'webgl') {
@@ -87,7 +112,7 @@ export function LiquidGlassProvider({
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.lgAppearance = appearance;
+    root.dataset.lgAppearance = resolvedAppearance;
     root.dataset.lgVariant = variant;
     root.style.setProperty('--lg-tint', String(Math.min(1, Math.max(0, tint))));
     root.classList.toggle('lg-reduce-transparency', effectiveReduceTransparency);
@@ -98,7 +123,7 @@ export function LiquidGlassProvider({
       root.style.removeProperty('--lg-tint');
       root.classList.remove('lg-reduce-transparency');
     };
-  }, [appearance, variant, tint, effectiveReduceTransparency]);
+  }, [resolvedAppearance, variant, tint, effectiveReduceTransparency]);
 
   return (
     <ConfigProvider theme={theme}>
