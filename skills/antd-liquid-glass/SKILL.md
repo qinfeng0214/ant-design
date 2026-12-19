@@ -148,6 +148,9 @@ Chrome：
 - [ ] 顶栏、横条、侧栏三种形状边缘弯折正常，竖向 `.lg-glass-vertical` 没有横向色带。
 - [ ] `engine` 切 `off` 只剩模糊、无边缘弯折；开降透明后变实色、无模糊、无高光。
 - [ ] `node liquid-glass/preview/tests/optics.mjs` 全绿（含黑白斜纹上的折射边缘 / 中心对照）。
+- [ ] 运行 `node liquid-glass/preview/tests/switch.mjs`。开关切换结束后测量圆钮到轨道的上下间隙，检查两端留白。标准、小号、禁用、加载和带文字的开关需分别查看。
+- [ ] 在桌面表单中并排检查同尺寸的输入框、数字输入框、下拉框和日期选择器。对照原生 AntD、仅加载主题的页面和预览站，区分组件尺寸、主题覆盖和演示布局引起的偏差。
+- [ ] 亮暗外观下检查滑杆的已选轨道、圆钮和焦点，确认复选框与单选框形状易区分，分页当前页和禁用项可辨认。
 - [ ] 内容层 Card、Table 实色；Tag、Badge、Alert 无玻璃。
 - [ ] 10 行以上真实表格、分页、空状态、表单校验态正常；键盘 Tab 焦点可见；`prefers-reduced-motion` 下无额外位移。
 
@@ -175,6 +178,7 @@ cd liquid-glass/preview; npm install; npm run dev -- --port 4188
 npm i --prefix $env:TEMP\lg-pw playwright-core
 $env:PLAYWRIGHT_CORE_PATH = "$env:TEMP\lg-pw\node_modules\playwright-core"
 node liquid-glass/preview/tests/optics.mjs   # 回仓库根目录跑；BASE_URL / CHROME_PATH 可选
+node liquid-glass/preview/tests/switch.mjs
 
 # 找材质挂载点与状态钩子
 Get-ChildItem liquid-glass/src -Recurse -Include *.ts,*.tsx,*.css |

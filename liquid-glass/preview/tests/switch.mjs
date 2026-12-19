@@ -1,0 +1,214 @@
+/**
+ * 开关几何回归：对预览站真实 .ant-switch 量明亮 / 暗色外观下的开与关两态，
+ * 断言手柄是圆形、上下与贴边留白都等于内边距、点击后位移正好走完剩余行程。
+ * 数值全部取自 getBoundingClientRect 与手柄伪元素的计算样式，不读 CSS 规则文本。
+ *
+ * 第一组是 #theme 卡片原位置的开关（初始关 → 点击开），按主题锁定的标准档核对绝对尺寸：
+ * 轨道 48×28、手柄 24×24、内边距 2；对侧留白 22 = 行程 20 + 内边距 2。
+ * 第二组是 #switch 演示开关：明亮外观开→关→开，再切暗色外观开→关。
+ *
+ * 运行（先启动预览站）：node liquid-glass/preview/tests/switch.mjs
+ * 可选环境变量（与 optics.mjs 一致）：
+ *   BASE_URL             预览站地址，默认 http://localhost:4188/ant-design/
+ *   CHROME_PATH          Chrome / Edge 可执行文件；缺省自动探测常见安装路径
+ *   PLAYWRIGHT_CORE_PATH 仓库外可选依赖 playwright-core 的目录或入口；缺省按包名解析，
+ *                        不写入 package.json，也不参与生产构建。
+ * 任一断言失败，进程退出码为 1。
+ */
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright-core');
+const BASE_URL = process.env.BASE_URL || 'http://localhost:4188/ant-design/';
+const SWITCH = '#switch .ant-switch';
+const THEME_SWITCH = '#theme .ant-switch';
+const APPEARANCE_BTN = 'button[aria-label="切换亮暗外观"]';
+const CHROME = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+].find((path) => path && existsSync(path));
+
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok || !detail ? '' : ` <- ${detail}`}`);
+};
+const near = (a, b, tolerance = 1) => Math.abs(a - b) <= tolerance;
+const px = (value) => value.toFixed(2);
+
+/** 独立上下文；与 optics.mjs 同尺寸视口，先把目标开关滚进视野 */
+async function open(browser, selector = SWITCH) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(BASE_URL, { waitUntil: 'load' });
+  await page.waitForSelector(selector);
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  return { context, page };
+}
+
+/** 两帧合帧后再量，避开滚动与样式写入的中间态 */
+const settle = (page) =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+/** 点击后等回弹结束：antd 过渡 200ms，玻璃层手柄过渡 400ms */
+const clickSwitch = async (page, selector) => {
+  await page.locator(selector).click();
+  await settle(page);
+  await page.waitForTimeout(450);
+  await settle(page);
+};
+
+/** 读轨道 / 手柄的视口矩形、伪元素圆角与四边间隙；inset 为手柄声明的内边距 */
+const measure = (page, selector = SWITCH) => page.evaluate((sel) => {
+  const tracks = document.querySelectorAll(sel);
+  const track = tracks[0];
+  const handle = track.querySelector('.ant-switch-handle');
+  const t = track.getBoundingClientRect();
+  const h = handle.getBoundingClientRect();
+  const knob = getComputedStyle(handle, '::before');
+  const handleStyle = getComputedStyle(handle);
+  return {
+    count: tracks.length,
+    appearance: document.documentElement.dataset.lgAppearance ?? null,
+    surface: getComputedStyle(document.documentElement).getPropertyValue('--lg-surface').trim(),
+    checked: track.classList.contains('ant-switch-checked') && track.getAttribute('aria-checked') === 'true',
+    track: { width: t.width, height: t.height, radius: parseFloat(getComputedStyle(track).borderTopLeftRadius) },
+    handle: {
+      width: h.width,
+      height: h.height,
+      radius: parseFloat(knob.borderTopLeftRadius),
+      inset: parseFloat(handleStyle.top),
+      // 伪元素四边都贴住手柄盒：量到的矩形就是眼睛看到的那个圆
+      coversBox: ['top', 'right', 'bottom', 'left'].every((side) => Math.abs(parseFloat(knob[side])) < 0.5),
+    },
+    gap: {
+      left: h.left - t.left,
+      right: t.right - h.right,
+      top: h.top - t.top,
+      bottom: t.bottom - h.bottom,
+    },
+    centerX: h.left + h.width / 2,
+  };
+}, selector);
+
+const gapText = (g) => `L${px(g.gap.left)} R${px(g.gap.right)} T${px(g.gap.top)} B${px(g.gap.bottom)}`;
+
+/**
+ * 单态几何：圆 + 上下与贴边留白等于内边距 + 对侧留白等于轨道余量。
+ * 对侧留白 = 轨道 - 手柄 - 内边距，行程 = 对侧留白 - 内边距（标准档即 22 - 2 = 20）。
+ */
+const assertState = (label, g) => {
+  const { inset } = g.handle;
+  const rest = g.track.width - g.handle.width - inset;
+  const [edge, far, edgeSide, farSide] = g.checked
+    ? [g.gap.right, g.gap.left, '右', '左']
+    : [g.gap.left, g.gap.right, '左', '右'];
+  check(
+    `${label}：手柄为圆形`,
+    near(g.handle.width, g.handle.height, 0.75)
+      && g.handle.radius >= Math.min(g.handle.width, g.handle.height) / 2 - 0.75
+      && g.handle.coversBox,
+    `${px(g.handle.width)}x${px(g.handle.height)} r=${g.handle.radius}`,
+  );
+  check(
+    `${label}：上下间隙均匀且等于内边距`,
+    near(g.gap.top, inset) && near(g.gap.bottom, inset),
+    `${gapText(g)} / inset ${px(inset)}`,
+  );
+  check(`${label}：贴${edgeSide}侧留白等于内边距`, near(edge, inset), `${gapText(g)} / inset ${px(inset)}`);
+  check(`${label}：${farSide}侧留白等于轨道减手柄与内边距`, near(far, rest), `${gapText(g)} / ${px(rest)}`);
+  return rest - inset;
+};
+
+if (!CHROME) throw new Error('未找到 Chrome，请用 CHROME_PATH 指定可执行文件路径');
+
+const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+try {
+  // 1) 主题卡片原位置的开关：初始关 → 点击开，绝对尺寸固定为标准档
+  const theme = await open(browser, THEME_SWITCH);
+  const themeOff = await measure(theme.page, THEME_SWITCH);
+  check('主题开关：初始为关', !themeOff.checked);
+  check(
+    '主题开关：标准档固定 48×28 / 手柄 24 / 内边距 2',
+    near(themeOff.track.width, 48, 0.5)
+      && near(themeOff.track.height, 28, 0.5)
+      && near(themeOff.handle.width, 24, 0.5)
+      && near(themeOff.handle.height, 24, 0.5)
+      && near(themeOff.handle.inset, 2, 0.5),
+    `${px(themeOff.track.width)}x${px(themeOff.track.height)} / ${px(themeOff.handle.width)}x${px(themeOff.handle.height)} / inset ${px(themeOff.handle.inset)}`,
+  );
+  const themeTravel = assertState('主题开关·关', themeOff);
+  check('主题开关：标准档行程为 20', near(themeTravel, 20, 0.5), px(themeTravel));
+
+  await clickSwitch(theme.page, THEME_SWITCH);
+  const themeOn = await measure(theme.page, THEME_SWITCH);
+  check('主题开关：点击后为开', themeOn.checked);
+  assertState('主题开关·开', themeOn);
+  check(
+    '主题开关：点击位移等于行程',
+    near(themeOn.centerX - themeOff.centerX, themeTravel),
+    `${px(themeOn.centerX - themeOff.centerX)} / ${px(themeTravel)}`,
+  );
+  await theme.context.close();
+
+  // 2) #switch 演示开关：明亮外观开 → 关 → 开，再切暗色外观开 → 关
+  const { context, page } = await open(browser);
+  const lightOn = await measure(page);
+  check(
+    '明亮外观已生效且唯一命中 .ant-switch',
+    lightOn.appearance === 'light' && lightOn.surface === '255 255 255' && lightOn.count === 1,
+    `${lightOn.appearance} / ${lightOn.surface} / ${lightOn.count}`,
+  );
+  check('明亮：初始为开', lightOn.checked);
+  const lightTravel = assertState('明亮·开', lightOn);
+
+  await clickSwitch(page, SWITCH);
+  const lightOff = await measure(page);
+  check('明亮：点击后变为关', !lightOff.checked);
+  assertState('明亮·关', lightOff);
+  const lightShift = lightOn.centerX - lightOff.centerX;
+  check('明亮：点击位移等于行程', near(lightShift, lightTravel), `${px(lightShift)} / ${px(lightTravel)}`);
+
+  await clickSwitch(page, SWITCH);
+  const lightBack = await measure(page);
+  check(
+    '明亮：再次点击回到开并回到原位',
+    lightBack.checked && near(lightBack.centerX, lightOn.centerX, 0.5),
+    `${px(lightBack.centerX)} / ${px(lightOn.centerX)}`,
+  );
+  assertState('明亮·开（回弹后）', lightBack);
+
+  await page.locator(APPEARANCE_BTN).click();
+  await page.waitForFunction(() => document.documentElement.dataset.lgAppearance === 'dark');
+  await settle(page);
+  const darkOn = await measure(page);
+  check('暗色外观已生效', darkOn.appearance === 'dark' && darkOn.surface === '44 44 46', `${darkOn.appearance} / ${darkOn.surface}`);
+  check('暗色：开关保持开', darkOn.checked);
+  const darkTravel = assertState('暗色·开', darkOn);
+  check(
+    '亮暗两态的轨道与手柄尺寸一致',
+    near(darkOn.track.width, lightOn.track.width, 0.5)
+      && near(darkOn.track.height, lightOn.track.height, 0.5)
+      && near(darkOn.handle.width, lightOn.handle.width, 0.5),
+    `${px(darkOn.track.width)}x${px(darkOn.track.height)} / ${px(lightOn.track.width)}x${px(lightOn.track.height)}`,
+  );
+  check('亮暗两态行程一致', near(darkTravel, lightTravel, 0.5), `${px(darkTravel)} / ${px(lightTravel)}`);
+
+  await clickSwitch(page, SWITCH);
+  const darkOff = await measure(page);
+  check('暗色：点击后变为关', !darkOff.checked);
+  assertState('暗色·关', darkOff);
+  const darkShift = darkOn.centerX - darkOff.centerX;
+  check('暗色：点击位移等于行程', near(darkShift, darkTravel), `${px(darkShift)} / ${px(darkTravel)}`);
+
+  await context.close();
+} finally {
+  await browser.close();
+}
+
+console.log(failed ? `\n${failed} 项失败` : '\n全部通过');
+process.exitCode = failed ? 1 : 0;

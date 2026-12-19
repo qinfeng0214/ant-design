@@ -76,8 +76,14 @@ export function createLiquidGlassTheme(
         colorPrimaryHover: dark ? '#0A62C4' : '#0062CC',
         colorPrimaryActive: dark ? '#0957AE' : '#0057B8',
       },
+      // 输入类控件统一默认高度 38，与 Button 同高；small / large 继续沿用全局派生值。
+      // TimePicker 复用 DatePicker 的样式钩子，不单独建令牌，避免无效属性。
       Input: { borderRadius: 12, controlHeight: 38 },
+      InputNumber: { controlHeight: 38 },
       Select: { borderRadius: 12, controlHeight: 38 },
+      DatePicker: { controlHeight: 38 },
+      Mentions: { controlHeight: 38 },
+      ColorPicker: { controlHeight: 38 },
       // 分段控件各尺寸都保持胶囊
       Segmented: {
         borderRadius: 999,
@@ -91,7 +97,20 @@ export function createLiquidGlassTheme(
       Tabs: { horizontalItemPadding: '8px 4px' },
       Tag: { borderRadius: 999, borderRadiusSM: 999 },
       Table: { borderRadiusLG: 16, headerBg: 'transparent' },
-      Switch: { trackHeight: 28, trackMinWidth: 48 },
+      // 普通页码默认跟 controlHeight（36）走，比 38 的尺寸选择器矮一截，单钉默认尺寸；
+      // itemSizeSM / itemSizeLG 继续沿用 controlHeightSM / controlHeightLG。
+      Pagination: { itemSize: 38 },
+      // 标准 48×28 胶囊：把手 24 时上下左右各留 2 才对中，所以把把手与内边距一起钉死。
+      // 关联内边距按 antd 的推导式同步核算：innerMinMargin = handleSize/2，
+      // innerMaxMargin = handleSize + trackPadding × 3；small 尺寸保持原生不变。
+      Switch: {
+        trackHeight: 28,
+        trackMinWidth: 48,
+        trackPadding: 2,
+        handleSize: 24,
+        innerMinMargin: 12,
+        innerMaxMargin: 30,
+      },
       // 内容层：列表与提示保持实色面，不参与玻璃
       List: { itemPadding: '12px 0' },
       Alert: { containerBorderRadius: 16 },

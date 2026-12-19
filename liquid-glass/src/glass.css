@@ -483,12 +483,14 @@ html[data-lg-appearance='dark']:root {
 .ant-input:focus-visible,
 .ant-input-number-input:focus-visible,
 .ant-picker:focus-visible,
-.ant-checkbox-input:focus-visible + .ant-checkbox-inner,
-.ant-radio-input:focus-visible + .ant-radio-inner,
+.ant-checkbox:has(.ant-checkbox-input:focus-visible),
+.ant-radio:has(.ant-radio-input:focus-visible),
 .ant-switch:focus-visible,
 .ant-slider .ant-slider-handle:focus-visible,
 .ant-tabs-tab-btn:focus-visible,
-.ant-pagination-item:focus-visible,
+.ant-pagination .ant-pagination-item > a:focus-visible,
+.ant-pagination .ant-pagination-item > button:focus-visible,
+.ant-pagination .ant-pagination-item-link:focus-visible,
 .ant-segmented-item:focus-visible,
 .ant-menu-item:focus-visible,
 .ant-dropdown-menu-item:focus-visible {
@@ -590,7 +592,11 @@ html[data-lg-appearance='dark']:root {
     inset 0 1px 3px rgba(0, 0, 0, 0.18),
     inset 0 -1px 0 rgba(255, 255, 255, 0.35);
 }
-.ant-switch .ant-switch-handle { transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1); }
+/* 把手位移由 antd 用 inset-inline-start 驱动（RTL 下自动映射到右侧），
+   这里只补弹簧曲线；写 transform 会让位移变成瞬跳 */
+.ant-switch .ant-switch-handle {
+  transition: inset-inline-start 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
 .ant-switch .ant-switch-handle::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.82));
   box-shadow:
@@ -601,10 +607,33 @@ html[data-lg-appearance='dark']:root {
     inset -1px 0 1px rgba(255, 255, 255, 0.6);
 }
 .ant-slider .ant-slider-rail { background: rgba(118, 118, 128, 0.25) !important; }
-.ant-slider .ant-slider-handle::after {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+/* 已选轨道：antd 默认取 colorPrimaryBorder，暗色下是偏深的蓝，压在 44 44 46 卡片上读不出来，
+   换成亮暗都可读的系统蓝。刻意不用 !important：业务给轨道写的内联背景要能盖过这里；
+   禁用态与自定义轨道（track-draggable）排除在外；强制色下整段不生效，交回系统色 */
+@media (forced-colors: none) {
+  .ant-slider:not(.ant-slider-disabled) .ant-slider-track:not(.ant-slider-track-draggable) {
+    background-color: #0071e3;
+  }
+  html:root[data-lg-appearance='dark']
+    .ant-slider:not(.ant-slider-disabled)
+    .ant-slider-track:not(.ant-slider-track-draggable) {
+    background-color: #0a84ff;
+  }
+  /* 滑块：白色玻璃圆钮。antd 拿 colorBgContainer 当底色（暗色下与卡片同色，等于隐形），
+     原生描边挂在 box-shadow 的 0 0 0 环上、会被这里的柔影盖掉，所以细轮廓一并重画；
+     不写 outline，antd 悬停/拖动的 6px 蓝晕照旧当反馈；不写 width / height / inset，
+     尺寸与位移留给 antd；禁用态被 :not 排除，交回 antd 的灰环 */
+  .ant-slider:not(.ant-slider-disabled)
+    .ant-slider-handle:not(.ant-slider-handle-disabled)::after {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.86));
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.14),
+      0 2px 8px rgba(0, 0, 0, 0.22),
+      inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  }
 }
-.ant-segmented { border-radius: 999px !important; padding: 3px; }
+/* 不写 padding：内边距交回 antd 的 trackPadding，1px 玻璃描边才不会把控件撑到 40px */
+.ant-segmented { border-radius: 999px !important; }
 .ant-segmented .ant-segmented-thumb {
   border-radius: 999px;
   transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
@@ -622,32 +651,32 @@ html[data-lg-appearance='dark']:root {
     inset 0 1px 1px rgba(255, 255, 255, 0.95),
     inset 0 -6px 10px -6px rgba(0, 0, 0, 0.18);
 }
-/* 勾选 / 单选：小面积控件不加滤镜，只留一道内高光保持材质一致 */
-.ant-checkbox-inner,
-.ant-radio-inner {
+/* 勾选 / 单选：antd 6 的盒体就是 .ant-checkbox / .ant-radio 本身（已无 -inner），
+   小面积控件不加滤镜，只留一道内高光保持材质一致 */
+.ant-checkbox:not(.ant-checkbox-disabled),
+.ant-radio:not(.ant-radio-disabled) {
   box-shadow: inset 0 1px 1px var(--lg-highlight);
 }
+/* 18×18 的方框若沿用 borderRadiusSM=8 会接近圆形，收到 5px 与圆形 Radio 区分；
+   Radio 保持原生 50%，Radio.Button 用的是 .ant-radio-button，不受影响 */
+.ant-checkbox { border-radius: 5px !important; }
 /* 选中态保持 antd 语义色（主色填充），不会被上面的内高光改掉 */
-.ant-checkbox-checked .ant-checkbox-inner,
-.ant-radio-checked .ant-radio-inner { box-shadow: none; }
+.ant-checkbox-checked:not(.ant-checkbox-disabled),
+.ant-radio-checked:not(.ant-radio-disabled) { box-shadow: none; }
 .ant-tabs .ant-tabs-ink-bar { height: 3px; border-radius: 999px; }
 .ant-menu { background: transparent; }
 .ant-menu.ant-menu-root { border-radius: 18px; padding: 6px; }
 .ant-menu-item-selected { border-radius: 10px; }
-.ant-pagination .ant-pagination-item,
-.ant-pagination .ant-pagination-prev .ant-pagination-item-link,
-.ant-pagination .ant-pagination-next .ant-pagination-item-link {
+/* 分页：玻璃只给普通页码与可用的上一页/下一页；
+   当前页与禁用态保留 antd 原生选中 / 禁用配色，不被统一玻璃覆盖 */
+.ant-pagination:not(.ant-pagination-disabled) .ant-pagination-item:not(.ant-pagination-item-active):not(.ant-pagination-item-disabled),
+.ant-pagination:not(.ant-pagination-disabled) .ant-pagination-prev:not(.ant-pagination-disabled) .ant-pagination-item-link,
+.ant-pagination:not(.ant-pagination-disabled) .ant-pagination-next:not(.ant-pagination-disabled) .ant-pagination-item-link {
   background: var(--lg-glass-bg) !important;
   border-color: var(--lg-border) !important;
   border-radius: 10px !important;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-}
-/* 禁用分页项：交回 antd 配色，去掉玻璃 */
-.ant-pagination .ant-pagination-item-disabled,
-.ant-pagination .ant-pagination-disabled .ant-pagination-item-link {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
 }
 .ant-tag { border-radius: 999px !important; }
 .ant-alert { border-radius: 16px !important; }
