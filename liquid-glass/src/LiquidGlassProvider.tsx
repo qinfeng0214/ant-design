@@ -7,6 +7,7 @@ import {
 } from './theme';
 import { LiquidGlassFilter } from './LiquidGlassFilter';
 import { useGlassInteraction } from './useGlassInteraction';
+import { useGlassSprings } from './useGlassSprings';
 import { useGlassEnvironment } from './useGlassEnvironment';
 
 /** 折射引擎：svg 真折射（默认）/ webgl 预留接口 / off 关闭只留毛玻璃 */
@@ -99,6 +100,7 @@ export function LiquidGlassProvider({
 
   // 桌面动态光照：命中面写内联百分比变量，不触发 React 重渲染
   useGlassInteraction(!effectiveReduceTransparency);
+  useGlassSprings();
   // 玻璃环境（由 useGlassEnvironment 实现）：传入未降透明时为 true
   useGlassEnvironment(!effectiveReduceTransparency);
 

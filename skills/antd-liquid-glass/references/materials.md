@@ -91,6 +91,9 @@
 | `index.ts` | 对外导出 | 增删导出时同步 `package.json` 的 exports |
 | `LiquidGlassProvider.tsx` | 参数归一（含 `auto` 明暗）、写根元素、包 `ConfigProvider` 与 `App` | 优先级集中在这里 |
 | `LiquidGlassFilter.tsx` | 生成位移贴图、渲染 SVG 滤镜、挂 `lg-refraction` | 贴图只生成一次 |
+| `spring.ts` | 二阶阻尼弹簧的位移与速度 | 按秒推进，改目标时保留速度，静止后精确停靠 |
+| `useGlassSprings.ts` | 绑定与清理三个控件，监听系统减少动态偏好 | Provider 共享运行时，动态插入的控件自动接入 |
+| `switchSpring.ts`、`sliderSpring.ts`、`segmentedSpring.ts` | 各控件的弹性反馈 | 不接管表单值或焦点，不依赖 WebGL |
 | `useGlassInteraction.ts` | 指针高光：命中面 + `data-lg-lit` + `--lg-light-x/y` | 只写内联变量，不触发重渲染 |
 | `useGlassEnvironment.ts` | 环境明暗：`.lg-glass` 中心点采样、写 `data-lg-backdrop` / `data-lg-scrolled` | 不截图、不读图片像素 |
 | `theme.ts` | 设计令牌（颜色、圆角、控件形态） | 只改令牌不改类名 |

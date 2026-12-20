@@ -201,12 +201,24 @@ function Overview() {
     </section>
   ));
 }
+const motionNotes = {
+  Switch: '在把手移动时再次切换，观察它如何从当前位置减速、反向并停靠。',
+  Slider: '拖动手柄调整数值，松手后手柄回弹。双滑块的两个端点可以单独操作。',
+  Segmented: '连续切换多个选项，选中背景会沿当前位置滑向最后一次选择。',
+};
+
 function Reference({ item }) {
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const example = demos[item.name.toLowerCase() + 'demo'];
   return (
     <>
       <h2>基础用法</h2>
       <Example {...example} />
+      {motionNotes[item.name] && (
+        <p>
+          {reduced ? '系统已开启减少动态效果，弹簧动效已暂停。' : motionNotes[item.name]}
+        </p>
+      )}
       <h2>常用属性</h2>
       <div className="api">
         <table>

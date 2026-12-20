@@ -1037,6 +1037,8 @@ html[data-lg-appearance='dark'] .ant-segmented {
 }
 html[data-lg-appearance='dark'] .ant-segmented-disabled {
   --lg-seg-thumb-bg: rgba(142, 142, 147, 0.45);
+  --lg-seg-thumb-shadow: none;
+  --lg-light-alpha: 0;
 }
 /* 勾选 / 单选：antd 6 的盒体就是 .ant-checkbox / .ant-radio 本身（已无 -inner），
    16×16 由全局 controlInteractiveSize 钉住（不随 36 基线漂移），几何全部交回 antd，
@@ -1412,4 +1414,66 @@ html[data-lg-appearance='dark'] .ant-tour-primary .ant-tour-next-btn:not(:disabl
 }
 @media (forced-colors: active) {
   .ant-tour-primary :is(.ant-tour-section, .ant-tour-close) { color: CanvasText !important; }
+}
+
+/* Spring motion */
+/* 开关弹簧：基座仍由 antd 的 inset-inline-start 瞬时定位（RTL 自动换边），
+   这里只去掉该过渡，并把 --lg-switch-x / --lg-switch-sx 叠加成位移与拉伸。
+   translate / scale 不参与布局也不改命中区；按压变宽仍在 ::before 的 inset 上，未受影响。 */
+
+@media (prefers-reduced-motion: no-preference) {
+  .ant-switch[data-lg-switch-spring] .ant-switch-handle {
+    transition: none !important;
+    translate: var(--lg-switch-x, 0px) 0;
+    scale: var(--lg-switch-sx, 1) 1;
+  }
+}
+
+/*
+ * Slider 弹性手柄
+ * 只缩放可视圆点 handle::after，不碰 handle 自身的 transform / 位置，
+ * 因此不会与 antd 的 translateX(-50%) 混用导致中心偏移；range / vertical / RTL 通用。
+ * 不改 box-shadow / outline / transition，避免与 antd 原生 :hover / :focus 冲突。
+ */
+.ant-slider[data-lg-slider] .ant-slider-handle::after {
+  transform-origin: 50% 50%;
+  scale: var(--lg-slider-scale, 1);
+}
+
+/* 仅按下时提示合成层，常态不占资源 */
+.ant-slider[data-lg-slider] .ant-slider-handle[data-lg-slider-active]::after {
+  will-change: scale;
+}
+
+/*
+ * 分段控件弹簧选中底
+ * segmentedSpring.ts 在 .ant-segmented 上挂 data-lg-seg-spring；
+ * 只在运动期间加 data-lg-seg-motion，静止后立刻移除，原生选中背景恢复，
+ * 因此 .ant-segmented-item-selected 的静止背景仍是 glass.css 里的 --lg-seg-thumb-bg。
+ */
+.ant-segmented[data-lg-seg-spring] > .ant-segmented-group::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--lg-seg-w, 0px);
+  height: var(--lg-seg-h, 0px);
+  border-radius: var(--lg-seg-radius, 8px);
+  background: var(--lg-seg-thumb-bg);
+  box-shadow: var(--lg-seg-thumb-shadow);
+  /* 物理坐标：RTL 由 offsetLeft 直接给出，不跟随 inset-inline 翻转 */
+  transform: translate3d(var(--lg-seg-x, 0px), var(--lg-seg-y, 0px), 0);
+  pointer-events: none;
+  opacity: 0;
+}
+.ant-segmented[data-lg-seg-spring][data-lg-seg-motion] > .ant-segmented-group::before {
+  opacity: 1;
+}
+/* 运动期间让出原生选中底：thumb 只隐背景，节点、尺寸和 rc-motion 过渡保持原样，
+   文字仍在 ::before 之上 */
+.ant-segmented[data-lg-seg-spring][data-lg-seg-motion] .ant-segmented-thumb,
+.ant-segmented[data-lg-seg-spring][data-lg-seg-motion] .ant-segmented-item-selected {
+  background: transparent !important;
+  box-shadow: none !important;
 }

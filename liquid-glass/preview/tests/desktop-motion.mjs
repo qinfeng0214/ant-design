@@ -1011,6 +1011,7 @@ async function segmentedSurface(browser) {
         return (
           document.documentElement.dataset.lgAppearance === 'dark' &&
           !!track?.querySelector('.ant-segmented-item-selected') &&
+          !track.hasAttribute('data-lg-seg-motion') &&
           !track.querySelector('.ant-segmented-thumb')
         );
       },

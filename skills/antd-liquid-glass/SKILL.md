@@ -223,6 +223,13 @@ export default function Page() {
 - 降透明：alpha 推到 1 并关掉命中的玻璃面滤镜，结果是实色；动态光照与环境采样同时停用。
 - 浏览器不支持 `backdrop-filter` 时另有接近实色的兜底，不要删。
 
+## 弹簧动效
+
+- `LiquidGlassProvider` 自动管理 Switch、Slider、Segmented。沿用 antd 的受控属性、焦点和键盘事件，业务侧无需添加动画组件或定时器。
+- Switch 的把手、Segmented 的选中底在切换时保留当前位置和速度。Slider 拖动位置由 antd 直接控制，弹簧只负责手柄按压和松开反馈。
+- SVG 折射与弹簧独立。系统开启 `prefers-reduced-motion: reduce` 后停止弹簧，恢复偏好后自动重新绑定。禁止给同一运动属性再叠 CSS transition。
+- 验收时在亮暗模式下快速反向切换、拖动双滑块、切换不等宽分段，并确认停靠后控件几何不漂移。运行 `liquid-glass/preview/tests/springs.mjs`。
+
 ## 验收
 
 Chrome 与 WebView2 分开做，结论分开写；WebView2 运行时版本独立，Chrome 通过不代表它通过。
