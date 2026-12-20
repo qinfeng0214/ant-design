@@ -1,1 +1,65 @@
-{"description":"Ant Design iOS 27 Liquid Glass theme layer","exports":{".":"./src/index.ts","./glass.css":"./src/glass.css"},"license":"MIT","main":"src/index.ts","name":"antd-liquid-glass","peerDependencies":{"antd":"^6.0.0","react":"^18.0.0 || ^19.0.0","react-dom":"^18.0.0 || ^19.0.0"},"type":"module","version":"0.1.0"}
+{
+  "name": "antd-liquid-glass",
+  "version": "1.0.0",
+  "description": "Ant Design iOS 27 Liquid Glass theme layer: design tokens, glass material CSS and SVG refraction engine.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./glass.css": "./dist/glass.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist", "CHANGELOG.md", "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "antd": "^6.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "antd": "^6.7.4",
+    "esbuild": "^0.28.2",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "typescript": "^6.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qinfeng0214/ant-design.git",
+    "directory": "liquid-glass"
+  },
+  "homepage": "https://qinfeng0214.github.io/ant-design/",
+  "bugs": {
+    "url": "https://github.com/qinfeng0214/ant-design/issues"
+  },
+  "keywords": [
+    "antd",
+    "ant-design",
+    "react",
+    "liquid-glass",
+    "glass",
+    "theme",
+    "ios"
+  ]
+}

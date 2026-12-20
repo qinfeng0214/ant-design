@@ -1,6 +1,6 @@
 ---
 name: antd-liquid-glass
-description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液态玻璃（Liquid Glass）风格时使用。覆盖 appearance=auto 系统跟随、材质分层、本地源码接入与包别名、Provider 内 App.useApp、指针高光（data-lg-lit、--lg-light-x/y）、环境自适应（useGlassEnvironment、data-lg-scene）、三档折射贴图与 .lg-glass-vertical、Chrome 与 WebView2 分开验收。用户提到液态玻璃、毛玻璃浮层、antd 玻璃主题时触发。
+description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebView2 接入 Liquid Glass 主题。包含独立包、亮暗模式、SVG 折射、动效、四个业务场景、视觉回归和性能验证。
 ---
 
 # antd 液态玻璃（Liquid Glass）
@@ -19,7 +19,9 @@ description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液�
 - 证据分三档，不能互相替代：**库检索**（Community / antd 文档里按名称找组件与令牌，只确认命名与结构）→ **Figma 实测**（经授权在 Figma 中用插件从 Apple 组件库量取尺寸、圆角、内距）→ **Web CSS 实测**（在预览站用 `getComputedStyle` / Playwright 读本项目计算值）。色值、模糊与对比度取 Web CSS 实测值；尺寸与圆角分两套：Web 默认取本项目舒展档，Figma 实测单列为样本参考，不直接当 Web 默认。
 - 套件是设计文件，用来核对材质分层、形状、尺寸与交互意图；它给的是组件级数值，**不是一套可直接照抄的页面 CSS**。页面布局仍按本项目内容决定。
 - 桌面测量表在线版：https://qinfeng0214.github.io/ant-design/desktop-71.html
-- 文档站将有 71 项独立互动页，每页附对应源代码；它们是逐项核对本文档取值的示例页，不等同于 Figma 实测或真机验收。
+- 文档站包含 71 项组件页，演示值与 Figma 量取值分别记录。
+- 1.0.0 新增桌面对照页 `#admin`、`#settings`、`#files`、`#workflow`（后台管理、设置、文件、流程编排四类布局）。
+  详见仓库 `liquid-glass/DESKTOP-REPORT.md`。设备像素比模拟与 Windows 系统缩放需要分别验证。
 
 ## 真实边界
 
@@ -35,8 +37,40 @@ description: 为 React 18/19 + antd 6 的桌面 Web / WebView2 应用接入液�
 ## 前提检查
 
 1. 版本以 `liquid-glass/package.json` 为准：antd `^6`，react / react-dom `^18 || ^19`。
+   1.0.0 已是 `package.json` 里的版本号（2026-12-20 起从 `0.1.0` 升到 `1.0.0`）；分发状态见下节「包与分发」。
 2. 构建器能编译 `.tsx`：Vite/esbuild 默认支持；webpack 让 babel 或 ts-loader 的 include 覆盖主题目录，`jsx` 用 `react-jsx`。
 3. react、react-dom、antd 各只能有一份，否则 Provider 上下文与 `App.useApp` 会断。
+
+## 包与分发
+
+稳定安装入口为 `npm install https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.0.0.tgz`。
+用 `npm view antd-liquid-glass@1.0.0 dist.integrity` 核实公开版本后，也可按包名安装。
+
+源码开发与离线联调的方式如下。
+
+| 方式 | 做法 | 适用 |
+| --- | --- | --- |
+| tgz 安装 | `cd liquid-glass; npm pack` 产 `antd-liquid-glass-1.0.0.tgz`，宿主 `npm install /绝对路径/*.tgz` | 首选，跨仓联调 |
+| 本地路径 | 宿主 `npm install file:../ant-design/liquid-glass`，需先手动 `npm run build` | 两仓在同机同盘 |
+| 源码直引 | 走下面「方式 A / B」从 `liquid-glass/src` 引 | 能编译 TS 的打包器 |
+
+- 包内不引入运行时依赖，只 import `antd` / `react` / `react-dom`，全部走 peer，不要替宿主补装。
+- `file:` 安装不走 `prepack`，必须先 `npm run build` 生成 `dist/`，否则装到的包没有入口文件。
+
+1.0.0 已是**双模块 + 类型**配置：`package.json` 指向 `dist/`，产物由 `build.mjs` 生成，`prepack` 自动构建。
+
+| 入口 | 文件 | 用途 |
+| --- | --- | --- |
+| `exports["."].import` | `dist/index.js` | ESM（Vite / webpack 5 / Node ESM） |
+| `exports["."].require` | `dist/index.cjs` | CJS（Node / 旧工具链） |
+| `exports["."].types` | `dist/index.d.ts` | TypeScript 类型（同目录含分模块 d.ts） |
+| `exports["./glass.css"]` | `dist/glass.css` | 样式，仍需显式引入，不做自动注入 |
+
+- `react` / `react-dom` / `antd` 保持 external，不打进产物；`sideEffects` 保留 `**/*.css`。
+- `dist/` 未入库。**不要**只凭 `package.json` 有 `exports` 就断言「装好就能用」——先确认 `dist/` 已构建。
+- 只写文档的任务里不要顺手改 `package.json` 的入口字段；要改先跑 `npm run build` 验证产出。
+- 用 `npm pack --dry-run` 核对 dist、package.json、README、CHANGELOG 和 LICENSE。
+  不该含 `preview/`、`node_modules/`、`*.tgz`。
 
 ## 材质分层
 
@@ -158,6 +192,13 @@ src/glass/
 - 想用 `antd-liquid-glass` 包名：`tsconfig.paths` 只影响类型，必须同时配打包器 alias，且两边指向同一目录。
 - 不要让 Node 直接 require 源码。
 
+### 方式 C：按包名消费（tgz）
+
+- 从文档站安装独立包，或在 `liquid-glass` 目录运行 `npm ci && npm pack` 后安装本地归档。
+- 1.0.0 已配 `import` / `require` 双模块与 `.d.ts`，前提是 `dist/` 已构建（`npm run build`）；
+  没构建就只剩 `src/`，`require()` 与类型声明都拿不到。细节见「包与分发」。
+- 样式仍要显式引入：`import 'antd-liquid-glass/glass.css'`，顺序 `reset.css` → `glass.css` → 业务样式。
+
 ## 用法
 
 ```tsx
@@ -186,6 +227,7 @@ export default function Page() {
 
 - `appearance`：`'light'`（默认）/ `'dark'` / `'auto'`。`auto` 读 `prefers-color-scheme` 并监听变化；显式传 light/dark 时不受系统影响。SSR 首屏按 light 渲染，挂载后再跟随系统，首帧闪一下属正常。
 - 其余参数：`variant` `regular|clear`、`tint` 0–1（Provider 内钳制）、`reduceTransparency`（独立开关）、`engine` `svg|off|webgl`（webgl 未实现，回退 svg 并告警）、`refractionStrength`（默认值以源码为准，以 Chrome 调校）。
+- 用 tgz 包名消费时，把上面两行路径换成 `antd-liquid-glass` 与 `antd-liquid-glass/glass.css`；`refraction` 只在省略 `engine` 时生效，显式 `engine` 优先。
 - Provider 内已包 `ConfigProvider` + antd `App`，子组件才能用 `App.useApp()`；不要用静态 `message` / `notification` / `modal`。
 - Provider 会多渲染一层 antd `App` 容器节点，满屏布局若依赖根节点高度需自行处理。
 
@@ -268,6 +310,11 @@ Chrome：
 - [ ] 亮暗外观下检查滑杆的已选轨道、圆钮和焦点，确认复选框与单选框形状易区分，分页当前页和禁用项可辨认。
 - [ ] 内容层 Card、Table 实色；Tag、Badge、Alert 无玻璃。
 - [ ] 10 行以上真实表格、分页、空状态、表单校验态正常；键盘 Tab 焦点可见；`prefers-reduced-motion` 下无额外位移。
+- [ ] 桌面对照页 `#admin`、`#settings`、`#files`、`#workflow` 各自布局下不出现玻璃叠玻璃，内容层保持实色。
+
+- [ ] 在 `liquid-glass/preview` 运行 `npm run test:visual` 对照 150 张基准，检查报告和差异图。
+- [ ] `node liquid-glass/preview/tests/performance.mjs` 性能符合预期。脚本已入库（rAF 帧间隔 p50/p95/p99、
+      长帧、进程 CPU、JS 堆、GPU 能力）。在空闲环境下依次以 `CHANNEL=chrome` 和 `CHANNEL=msedge` 跑，分别记录 SVG 和关闭折射两组数据。
 
 WebView2：
 
@@ -285,6 +332,8 @@ WebView2：
 - 不把 Figma 量取的设计单位当成 Apple 官方 CSS 规范：套件给的是组件级尺寸与材质分层，页面落地值仍按本项目写。
 - 不把库检索或 Web CSS 实测说成“Figma 实测”：色值与对比度标 Web CSS 来源，尺寸与圆角分 Web 默认和 Figma 样本参考两套，不互相顶替。
 - 不把 Web 适配值（折射态模糊 11、Tooltip 中文约 21、Switch 把手 20、小 28 / 大 44 两档）写成套件量取值；也不把上一版的紧凑档（常规 24、字号 13）写成 Web 默认，不把 Alert Side-by-side 的 260×152 / r10 当弹窗规范。
+- 区分本地打包、Pages 下载与 npm 公开发布，分别检查安装和完整性。
+- 跳过的场景不算通过。记录浏览器内核版本、视口、DPR 与实际检查项目。
 
 ## 快速备忘
 
@@ -292,12 +341,15 @@ WebView2：
 # 本地预览（optics.mjs 默认连 4188）
 cd liquid-glass/preview; npm install; npm run dev -- --port 4188
 
-# 光学冒烟：playwright-core 装到临时目录，用环境变量指过去，不写进 package.json
-npm i --prefix $env:TEMP\lg-pw playwright-core
-$env:PLAYWRIGHT_CORE_PATH = "$env:TEMP\lg-pw\node_modules\playwright-core"
-# 机器上已有 playwright-core 时直接指向它，不必再装（如相邻的浏览器测试目录）
+# 从仓库根目录构建分发包
+npm --prefix liquid-glass ci; npm pack ./liquid-glass --dry-run
+
+# 另开终端，在 liquid-glass/preview 运行 npm ci 后执行 npm run dev -- --port 4188
+
 node liquid-glass/preview/tests/optics.mjs   # 回仓库根目录跑；BASE_URL / CHROME_PATH 可选
 node liquid-glass/preview/tests/switch.mjs
+node liquid-glass/preview/tests/visual.mjs
+node liquid-glass/preview/tests/performance.mjs
 
 # 找材质挂载点与状态钩子
 Get-ChildItem liquid-glass/src -Recurse -Include *.ts,*.tsx,*.css |

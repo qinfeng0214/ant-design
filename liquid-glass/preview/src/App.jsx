@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   App as AntdApp,
   Button,
@@ -49,7 +49,13 @@ const guides = [
 ].map(([slug, zh, description]) => ({ slug, zh, description, group: '指南' }));
 const order = ['通用', '布局', '导航', '数据录入', '数据展示', '反馈', '其他'];
 const catalog = [...entries].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
-const pages = [...guides, ...catalog];
+const scenes = [
+  ['admin', '后台管理', '在一万条模拟记录中筛选、翻页和批量处理数据。', lazy(() => import('./Admin.jsx'))],
+  ['settings', '系统设置', '在设置面板中体验开关、分段控制器和滑块的联动。', lazy(() => import('./Settings.jsx'))],
+  ['files', '文件管理', '在缩略图和列表之间切换，右键打开操作菜单。', lazy(() => import('./Files.jsx'))],
+  ['workflow', '申请表单', '填写申请并检查校验、抽屉和二次确认。', lazy(() => import('./Workflow.jsx'))],
+].map(([slug,zh,description,Scene])=>({slug,zh,description,Scene,group:'桌面示例'}));
+const pages = [...guides, ...scenes, ...catalog];
 const groups = [...new Set(pages.map((x) => x.group))];
 const modules = import.meta.glob('./examples*.jsx', { eager: true });
 const sources = import.meta.glob('./examples*.jsx', { eager: true, query: '?raw', import: 'default' });
@@ -145,9 +151,9 @@ function Example({ Demo, code }) {
 }
 
 const setup = `import 'antd/dist/reset.css';
-import './liquid-glass/glass.css';
+import 'antd-liquid-glass/glass.css';
 import { Button, Input, Space } from 'antd';
-import { LiquidGlassProvider } from './liquid-glass';
+import { LiquidGlassProvider } from 'antd-liquid-glass';
 
 export default function App() {
   return (
@@ -165,18 +171,19 @@ function Start() {
     <>
       <h2>安装依赖</h2>
       <p>在已有的 React + TypeScript 项目中安装 Ant Design 6 和图标库。</p>
-      <Code code={manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6'}>
+      <Code code={manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.0.0.tgz'}>
         <Segmented options={['npm', 'pnpm', 'yarn']} value={manager} onChange={setManager} />
       </Code>
       <h2>接入主题</h2>
       <p>
-        主题尚未发布到 npm。将仓库中的 <a href={repo + '/src'}>liquid-glass/src ↗</a>{' '}
-        整个目录复制为项目的 <code>src/liquid-glass</code>，保留内部目录结构。
+        安装命令使用本站的 <a href="./antd-liquid-glass-1.0.0.tgz" download>1.0.0 安装包</a>。也可以查看 <a href={repo + '/src'}>主题源码 ↗</a>。
       </p>
       <p>
         在 <code>src/App.tsx</code> 中引入样式并包裹应用。使用 <code>auto</code> 跟随系统切换亮暗外观。
       </p>
       <Code code={setup} />
+      <h2>桌面示例</h2>
+      <div className="directory">{scenes.map(c=><a key={c.slug} href={'#'+c.slug}>{c.zh} →</a>)}</div>
       <h2>下一步</h2>
       <p>
         前往 <a href="#theme">主题配置</a> 调整透明度和折射效果，或浏览{' '}
@@ -186,7 +193,7 @@ function Start() {
   );
 }
 function Overview() {
-  return groups.slice(1).map((group) => (
+  return groups.slice(2).map((group) => (
     <section key={group}>
       <h2>{group}</h2>
       <div className="directory">
@@ -541,7 +548,7 @@ function Preview({
   const input = useRef();
   const current =
     pages.find((c) => '#' + c.slug === hash) || (hash && hash !== '#install' ? guides[3] : guides[0]);
-  const { slug, zh, name, description } = current;
+  const { slug, zh, name, description, Scene } = current;
   const index = pages.indexOf(current);
   const matches = pages.filter((c) =>
     [c.name, c.zh, c.slug, c.group].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
@@ -600,7 +607,7 @@ function Preview({
             >
               <path d="M3 11 16 4 29 11 16 18Z M3 16.5 16 23.5 29 16.5 M3 22 16 29 29 22" />
             </svg>{' '}
-            Liquid Glass <small>Ant Design {version}</small>
+            Liquid Glass <small>1.0.0　/　Ant Design {version}</small>
           </a>
           <nav>
             <a href="#quick-start">指南</a>
@@ -827,6 +834,7 @@ function Preview({
               </section>
             </div>
           )}
+          {Scene && <Suspense fallback={<p>正在加载示例…</p>}><div className="canvas scene"><Scene appearance={appearance} onAppearance={onAppearance} /></div></Suspense>}
           {name && <Reference item={current} />}
           <footer>
             {[index - 1, index + 1].map((i) => (

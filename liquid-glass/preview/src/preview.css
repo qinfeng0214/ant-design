@@ -722,3 +722,11 @@ html:root .docs .sidenav.lg-glass {
 .docs .api td:last-child {
   min-width: 94px;
 }
+
+.article .canvas.scene {
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid var(--doc-border);
+  background: var(--soft);
+  isolation: isolate;
+}
