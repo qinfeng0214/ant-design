@@ -1,0 +1,46 @@
+name: Liquid Glass desktop regression
+on:
+  push:
+    branches: [feat/liquid-glass-ios27]
+    paths: ['liquid-glass/**', '.github/workflows/liquid-glass-visual.yml']
+  pull_request:
+    paths: ['liquid-glass/**', '.github/workflows/liquid-glass-visual.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 10ee0c65d178b7ea15b0d3604c04d36c13a07982
+          path: reference
+          persist-credentials: false
+          sparse-checkout: liquid-glass
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: liquid-glass/preview/package-lock.json
+      - name: Verify package and declarations
+        working-directory: liquid-glass
+        run: npm ci && npm pack --dry-run
+      - name: Build approved reference
+        working-directory: reference/liquid-glass/preview
+        run: npm ci && npm run build
+      - name: Build and compare on the same desktop
+        working-directory: liquid-glass/preview
+        run: npm ci && npm run build && node tests/ci.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-visual-report
+          path: liquid-glass/preview/tests/diffs/
+          if-no-files-found: warn
