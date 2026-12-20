@@ -41,19 +41,22 @@
 
 ### 安装 1.0.0
 
-安装归档可使用 `npm install https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.0.0.tgz`。也可以在 npm 官方仓库核实版本后按包名安装。从源码构建时执行以下步骤。
+包已发布到 npm：[antd-liquid-glass](https://www.npmjs.com/package/antd-liquid-glass)。在宿主项目根目录按所用包管理器安装：
 
 ```bash
-cd liquid-glass && npm ci
-npm pack            # 产出 antd-liquid-glass-1.0.0.tgz
-cd <你的项目>
-npm install /绝对路径/antd-liquid-glass-1.0.0.tgz
+# npm
+npm install antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
+
+# pnpm
+pnpm add antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
+
+# yarn
+yarn add antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
 ```
 
-- 也可以在宿主项目里 `npm install file:../ant-design/liquid-glass`；`file:` 走目录链接、不触发 `prepack`，
-  所以要先在 `liquid-glass/` 里手动 `npm run build` 生成 `dist/`。
-
-- 不需要额外安装运行时依赖：包内只 import `antd` / `react`，全部走 peer。
+- `antd@6` 满足主题层 `peerDependencies` 要求的 `antd ^6.0.0`；宿主项目提供相同版本的 `react` 和 `react-dom`，支持 18 和 19。
+- `@ant-design/icons@6` 供示例中的图标使用，主题层本身不依赖它。
+- 不需要额外安装运行时依赖：包内只 import `antd` / `react` / `react-dom`，全部走 peer。
 
 ### 1.0.0 发布形态：双模块 + 类型
 

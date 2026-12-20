@@ -170,14 +170,19 @@ function Start() {
   return (
     <>
       <h2>安装依赖</h2>
-      <p>在已有的 React + TypeScript 项目中安装 Ant Design 6 和图标库。</p>
+      <p>
+        在已有的 React + TypeScript 项目中安装 Ant Design 6、图标库和{' '}
+        <a href="https://www.npmjs.com/package/antd-liquid-glass">
+          <code>antd-liquid-glass</code>
+        </a> 主题。
+      </p>
       <Code code={manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0'}>
         <Segmented options={['npm', 'pnpm', 'yarn']} value={manager} onChange={setManager} />
       </Code>
-      <h2>接入主题</h2>
       <p>
-        查看 <a href="https://www.npmjs.com/package/antd-liquid-glass/v/1.0.0">npm 版本</a>，或下载 <a href="./antd-liquid-glass-1.0.0.tgz" download>1.0.0 安装包</a>。也可以查看 <a href={repo + '/src'}>主题源码 ↗</a>。
+        请使用版本一致的 <code>react</code> 和 <code>react-dom</code>，支持 React 18 和 19。
       </p>
+      <h2>接入主题</h2>
       <p>
         在 <code>src/App.tsx</code> 中引入样式并包裹应用。使用 <code>auto</code> 跟随系统切换亮暗外观。
       </p>

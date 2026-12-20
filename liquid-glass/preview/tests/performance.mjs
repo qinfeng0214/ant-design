@@ -2,9 +2,15 @@
  * 液态玻璃性能实测：真实 Chromium（Chrome / Edge），1440×960，亮暗两套外观各跑一遍。
  *
  * 采集口径（全部来自真实运行，缺数据就记 null / skip，不补假值）：
+ * - 阶段拆分：路由初始化（冷启动）与分页翻页分开计时。翻页测量只在表格已经稳定可点
+ *   之后开始，避免把路由懒加载、首屏样式注入、首次行高测量算进“首翻”。
+ * - 翻页内部再拆：点击 → 订单号首次变化、变化 → 连续两帧，各自独立计时；
+ *   订单号优先从数据行键读取，翻页后必须真的换了订单号，否则判失败。
  * - rAF 帧间隔：逐帧 requestAnimationFrame 时间戳，统计 p50 / p95 / p99 / 最大间隔，
  *   以及 ≥50ms、≥100ms 的长帧数量；另收 PerformanceObserver 的 longtask 与
  *   long-animation-frame（浏览器支持时）。
+ * - 滚动：按“真的能滚”的元素定位内层滚动容器；新版表格没有内层滚动时退回整页滚动，
+ *   不因结构变化直接失败。
  * - CPU：CDP SystemInfo.getProcessInfo 的 cpuTime 差分；Performance.getMetrics 的
  *   TaskDuration / ScriptDuration / LayoutDuration / RecalcStyleDuration 差分。
  * - 内存与 DOM：performance.memory、JSHeapUsedSize、Nodes / Documents /
@@ -13,7 +19,7 @@
  *   backdrop-filter 能力探测；无头模式通常落到软件合成器，报告里保留原始字符串。
  *
  * 场景：
- * 1) #admin   .canvas .ant-table：1 万条数据的分页翻页与滚动。
+ * 1) #admin   .canvas .ant-table：1 万条数据。路由冷启动、分页翻页、滚动三段分开计量。
  * 2) #workflow .canvas [data-testid=workflow-open]：抽屉浮层打开 / 关闭。
  * 3) #slider  .canvas .ant-slider：双滑块（或单滑块）双向拖动。
  * 4) #theme   .controls：SVG 真折射与“关闭（毛玻璃）”两种引擎对照，默认 SVG。
@@ -63,6 +69,143 @@ const settle = (page) =>
   page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
+
+/** 页面内工具：找到真正能滚动的元素，兼容新版表格不再提供内层滚动容器的结构。 */
+function installScrollHelper() {
+  const canScroll = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    const style = getComputedStyle(el);
+    // documentElement 的 overflow 可能是 visible，但整页仍然能滚，下面单独兜底
+    const scrollable = /(auto|scroll|overlay)/.test(`${style.overflowY} ${style.overflow}`);
+    return scrollable && el.scrollHeight > el.clientHeight + 1;
+  };
+  const resolveTarget = (root) => {
+    const canvas = typeof root === 'string' ? document.querySelector(root) : root;
+    const table = canvas?.querySelector('.ant-table') ?? canvas;
+    const inner = [
+      table?.querySelector('.ant-table-body'),
+      table?.querySelector('.ant-table-content'),
+      table?.querySelector('.ant-table-container'),
+    ];
+    for (const el of inner) if (canScroll(el)) return el;
+    // 内层不可滚：向上找第一个能滚的祖先，再退回整页滚动
+    for (let el = table?.parentElement ?? null; el; el = el.parentElement) {
+      if (canScroll(el)) return el;
+    }
+    const page = document.scrollingElement || document.documentElement;
+    return page && page.scrollHeight > page.clientHeight + 1 ? page : null;
+  };
+  window.__lgScrollTarget = resolveTarget;
+  window.__lgScrollInfo = (root) => {
+    const el = resolveTarget(root);
+    if (!el) return null;
+    return {
+      tag: el.tagName.toLowerCase(),
+      className: typeof el.className === 'string' ? el.className.trim() : null,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      overflowY: getComputedStyle(el).overflowY,
+      maxScrollTop: Math.max(0, el.scrollHeight - el.clientHeight),
+    };
+  };
+}
+
+/**
+ * 页面内探针：翻页时分别记录三个时刻。
+ * - clickAt：下一页按钮收到点击的瞬间；
+ * - changeAt：表体订单号第一次真的变了的瞬间（MutationObserver，React 提交后立刻触发）；
+ * - frame2At：变化之后连续两帧结束的瞬间。
+ * 点击到变化、变化到两帧各自独立，互不覆盖。
+ */
+function installFlipProbe({ scope, nextSelector, timeout = 8_000 }) {
+  const root = document.querySelector(scope);
+  const tbody = root?.querySelector('.ant-table .ant-table-tbody');
+  const next = document.querySelector(nextSelector);
+  if (!tbody || !next) {
+    window.__lgFlip = { ready: false };
+    return window.__lgFlip;
+  }
+  // 订单号优先取 rowKey（Admin 用它当订单号），兼容带勾选列、列顺序调整的表格；
+  // 拿不到 rowKey 时退回“第一个非选择列”的单元格文本。
+  const orderNumbers = () =>
+    [...tbody.querySelectorAll('tr.ant-table-row')].map((row) => {
+      const key = row.getAttribute('data-row-key');
+      if (key) return key.trim();
+      const cell = [...row.querySelectorAll('td')].find(
+        (td) =>
+          !td.classList.contains('ant-table-selection-column') &&
+          !td.querySelector('.ant-checkbox-wrapper'),
+      );
+      return (cell?.textContent ?? '').trim();
+    });
+  const before = orderNumbers();
+  const changed = () => {
+    const now = orderNumbers();
+    return now.length > 0 && now.length === before.length && now.some((id, i) => id !== before[i]);
+  };
+  const done = new Promise((resolve) => {
+    let clickAt = null;
+    let changeAt = null;
+    let settled = false;
+    let observer = null;
+    let poll = 0;
+    const stopPolling = () => {
+      if (poll) {
+        cancelAnimationFrame(poll);
+        poll = 0;
+      }
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      observer?.disconnect();
+      stopPolling();
+      resolve({ clickAt, changeAt: null, frame2At: null, before, after: orderNumbers() });
+    }, timeout);
+    const afterTwoFrames = () => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve({ clickAt, changeAt, frame2At: performance.now(), before, after: orderNumbers() });
+        });
+      });
+    };
+    const markChange = () => {
+      if (settled || changeAt != null) return;
+      changeAt = performance.now();
+      observer?.disconnect();
+      stopPolling();
+      afterTwoFrames();
+    };
+    const check = () => {
+      if (changed()) markChange();
+    };
+    // 双保险：MutationObserver 之外再逐帧轮询，覆盖 React 复用节点但没触发 mutation 的情况
+    const pollFrames = () => {
+      if (settled) return;
+      check();
+      if (changeAt == null) poll = requestAnimationFrame(pollFrames);
+    };
+    next.addEventListener(
+      'click',
+      () => {
+        clickAt = performance.now();
+        if (typeof MutationObserver === 'function') {
+          observer = new MutationObserver(check);
+          observer.observe(tbody, { childList: true, subtree: true, characterData: true });
+        }
+        pollFrames();
+        setTimeout(check, 0);
+      },
+      { once: true, capture: true },
+    );
+  });
+  window.__lgFlip = { ready: true, before, done };
+  // 返回值只带可序列化的字段；done 只留在页面里给后续 evaluate 等
+  return { ready: true, before };
+}
 
 /** 页面内采样器：rAF 帧、longtask、long-animation-frame、内存与 DOM 计数。 */
 function installSampler() {
@@ -303,20 +446,73 @@ async function dragHandle(page, handle, dx, dy = 0) {
   await settle(page);
 }
 
-/** #admin：1 万条表格的分页翻页 + 滚动。 */
+/** 表格“可以开始交互”的判据：有数据行、有分页当前页，并且行高已排完。 */
+async function waitTableReady(page, scope) {
+  await page.waitForFunction(
+    (root) => {
+      const canvas = document.querySelector(root);
+      const table = canvas?.querySelector('.ant-table');
+      if (!table) return false;
+      const rows = table.querySelectorAll('.ant-table-tbody > tr.ant-table-row');
+      if (!rows.length) return false;
+      const pagination =
+        canvas.querySelector('.ant-pagination') || document.querySelector('.ant-pagination');
+      return Boolean(pagination?.querySelector('.ant-pagination-item-active'));
+    },
+    scope,
+    { timeout: ROUTE_TIMEOUT },
+  );
+}
+
+/** #admin：路由冷启动、分页翻页、滚动三段分开计量。 */
 async function adminTable(page, cdp, browserSession) {
-  const missing = await routeOrSkip(page, 'admin', '#admin .canvas');
-  if (missing) return { status: 'skip', reason: missing };
-  if (!(await hasVisible(page, '#admin .canvas .ant-table'))) {
-    return { status: 'skip', reason: '未找到 #admin .canvas .ant-table（场景可能尚未实现）' };
-  }
   const scope = '#admin .canvas';
+
+  // ---------- 1) 路由初始化（冷启动，单列指标，不混进翻页） ----------
+  let routeInit;
+  try {
+    routeInit = await measure(page, cdp, browserSession, async () => {
+      await page.evaluate(() => {
+        window.__lgRouteFirst = !window.__lgAdminVisited && window.location.hash !== '#admin';
+        window.__lgRouteStart = performance.now();
+        window.__lgRouteHash = null;
+        window.__lgRouteReady = null;
+      });
+      await gotoRoute(page, 'admin', scope);
+      await page.evaluate(() => {
+        window.__lgRouteHash = performance.now();
+      });
+      await waitTableReady(page, scope);
+      // 立刻在页面内记下就绪时刻：measure 收尾还会 sleep(240) 采长帧，不能算进冷启动
+      await page.evaluate(() => {
+        window.__lgRouteReady = performance.now();
+        window.__lgAdminVisited = true;
+      });
+    });
+  } catch (error) {
+    return { status: 'skip', reason: `路由 #admin 未就绪（${String(error).split('\n')[0]}）` };
+  }
+  const routeTiming = await page.evaluate(() => ({
+    // 同一文档重复进入时模块与样式已缓存
+    firstNavigation: window.__lgRouteFirst === true,
+    hashMs: window.__lgRouteHash == null ? null : window.__lgRouteHash - window.__lgRouteStart,
+    tableReadyMs:
+      window.__lgRouteReady == null ? null : window.__lgRouteReady - window.__lgRouteStart,
+  }));
+  if (routeTiming.tableReadyMs == null) throw Error('路由冷启动计时缺失（__lgRouteReady 未写入）');
+  if (routeTiming.hashMs == null) routeTiming.hashMs = routeTiming.tableReadyMs;
+
+  // 冷启动结束后先让表格进入稳态：行高测量、样式注入、首帧长任务都已收尾，
+  // 否则第一次点击会把首屏渲染的尾巴算成“首翻”。
+  await settle(page);
+  await page.waitForTimeout(120);
+  await settle(page);
+
   const evidence = await page.evaluate((root) => {
     const canvas = document.querySelector(root);
     const table = canvas?.querySelector('.ant-table');
     const pagination =
-      canvas?.querySelector('.ant-pagination') || document.querySelector('#admin .ant-pagination');
-    const body = table?.querySelector('.ant-table-body, .ant-table-content');
+      canvas?.querySelector('.ant-pagination') || document.querySelector('.ant-pagination');
     return {
       rows: table?.querySelectorAll('.ant-table-tbody > tr.ant-table-row').length ?? 0,
       totalText: pagination?.querySelector('.ant-pagination-total-text')?.textContent?.trim() ?? null,
@@ -324,69 +520,92 @@ async function adminTable(page, cdp, browserSession) {
         el.textContent.trim(),
       ),
       virtual: table?.classList.contains('ant-table-virtual') ?? false,
-      scroll: body
-        ? {
-            scrollHeight: body.scrollHeight,
-            clientHeight: body.clientHeight,
-            overflowY: getComputedStyle(body).overflowY,
-          }
-        : null,
+      scroll: window.__lgScrollInfo?.(root) ?? null,
     };
   }, scope);
   if (!evidence.rows) return { status: 'skip', reason: '表格没有数据行' };
 
+  // ---------- 2) 分页翻页：点击 → 订单号变化、变化 → 两帧，各自计时 ----------
   const paginationScope = (await page.locator(`${scope} .ant-pagination`).count())
     ? `${scope} .ant-pagination`
-    : '#admin .ant-pagination';
+    : '.ant-pagination';
   const active = page.locator(`${paginationScope} .ant-pagination-item-active`).first();
   const pageBefore = (await active.innerText().catch(() => '')).trim();
   const next = page.locator(`${paginationScope} .ant-pagination-next`).first();
   const nextDisabled = await next.evaluate((el) => el.classList.contains('ant-pagination-disabled'));
-  let pagination = null;
-  if (!nextDisabled) {
+  if (nextDisabled) throw Error('万条订单场景的下一页不可用');
+  let pagination;
+  {
+    const nextSelector = `${paginationScope} .ant-pagination-next`;
+    let flip = null;
     pagination = await measure(page, cdp, browserSession, async () => {
-      await next.locator('button').first().click().catch(() => next.click());
-      await page
-        .waitForFunction(
-          ({ selector, previous }) => {
-            const el = document.querySelector(selector);
-            return el && el.textContent.trim() !== previous;
-          },
-          { selector: `${paginationScope} .ant-pagination-item-active`, previous: pageBefore },
-          { timeout: 8_000 },
-        )
-        .catch(() => {});
-      await settle(page);
+      const probe = await page.evaluate(installFlipProbe, { scope, nextSelector });
+      if (!probe?.ready) throw Error('翻页探针未就绪：找不到表体或下一页按钮');
+      // 只点一次：有内层 button 就点 button，没有就点 li 本身；不再“失败再点一次”
+      const target = (await next.locator('button').count())
+        ? next.locator('button').first()
+        : next;
+      await target.click();
+      flip = await page.evaluate(() => window.__lgFlip.done);
+      if (!flip) throw Error('翻页探针未返回计时结果');
+      if (flip.clickAt == null) throw Error('未捕获到分页点击时刻（clickAt 缺失）');
+      if (flip.changeAt == null) throw Error('点击后订单号未变化（changeAt 缺失）');
+      if (flip.frame2At == null) throw Error('订单号变化后两帧未完成（frame2At 缺失）');
     });
     pagination.pageBefore = pageBefore;
     pagination.pageAfter = (await active.innerText().catch(() => '')).trim();
+    pagination.orders = { before: flip.before, after: flip.after };
+    pagination.clickToChangeMs = round(flip.changeAt - flip.clickAt);
+    pagination.changeToFramesMs = round(flip.frame2At - flip.changeAt);
+    pagination.clickToFramesMs = round(flip.frame2At - flip.clickAt);
+
+    const before = pagination.orders.before ?? [];
+    const after = pagination.orders.after ?? [];
+    const orderChanged =
+      before.length > 0 && before.length === after.length && before.some((id, i) => id !== after[i]);
+    if (!orderChanged) throw Error('翻页后订单号未变化');
+    if (pagination.pageAfter === pagination.pageBefore) throw Error('翻页后当前页码未变化');
   }
 
-  const scroll = await measure(page, cdp, browserSession, async () => {
-    await page.evaluate(async (root) => {
-      const canvas = document.querySelector(root);
-      const table = canvas?.querySelector('.ant-table');
-      const body = table?.querySelector('.ant-table-body, .ant-table-content');
-      const target =
-        body && body.scrollHeight > body.clientHeight + 1 ? body : document.scrollingElement;
-      const max = target.scrollHeight - target.clientHeight;
-      const step = max / 29;
-      for (let i = 0; i < 60; i += 1) {
-        target.scrollTop = Math.min(max, (i < 30 ? i : 59 - i) * step);
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      }
-    }, scope);
-  });
+  // ---------- 3) 滚动：内层容器可滚就滚内层，没有内层滚动就退回整页 ----------
+  let scroll = null;
+  let scrollNote = null;
+  const scrollInfo = await page.evaluate((root) => window.__lgScrollInfo?.(root) ?? null, scope);
+  if (!scrollInfo || scrollInfo.maxScrollTop <= 0) {
+    scrollNote = '找不到可滚动的容器（表格无内滚动且页面本身不可滚）';
+  } else {
+    if (scrollInfo.tag === 'html' || scrollInfo.tag === 'body') {
+      scrollNote = `表格没有内层滚动容器，已退回整页滚动（目标 ${scrollInfo.tag}）`;
+    }
+    scroll = await measure(page, cdp, browserSession, async () => {
+      await page.evaluate(async (root) => {
+        const target = window.__lgScrollTarget?.(root);
+        if (!target) return;
+        const max = Math.max(0, target.scrollHeight - target.clientHeight);
+        const step = max / 29;
+        for (let i = 0; i < 60; i += 1) {
+          target.scrollTop = Math.min(max, (i < 30 ? i : 59 - i) * step);
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+      }, scope);
+    });
+    scroll.target = scrollInfo;
+  }
   await page.evaluate((root) => {
-    const canvas = document.querySelector(root);
-    const body = canvas
-      ?.querySelector('.ant-table')
-      ?.querySelector('.ant-table-body, .ant-table-content');
-    if (body) body.scrollTop = 0;
+    const target = window.__lgScrollTarget?.(root);
+    if (target) target.scrollTop = 0;
     window.scrollTo(0, 0);
   }, scope);
 
-  return { status: 'pass', evidence, pagination, scroll };
+  return {
+    status: 'pass',
+    routeInit,
+    routeTiming,
+    evidence,
+    pagination,
+    scroll,
+    scrollNote,
+  };
 }
 
 /** #workflow：抽屉浮层打开 / 关闭。 */
@@ -640,8 +859,10 @@ function formatResult(result) {
   if (result.status === 'skip') return `${head}  ${result.reason}`;
   if (result.status === 'error') return `${head}  ${String(result.error).split('\n')[0]}`;
   const phases = [
-    result.raf,
+    result.routeInit?.raf,
+    result.pagination?.raf,
     result.open?.raf,
+    result.close?.raf,
     result.scroll?.raf,
     ...(result.drags ?? []).map((drag) => drag.raf),
     result.engines?.svg?.raf,
@@ -650,13 +871,24 @@ function formatResult(result) {
   const p95 = phases.map((raf) => raf.p95).filter((value) => value != null);
   const cpu = [
     result.cpuSeconds,
+    result.routeInit?.cpuSeconds,
+    result.pagination?.cpuSeconds,
     result.open?.cpuSeconds,
+    result.close?.cpuSeconds,
     result.scroll?.cpuSeconds,
     ...(result.drags ?? []).map((drag) => drag.cpuSeconds),
     result.engines?.svg?.cpuSeconds,
     result.engines?.off?.cpuSeconds,
   ].filter((value) => value != null);
-  return `${head}  p95=${p95.length ? p95.map((v) => `${v}ms`).join('/') : '-'} frames=${phases.reduce((sum, raf) => sum + raf.frames, 0)} long=${phases.reduce((sum, raf) => sum + raf.over50ms, 0)} cpu=${cpu.length ? `${round(cpu.reduce((a, b) => a + b, 0))}s` : '-'}`;
+  const flip =
+    result.pagination?.clickToChangeMs == null
+      ? '-'
+      : `click→row=${result.pagination.clickToChangeMs}ms change→2f=${result.pagination.changeToFramesMs}ms`;
+  const cold =
+    result.routeTiming?.tableReadyMs == null
+      ? '-'
+      : `${result.routeTiming.firstNavigation ? 'first-route' : 'return-route'}=${round(result.routeTiming.tableReadyMs)}ms`;
+  return `${head}  ${cold} ${flip} p95=${p95.length ? p95.map((v) => `${v}ms`).join('/') : '-'} frames=${phases.reduce((sum, raf) => sum + raf.frames, 0)} long=${phases.reduce((sum, raf) => sum + raf.over50ms, 0)} cpu=${cpu.length ? `${round(cpu.reduce((a, b) => a + b, 0))}s` : '-'}`;
 }
 
 const browser = await chromium.launch({
@@ -678,6 +910,7 @@ try {
     reducedMotion: 'no-preference',
   });
   await context.addInitScript(installSampler);
+  await context.addInitScript(installScrollHelper);
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   page.setDefaultNavigationTimeout(90_000);

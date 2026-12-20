@@ -22,7 +22,32 @@ try {
       await page.getByLabel('切换亮暗外观').click();
     }
     await page.waitForSelector('html[data-lg-appearance=' + mode + ']');
+    await page.evaluate(() => { location.hash = 'quick-start'; });
+    const install = page.locator('#quick-start .snippet').first();
+    for (const manager of ['pnpm', 'yarn', 'npm']) {
+      await install.getByText(manager, { exact: true }).click();
+      const command = await install.locator('pre').innerText();
+      assert.equal(command, manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0');
+    }
     const admin = await go('admin');
+    const rows = admin.locator('.ant-table-row');
+    assert.equal(await rows.count(), 10);
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 960 });
+      assert(await admin.evaluate(el => {
+        const cells = [...el.querySelectorAll('td, .adm-customer, .adm-name')];
+        return cells.length > 0 && cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1)
+          && !el.querySelector('.ant-table-body') && el.scrollWidth <= el.clientWidth + 1;
+      }), 'Clipped orders at ' + width);
+    }
+    const next = admin.locator('.ant-pagination-next button');
+    await next.click();
+    await admin.getByText('SO109990', { exact: true }).waitFor();
+    await rows.first().locator('input[type=checkbox]').check();
+    await admin.getByText('批量发货', { exact: true }).click();
+    await admin.getByText('已将 1 个订单标记为已发货').waitFor();
+    await next.click();
+    await rows.first().getByText('已发货', { exact: true }).waitFor();
     await admin.locator('input[type=text]').first().fill('SO110000');
     await admin.getByText('共 1 条').waitFor();
     await admin.getByText('详情').first().click();
