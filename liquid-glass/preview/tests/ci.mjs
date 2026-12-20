@@ -1,5 +1,6 @@
 import { preview } from 'vite';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,9 +8,18 @@ import { tmpdir } from 'node:os';
 // Render both builds in one environment without modifying the checked-in images.
 const BASELINE_DIR = mkdtempSync(resolve(tmpdir(), 'lg-approved-'));
 const BASE_URL = 'http://127.0.0.1:4188/ant-design/';
-const run = (...args) => execFileSync(process.execPath, args, {
-  stdio: 'inherit', env: { ...process.env, BASELINE_DIR, BASE_URL },
-});
+// The preview server shares this event loop. Keep it responsive during each test.
+const run = async (...args) => {
+  try {
+    const { stdout } = await promisify(execFile)(process.execPath, args, {
+      env: { ...process.env, BASELINE_DIR, BASE_URL },
+    });
+    console.log(stdout);
+  } catch (error) {
+    console.error(error.stdout, error.stderr);
+    throw error;
+  }
+};
 for (const approved of [true, false]) {
   const server = await preview({
     configFile: false, base: '/ant-design/',
@@ -17,10 +27,10 @@ for (const approved of [true, false]) {
     preview: { host: '127.0.0.1', port: 4188, strictPort: true },
   });
   try {
-    if (approved) run('tests/visual.mjs', '--update');
+    if (approved) await run('tests/visual.mjs', '--update');
     else {
-      run('tests/scenarios.mjs');
-      run('tests/visual.mjs');
+      await run('tests/scenarios.mjs');
+      await run('tests/visual.mjs');
     }
   } finally {
     await server.close();

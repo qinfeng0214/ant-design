@@ -6,7 +6,7 @@ const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome'
 try {
   for (const mode of ['light', 'dark']) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const go = async slug => {
@@ -16,7 +16,7 @@ try {
       assert(await scene.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       return scene;
     };
-    await page.goto(base + '#admin');
+    await page.goto(base + '#admin', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('html[data-lg-appearance]');
     if (await page.getAttribute('html', 'data-lg-appearance') !== mode) {
       await page.getByLabel('切换亮暗外观').click();

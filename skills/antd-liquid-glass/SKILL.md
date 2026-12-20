@@ -43,8 +43,8 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 
 ## 包与分发
 
-稳定安装入口为 `npm install https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.0.0.tgz`。
-用 `npm view antd-liquid-glass@1.0.0 dist.integrity` 核实公开版本后，也可按包名安装。
+安装 `npm install antd@6 antd-liquid-glass@1.0.0`，显式导入 `antd-liquid-glass/glass.css`。
+离线分发可取 [同版归档](https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.0.0.tgz)，用 `npm view antd-liquid-glass@1.0.0 dist.integrity` 校验完整性。
 
 源码开发与离线联调的方式如下。
 
