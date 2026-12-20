@@ -599,6 +599,7 @@ export function SliderDemo() {
   const [quality, setQuality] = useState(82);
   const [range, setRange] = useState([60, 95]);
   const panel = { maxWidth: 800, margin: '0 auto', color: token.colorText };
+  const formatPercent = (value) => `${Number(value.toFixed(1))}%`;
   return (
     <div style={panel}>
       <div style={{ fontSize: 14, fontWeight: 600 }}>滑块 Slider</div>
@@ -608,15 +609,15 @@ export function SliderDemo() {
       <div style={{ marginTop: 22 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
           <span>压缩质量</span>
-          <span style={{ color: token.colorTextSecondary }}>{quality}%</span>
+          <span style={{ color: token.colorTextSecondary }}>{formatPercent(quality)}</span>
         </div>
         <Slider
           min={40}
           max={100}
-          step={5}
+          step={0.1}
           value={quality}
           onChange={setQuality}
-          tooltip={{ formatter: (value) => `${value}%` }}
+          tooltip={{ formatter: formatPercent }}
           marks={{ 40: '标准', 70: '高清', 100: '无损' }}
         />
       </div>
@@ -624,17 +625,17 @@ export function SliderDemo() {
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
           <span>输出尺寸范围</span>
           <span style={{ color: token.colorTextSecondary }}>
-            {range[0]}% – {range[1]}%
+            {formatPercent(range[0])} – {formatPercent(range[1])}
           </span>
         </div>
         <Slider
           range
           min={20}
           max={100}
-          step={5}
+          step={0.1}
           value={range}
           onChange={setRange}
-          tooltip={{ formatter: (value) => `${value}%` }}
+          tooltip={{ formatter: formatPercent }}
         />
       </div>
       <Button

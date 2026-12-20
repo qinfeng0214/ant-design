@@ -8,6 +8,8 @@
  *    在动效中途再点一次（反转），落点必须回到原终点，且反转瞬间的手柄确实处于两终点之间。
  * 2) 滑块：按住手柄拖动时 ::after 处于 hover/active 档（宽高放大），松手、指针移开、
  *    失焦后必须缩回静止尺寸，即 scale 回到 1；拖动还必须真正改掉 aria-valuenow。
+ *    单滑块与区间滑块各按住手柄每步只挪 4px、连续取 16 次中心位置，核对拖动过程中
+ *    手柄位置持续变化（采样次数由步数固定，不依赖帧率）。
  * 3) 分段控件：切换选项时 thumb 位移同样要采到中间帧（它只在动效期间存在），动效结束后
  *    thumb 退场、选中项落在目标项。预览站没有禁用实例，克隆一份同一套样式的轨道补上
  *    ant-segmented-disabled，核对禁用选中胶囊换成更浅的半透明底、投影收掉、文字取
@@ -38,6 +40,7 @@ const APPEARANCE = '切换亮暗外观';
 const SWITCH = '#switch .ant-switch[aria-label="自动保存草稿"]';
 const SWITCH_HANDLE = `${SWITCH} .ant-switch-handle`;
 const SLIDER = '#slider .ant-slider';
+const SLIDER_HANDLES = '#slider .canvas .ant-slider-handle';
 const SEGMENTED = '#segmented .canvas .ant-segmented';
 const SEGMENTED_ITEM = `${SEGMENTED} .ant-segmented-item`;
 const CHROME = [
@@ -174,6 +177,9 @@ const between = (frames, a, b, read = (frame) => frame.x, margin = 0.6) =>
     return value > Math.min(a, b) + margin && value < Math.max(a, b) - margin;
   }).length;
 
+/** 不同位置的数量：按 0.1px 归档，避开亚像素噪声 */
+const distinct = (values) => new Set(values.map((value) => value.toFixed(1))).size;
+
 /* ================================ 开关 ================================ */
 
 /** 轨道、手柄的视口矩形与手柄 inset，用来核对静态终点与弹簧曲线 */
@@ -268,6 +274,41 @@ async function switchPass(page, label) {
 
 /* ================================ 滑块 ================================ */
 
+const DRAG_STEP = 4;
+const DRAG_SAMPLES = 16;
+const DRAG_MIN_POSITIONS = 12;
+
+/** 读单只手柄中心 x：下标按页面内顺序，单滑块 0、区间滑块 1–2 */
+const handleCenterX = (page, index) =>
+  page.evaluate(
+    ({ selector, index }) => {
+      const knob = document.querySelectorAll(selector)[index];
+      if (!knob) return Number.NaN;
+      const rect = knob.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    },
+    { selector: SLIDER_HANDLES, index },
+  );
+
+/**
+ * 拖动回归：按住手柄后每一步只挪 4px 再读一次中心，采样次数由步数固定而非帧率。
+ * 拖动被吞掉或手柄没跟手时，不同位置数量会明显塌下来。
+ */
+async function dragPositions(page, index, delta = -DRAG_STEP) {
+  const box = await page.locator(SLIDER_HANDLES).nth(index).boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y, { steps: 3 });
+  await page.mouse.down();
+  const positions = [];
+  for (let step = 1; step <= DRAG_SAMPLES; step += 1) {
+    await page.mouse.move(x + delta * step, y);
+    positions.push(await handleCenterX(page, index));
+  }
+  await page.mouse.up();
+  return positions;
+}
+
 /** 手柄 ::after 的静止 / 放大档尺寸与当前值；拖动后要缩回静止尺寸 */
 const sliderReading = (page) =>
   page.evaluate((sliderSelector) => {
@@ -336,6 +377,16 @@ async function sliderPass(page, label) {
     Number.isFinite(rest.value) && Number.isFinite(after.value) && rest.value !== after.value,
     `${rest.value} → ${after.value}`,
   );
+
+  const singlePositions = await dragPositions(page, 0);
+  const singleMoved = distinct(singlePositions);
+  check(
+    `${label}：单滑块拖动 16×4px 手柄位置持续变化`,
+    singleMoved >= DRAG_MIN_POSITIONS,
+    `${singleMoved}/${singlePositions.length} 个不同位置（${px(singlePositions[0])} → ${px(singlePositions.at(-1))}）`,
+  );
+  await page.mouse.move(12, VIEWPORT.height - 12, { steps: 4 });
+  await page.evaluate(() => document.activeElement?.blur?.());
 }
 
 // 双滑块只反馈当前端点。用键盘触发一次真实的值变更，接着动态开启减少运动。
@@ -343,6 +394,9 @@ async function rangePass(page, label) {
   const range = page.locator('#slider .canvas .ant-slider').nth(1);
   const handles = range.locator('.ant-slider-handle');
   const first = handles.first();
+  await range.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'auto' }));
+  await settle(page);
+  await page.mouse.move(12, VIEWPORT.height - 12);
   const read = () =>
     handles.evaluateAll((nodes) =>
       nodes.map((node) => ({
@@ -350,6 +404,15 @@ async function rangePass(page, label) {
         scale: parseFloat(getComputedStyle(node, '::after').scale) || 1,
       })),
     );
+  const rangePositions = await dragPositions(page, 1);
+  const rangeMoved = distinct(rangePositions);
+  check(
+    `${label}：区间滑块拖动 16×4px 手柄位置持续变化`,
+    rangeMoved >= DRAG_MIN_POSITIONS,
+    `${rangeMoved}/${rangePositions.length} 个不同位置（${px(rangePositions[0])} → ${px(rangePositions.at(-1))}）`,
+  );
+  await page.mouse.move(12, VIEWPORT.height - 12, { steps: 4 });
+  await page.evaluate(() => document.activeElement?.blur?.());
   const initial = await read();
   await first.press('ArrowRight');
   await page.waitForFunction(() => {

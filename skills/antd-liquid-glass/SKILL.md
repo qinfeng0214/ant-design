@@ -227,6 +227,7 @@ export default function Page() {
 
 - `LiquidGlassProvider` 自动管理 Switch、Slider、Segmented。沿用 antd 的受控属性、焦点和键盘事件，业务侧无需添加动画组件或定时器。
 - Switch 的把手、Segmented 的选中底在切换时保留当前位置和速度。Slider 拖动位置由 antd 直接控制，弹簧只负责手柄按压和松开反馈。
+- Slider 拖动时若出现跳格，先估算每格像素距离 `轨道长度 × step / (max - min)`，并检查初始值是否落在步长上。连续调节示例以每格约 1–2 CSS px 为参考。业务要求离散档位时保留原步长，不对手柄位置叠加缓动。
 - SVG 折射与弹簧独立。系统开启 `prefers-reduced-motion: reduce` 后停止弹簧，恢复偏好后自动重新绑定。禁止给同一运动属性再叠 CSS transition。
 - 验收时在亮暗模式下快速反向切换、拖动双滑块、切换不等宽分段，并确认停靠后控件几何不漂移。运行 `liquid-glass/preview/tests/springs.mjs`。
 
