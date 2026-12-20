@@ -126,6 +126,12 @@ const routeUrl = (slug) => new URL(`#${slug}`, BASE_URL).href;
 const FREEZE_CSS = `
   html { scroll-behavior: auto !important; }
   ::-webkit-scrollbar { width: 0 !important; height: 0 !important; background: transparent !important; }
+  /* Spin percent="auto" advances via a 200 ms JS timer, independently of CSS motion.
+     Pin only the foreground arc at 25% of its circumference for screenshots. */
+  #spin .ant-spin-dot-progress circle:last-child {
+    stroke-dasharray: 62.831853 188.495559 !important;
+    transition: none !important;
+  }
   .ant-spin *, .ant-spin *::before, .ant-spin *::after { animation: none !important; }
   * { caret-color: transparent !important; }
 `;
@@ -314,6 +320,9 @@ async function runMode(browser, mode) {
     pageErrors.length = 0;
     try {
       const selector = await openRoute(page, target);
+      if (target.slug === 'spin') {
+        await page.waitForSelector('#spin .ant-spin-dot-progress svg[aria-valuenow]:not([aria-valuenow="0"])', { timeout: 5000 });
+      }
       await settle(page);
       const buffer = await stableShot(page, selector);
 

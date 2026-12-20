@@ -49,7 +49,7 @@ node tests/visual.mjs --update
 
 差异回归的噪声主要来自动画、字体与时间，脚本分别处理：
 
-- **动画**：`prefers-reduced-motion: reduce`，截图时 `animations: 'disabled'`，并冻结 Spin 循环动画，等待有限动画结束；
+- **动画**：`prefers-reduced-motion: reduce`，截图时 `animations: 'disabled'`，并冻结 Spin 循环动画，将定时器驱动的 SVG 进度弧固定为 25% 以便比对，保留实际页面行为，等待有限动画结束；
 - **稳定帧**：字体 `document.fonts.ready`、图片 `decode()`、双 rAF 之后，连续截两帧，字节一致才落盘（最多重试三次）；
 - **系统字体**：拦截并拒绝所有 webfont 请求，只使用宿主系统字体，避免网络字体加载时序造成差异；
 - **固定环境**：视口 1440×960、DPR 1、`zh-CN`、`Asia/Shanghai`；`page.clock.setFixedTime('2024-06-18T10:24:00+08:00')` 固定日期与倒计时示例；
