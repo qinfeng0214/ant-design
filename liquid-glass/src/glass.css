@@ -315,6 +315,7 @@ html:root :is(.ant-tooltip, .ant-tooltip-unique-container) :is(.ant-tooltip-cont
    只压这两项取值，动画照跑，rc-motion 结束事件与销毁不受影响，-leave 与其他组件不动 */
 :is(
     .ant-dropdown,
+    .ant-picker-dropdown,
     .ant-popover,
     .ant-popconfirm,
     .ant-tooltip,
@@ -1344,4 +1345,71 @@ html:root .ant-picker-calendar-full .ant-picker-calendar-date {
 html[data-lg-appearance='dark'] .ant-picker-calendar
   .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled):not(.ant-radio-group-solid *) {
   color: #6bb6ff;
+}
+
+/* Input.Search 默认放大镜与输入区域共用外壳。显式 enterButton 保持独立操作样式。 */
+.ant-input-search.ant-space-compact:not(.ant-input-search-with-button):has(> .ant-input-outlined) {
+  border-radius: 10px;
+  background: var(--lg-glass-bg);
+  outline: 1px solid var(--ant-color-border, rgba(0, 0, 0, 0.16));
+  outline-offset: -1px;
+  transition: outline-color 0.18s ease;
+
+  &.ant-input-search-small { border-radius: 8px; }
+  &.ant-input-search-large { border-radius: 12px; }
+  &:focus-within { outline-color: var(--lg-field-focus); }
+  &:has(.ant-input-status-error) { outline-color: var(--ant-color-error, #d70015); }
+  &:has(.ant-input-status-warning) { outline-color: var(--ant-color-warning, #b25000); }
+  &:has(:disabled) { background: var(--ant-color-bg-container-disabled); }
+
+  & > :is(.ant-input-compact-item, .ant-btn.ant-input-search-btn) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+  }
+  & > .ant-btn.ant-input-search-btn:not(:disabled):hover {
+    background: transparent !important;
+  }
+  & > .ant-input-search-btn:focus-visible {
+    outline: 2px solid var(--lg-field-focus);
+    outline-offset: -4px;
+  }
+}
+
+/* primary 原生是蓝底白字。改用玻璃面后，正文、操作和箭头也要换到同一套颜色。 */
+.ant-tour .ant-tour-arrow::before {
+  background: var(--lg-glass-bg-strong) !important;
+}
+.ant-tour-primary :is(.ant-tour-section, .ant-tour-close) {
+  color: var(--lg-fg) !important;
+}
+.ant-tour-primary .ant-tour-indicators .ant-typography-secondary {
+  color: var(--lg-fg);
+}
+.ant-tour-primary .ant-tour-indicators .ant-tour-indicator {
+  background: var(--lg-fg) !important;
+  opacity: 0.3;
+}
+.ant-tour-primary .ant-tour-indicators .ant-tour-indicator-active { opacity: 1; }
+.ant-tour-primary .ant-tour-prev-btn:not(:disabled) {
+  color: var(--lg-fg) !important;
+  background: transparent !important;
+  border-color: var(--lg-border) !important;
+}
+.ant-tour-primary .ant-tour-next-btn:not(:disabled) {
+  --lg-glass-bg: #fff;
+  --lg-btn-bg-neutral: #f2f2f7;
+  --lg-btn-text-neutral: #1d1d1f;
+  --lg-border: rgba(0, 0, 0, 0.12);
+  color: var(--lg-btn-text-neutral) !important;
+  font-weight: 600;
+}
+html[data-lg-appearance='dark'] .ant-tour-primary .ant-tour-next-btn:not(:disabled) {
+  --lg-glass-bg: #e5e5ea;
+}
+@media (forced-colors: active) {
+  .ant-tour-primary :is(.ant-tour-section, .ant-tour-close) { color: CanvasText !important; }
 }
