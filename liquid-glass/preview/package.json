@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@ant-design/icons": "^6.0.0",
-    "antd": "^6.0.0",
+    "antd": "6.7.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "dayjs": "^1.11.23"
@@ -16,6 +16,7 @@
   "name": "antd-liquid-glass-preview",
   "private": true,
   "scripts": {
+    "prepare": "node ../scripts/patch-splitter.mjs",
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",

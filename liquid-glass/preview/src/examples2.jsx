@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Avatar,
   Badge,
@@ -13,6 +13,7 @@ import {
   Input,
   List,
   Listy,
+  Modal,
   QRCode,
   Segmented,
   Space,
@@ -71,6 +72,7 @@ export function AvatarDemo() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>协作成员</span>
         <Segmented
+          aria-label="头像尺寸"
           size="small"
           value={size}
           onChange={setSize}
@@ -81,19 +83,20 @@ export function AvatarDemo() {
           ]}
         />
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>方形</span>
-        <Switch size="small" checked={square} onChange={setSquare} />
+        <Switch size="small" aria-label="方形头像" checked={square} onChange={setSquare} />
         <Button
           size="small"
           icon={<UserAddOutlined />}
-          onClick={() => setTeam([...team, `新成员 ${team.length - 4}`])}
+          onClick={() => setTeam((prev) => [...prev, `新成员 ${prev.length - 4}`])}
         >
           邀请
         </Button>
       </div>
       <Avatar.Group
+        aria-label="协作成员"
         size={size}
         shape={square ? 'square' : 'circle'}
-        max={{ count: 4, popover: { title: `全部 ${team.length} 位` } }}
+        max={{ count: 4, style: { background: '#565A64', color: '#fff' }, popover: { title: `全部 ${team.length} 位` } }}
       >
         {team.map((name, index) => (
           <Tooltip key={`${name}-${index}`} title={name}>
@@ -130,16 +133,16 @@ export function BadgeDemo() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>消息中心</span>
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>红点</span>
-        <Switch size="small" checked={dot} onChange={setDot} />
-        <Button size="small" onClick={() => setUnread(0)}>
+        <Switch size="small" aria-label="显示动态红点" checked={dot} onChange={setDot} />
+        <Button size="small" disabled={!unread} onClick={() => setUnread(0)}>
           全部已读
         </Button>
-        <Button size="small" icon={<PlusOutlined />} onClick={() => setUnread(unread + 1)}>
+        <Button size="small" icon={<PlusOutlined />} onClick={() => setUnread((value) => value + 1)}>
           收到一条
         </Button>
       </div>
       <Space size={20} wrap align="center" style={{ marginBottom: 18 }}>
-        <Badge count={unread} overflowCount={99}>
+        <Badge count={unread} overflowCount={99} title={`未读 ${unread} 条`}>
           <Avatar
             shape="square"
             icon={<BellOutlined />}
@@ -153,7 +156,7 @@ export function BadgeDemo() {
           <span style={{ color: token.colorTextSecondary }}>新动态</span>
         </Badge>
       </Space>
-      <Badge.Ribbon text="本周推荐" color="blue">
+      <Badge.Ribbon text="本周推荐" color="#005DBB">
         <div style={{ padding: '12px 14px', borderRadius: 10, background: token.colorFillQuaternary }}>
           <div style={{ fontSize: 13, fontWeight: 600 }}>春季外拍 · 精修套系</div>
           <div style={{ marginTop: 4, fontSize: 12, color: token.colorTextTertiary }}>
@@ -179,10 +182,15 @@ export function BreadcrumbDemo() {
     婚礼跟拍: ['RAW 原片', '精修成片'],
   };
   const items = [
-    { title: <HomeOutlined aria-label="根目录" />, onClick: () => setTrail([]) },
+    {
+      title: <Button type="text" size="small" aria-label="根目录" icon={<HomeOutlined />} onClick={() => setTrail([])} />,
+    },
     ...trail.map((name, index) => ({
-      title: name,
-      onClick: index < trail.length - 1 ? () => setTrail(trail.slice(0, index + 1)) : undefined,
+      title: index < trail.length - 1 ? (
+        <Button type="text" size="small" onClick={() => setTrail(trail.slice(0, index + 1))}>
+          {name}
+        </Button>
+      ) : name,
     })),
   ];
   const panel = {
@@ -215,7 +223,7 @@ export function BreadcrumbDemo() {
           size="small"
           icon={<ArrowLeftOutlined />}
           disabled={!trail.length}
-          onClick={() => setTrail(trail.slice(0, -1))}
+          onClick={() => setTrail((prev) => prev.slice(0, -1))}
         >
           上一级
         </Button>
@@ -224,14 +232,14 @@ export function BreadcrumbDemo() {
             key={name}
             size="small"
             icon={<FolderOutlined />}
-            onClick={() => setTrail([...trail, name])}
+            onClick={() => setTrail((prev) => [...prev, name])}
           >
             {name}
           </Button>
         ))}
       </Space>
       <div style={{ marginTop: 14, fontSize: 12, color: token.colorTextTertiary }}>
-        当前路径：{trail.join(' / ') || '根目录'}，点击面包屑任意层级可回退。
+        点击上方任意目录可回退。
       </div>
     </div>
   );
@@ -257,15 +265,18 @@ export function CardDemo() {
         }
         actions={[
           <Tooltip key="star" title={starred ? '取消收藏' : '收藏'}>
-            <span onClick={() => setStarred(!starred)}>
+            <Button type="text" size="small" aria-label="收藏" aria-pressed={starred}
+              onClick={() => setStarred((prev) => !prev)}>
               {starred ? <StarFilled style={{ color: token.colorPrimary }} /> : <StarOutlined />}
-            </span>
+            </Button>
           </Tooltip>,
           <Tooltip key="members" title="查看成员">
-            <TeamOutlined onClick={() => setTab('members')} />
+            <Button type="text" size="small" aria-label="查看成员"
+              icon={<TeamOutlined />} onClick={() => setTab('members')} />
           </Tooltip>,
           <Tooltip key="archive" title={archived ? '恢复项目' : '归档项目'}>
-            <InboxOutlined onClick={() => setArchived(!archived)} />
+            <Button type="text" size="small" aria-label={archived ? '恢复项目' : '归档项目'}
+              icon={<InboxOutlined />} onClick={() => setArchived((prev) => !prev)} />
           </Tooltip>,
         ]}
       >
@@ -295,6 +306,16 @@ export function CarouselDemo() {
   const { token } = theme.useToken();
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(true);
+  const [reduce, setReduce] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduce(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
   const ref = useRef(null);
   const slides = [
     { title: '春季外拍排期', desc: '3 月 21 日 · 杭州 · 12 位成员', tag: '已确认' },
@@ -315,11 +336,15 @@ export function CarouselDemo() {
   return (
     <div style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        <span style={{ fontWeight: 600, marginRight: 'auto' }}>
+        <span
+          aria-live={auto && !reduce ? 'off' : 'polite'}
+          aria-atomic="true"
+          style={{ fontWeight: 600, marginRight: 'auto' }}
+        >
           拍摄排期 · {index + 1}/{slides.length}
         </span>
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>自动播放</span>
-        <Switch size="small" checked={auto} onChange={setAuto} />
+        <Switch size="small" aria-label="自动播放" checked={auto && !reduce} disabled={reduce} onChange={setAuto} />
         <Button
           size="small"
           icon={<LeftOutlined />}
@@ -333,7 +358,7 @@ export function CarouselDemo() {
           onClick={() => ref.current?.next()}
         />
       </div>
-      <Carousel ref={ref} autoplay={auto} dotPlacement="bottom" afterChange={setIndex}>
+      <Carousel ref={ref} pauseOnFocus pauseOnHover autoplay={auto && !reduce} speed={reduce ? 0 : 340} dotPlacement="bottom" afterChange={setIndex}>
         {slides.map((slide) => (
           <div key={slide.title}>
             <div
@@ -401,10 +426,11 @@ export function CollapseDemo() {
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>手风琴</span>
         <Switch
           size="small"
+          aria-label="手风琴模式"
           checked={accordion}
           onChange={(checked) => {
             setAccordion(checked);
-            if (checked) setActiveKey(activeKey.slice(0, 1));
+            if (checked) setActiveKey((prev) => prev.slice(0, 1));
           }}
         />
         <Button
@@ -430,7 +456,7 @@ export function CollapseDemo() {
 export function DescriptionsDemo() {
   const { token } = theme.useToken();
   const [layout, setLayout] = useState('horizontal');
-  const [bordered, setBordered] = useState(true);
+  const [bordered, setBordered] = useState(false);
   const panel = {
     width: '100%',
     maxWidth: 740,
@@ -461,6 +487,7 @@ export function DescriptionsDemo() {
       >
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>交付单详情</span>
         <Segmented
+          aria-label="说明布局"
           size="small"
           value={layout}
           onChange={setLayout}
@@ -470,7 +497,7 @@ export function DescriptionsDemo() {
           ]}
         />
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>边框</span>
-        <Switch size="small" checked={bordered} onChange={setBordered} />
+        <Switch size="small" aria-label="显示边框" checked={bordered} onChange={setBordered} />
       </div>
       <Descriptions
         items={items}
@@ -520,9 +547,10 @@ export function EmptyDemo() {
               actions={[
                 <Button
                   key="restore"
+                  aria-label={`恢复 ${item}`}
                   type="text"
                   size="small"
-                  onClick={() => setItems(items.filter((name) => name !== item))}
+                  onClick={() => setItems((prev) => prev.filter((name) => name !== item))}
                 >
                   恢复
                 </Button>,
@@ -548,34 +576,36 @@ export function EmptyDemo() {
   );
 }
 
+// @example ImageDemo
+const art = (bg, shape) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 320 200"><rect width="320" height="200" fill="${bg}"/>${shape}</svg>`)}`;
+const photos = [
+  {
+    title: '晨雾山谷',
+    src: art(
+      '#dfe7ec',
+      '<path d="M0 200 L110 80 L200 200 Z" fill="#93a5b0"/><path d="M130 200 L230 120 L320 200 Z" fill="#b7c4cc"/><circle cx="260" cy="54" r="24" fill="#e8c46a"/>',
+    ),
+  },
+  {
+    title: '潮汐海岸',
+    src: art(
+      '#e4ebe7',
+      '<rect y="110" width="320" height="90" fill="#a9c0b8"/><circle cx="84" cy="62" r="24" fill="#e9c27a"/><path d="M0 140 Q60 128 120 140 T240 140 T320 140" stroke="#c9d9d3" stroke-width="5" fill="none"/>',
+    ),
+  },
+  {
+    title: '窗边绿植',
+    src: art(
+      '#e8ede4',
+      '<rect x="128" y="116" width="64" height="52" rx="6" fill="#c4a484"/><path d="M160 116 C160 80 130 70 114 62 C124 96 140 110 160 116 Z" fill="#8fae8b"/><path d="M160 116 C160 78 186 64 204 56 C198 90 180 110 160 116 Z" fill="#a5bfa0"/>',
+    ),
+  },
+];
+
 export function ImageDemo() {
   const { token } = theme.useToken();
   const [picked, setPicked] = useState([0]);
-  const art = (bg, shape) =>
-    `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="${bg}"/>${shape}</svg>`)}`;
-  const photos = [
-    {
-      title: '晨雾山谷',
-      src: art(
-        '#dfe7ec',
-        '<path d="M0 200 L110 80 L200 200 Z" fill="#93a5b0"/><path d="M130 200 L230 120 L320 200 Z" fill="#b7c4cc"/><circle cx="260" cy="54" r="24" fill="#e8c46a"/>',
-      ),
-    },
-    {
-      title: '潮汐海岸',
-      src: art(
-        '#e4ebe7',
-        '<rect y="110" width="320" height="90" fill="#a9c0b8"/><circle cx="84" cy="62" r="24" fill="#e9c27a"/><path d="M0 140 Q60 128 120 140 T240 140 T320 140" stroke="#c9d9d3" stroke-width="5" fill="none"/>',
-      ),
-    },
-    {
-      title: '窗边绿植',
-      src: art(
-        '#e8ede4',
-        '<rect x="128" y="116" width="64" height="52" rx="6" fill="#c4a484"/><path d="M160 116 C160 80 130 70 114 62 C124 96 140 110 160 116 Z" fill="#8fae8b"/><path d="M160 116 C160 78 186 64 204 56 C198 90 180 110 160 116 Z" fill="#a5bfa0"/>',
-      ),
-    },
-  ];
   const panel = {
     width: '100%',
     maxWidth: 740,
@@ -608,9 +638,11 @@ export function ImageDemo() {
               <Image
                 src={photo.src}
                 alt={photo.title}
+                decoding="async"
                 width="100%"
                 height={140}
                 style={{ display: 'block', objectFit: 'cover', borderRadius: 10 }}
+                styles={{ root: { borderRadius: 10 } }}
               />
               <div
                 style={{
@@ -622,19 +654,25 @@ export function ImageDemo() {
                 }}
               >
                 <span style={{ fontSize: 13 }}>{photo.title}</span>
-                <Tag
-                  color={picked.includes(index) ? 'blue' : undefined}
-                  style={{ cursor: 'pointer', marginInlineEnd: 0 }}
+                <Button
+                  size="small"
+                  type="text"
+                  aria-pressed={picked.includes(index)}
+                  aria-label={`选择 ${photo.title}`}
+                  style={{
+                    color: picked.includes(index) ? 'var(--lg-selection-text)' : token.colorText,
+                    background: picked.includes(index) ? 'var(--lg-selection)' : undefined,
+                  }}
                   onClick={() =>
-                    setPicked(
-                      picked.includes(index)
-                        ? picked.filter((item) => item !== index)
-                        : [...picked, index],
+                    setPicked((prev) =>
+                      prev.includes(index)
+                        ? prev.filter((item) => item !== index)
+                        : [...prev, index],
                     )
                   }
                 >
-                  {picked.includes(index) ? '已选' : '选择'}
-                </Tag>
+                  {picked.includes(index) ? '✓ 已选' : '选择'}
+                </Button>
               </div>
             </div>
           ))}
@@ -680,16 +718,17 @@ export function ListDemo() {
         renderItem={(task) => (
           <List.Item
             actions={[
-              <Button key="toggle" type="text" size="small" onClick={() => toggle(task.id)}>
+              <Button key="toggle" type="text" size="small" aria-pressed={task.done} onClick={() => toggle(task.id)}>
                 {task.done ? '撤销' : '完成'}
               </Button>,
               <Button
                 key="delete"
+                aria-label={`删除待办 ${task.title}`}
                 type="text"
                 size="small"
                 danger
                 icon={<DeleteOutlined />}
-                onClick={() => setTasks(tasks.filter((item) => item.id !== task.id))}
+                onClick={() => setTasks((prev) => prev.filter((item) => item.id !== task.id))}
               />,
             ]}
           >
@@ -737,7 +776,7 @@ export function ListyDemo() {
     { id: 5, group: '更早', from: '周序', text: '棚拍场地定金已付，合同回传' },
   ];
   const data = messages.filter(
-    (message) => message.text.includes(query) || message.from.includes(query),
+    (message) => message.text.includes(query.trim()) || message.from.includes(query.trim()),
   );
   const panel = {
     width: '100%',
@@ -757,9 +796,10 @@ export function ListyDemo() {
           size="small"
           allowClear
           prefix={<SearchOutlined />}
+          aria-label="搜索项目消息"
           placeholder="搜索项目消息"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setQuery(event.target.value); ref.current?.scrollTo(0); }}
           style={{ flex: 1, minWidth: 160 }}
         />
         <Button size="small" icon={<ArrowUpOutlined />} onClick={() => ref.current?.scrollTo(0)}>
@@ -790,6 +830,15 @@ export function ListyDemo() {
           }}
           itemRender={(message) => (
             <div
+              tabIndex={0}
+              role="button"
+              aria-pressed={active === message.id}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setActive(message.id);
+                }
+              }}
               onClick={() => setActive(message.id)}
               style={{
                 display: 'flex',
@@ -797,7 +846,7 @@ export function ListyDemo() {
                 gap: 10,
                 padding: '9px 12px',
                 cursor: 'pointer',
-                background: active === message.id ? token.colorPrimaryBg : 'transparent',
+                background: active === message.id ? 'var(--lg-selection)' : 'transparent',
                 borderBottom: `1px solid ${token.colorBorderSecondary}`,
               }}
             >
@@ -805,11 +854,11 @@ export function ListyDemo() {
                 {message.from[0]}
               </Avatar>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13 }}>{message.from}</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{message.from}</div>
                 <div
                   style={{
                     fontSize: 12,
-                    color: token.colorTextTertiary,
+                    color: active === message.id ? 'var(--lg-selection-text)' : token.colorTextTertiary,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -830,8 +879,15 @@ export function QRCodeDemo() {
   const { token } = theme.useToken();
   const [status, setStatus] = useState('active');
   const [code, setCode] = useState('8F2K');
+  const [enlarged, setEnlarged] = useState(false);
   const [bordered, setBordered] = useState(true);
   const value = `ANT-INVITE-${code}-2026`;
+  const refresh = () => {
+    const next = Math.floor(Math.random() * 36 ** 4);
+    const format = (value) => value.toString(36).padStart(4, '0').toUpperCase();
+    setCode((current) => format(next) === current ? format((next + 1) % 36 ** 4) : format(next));
+    setStatus('active');
+  };
   const panel = {
     width: '100%',
     maxWidth: 740,
@@ -850,14 +906,11 @@ export function QRCodeDemo() {
       >
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>邀请协作</span>
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>边框</span>
-        <Switch size="small" checked={bordered} onChange={setBordered} />
+        <Switch size="small" aria-label="显示边框" checked={bordered} onChange={setBordered} />
         <Button
           size="small"
           icon={<ReloadOutlined />}
-          onClick={() => {
-            setCode(Math.random().toString(36).slice(2, 6).toUpperCase());
-            setStatus('active');
-          }}
+          onClick={refresh}
         >
           换一个
         </Button>
@@ -873,16 +926,59 @@ export function QRCodeDemo() {
           background: token.colorFillQuaternary,
         }}
       >
-        <QRCode
-          value={value}
-          size={132}
-          status={status}
-          onRefresh={() => setStatus('active')}
-          bordered={bordered}
-        />
+        <div style={{ position: 'relative' }}>
+          <QRCode
+            aria-label="团队邀请二维码"
+            value={value}
+            size={144}
+            color="#13141A"
+            bgColor="#FFFFFF"
+            status={status}
+            onRefresh={refresh}
+            bordered={bordered}
+          />
+          {status === 'active' && (
+            <button
+              type="button"
+              aria-label="放大邀请二维码"
+              aria-haspopup="dialog"
+              title="放大邀请二维码"
+              style={{ position: 'absolute', inset: 0, border: 0, borderRadius: 10, background: 'transparent', cursor: 'zoom-in' }}
+              onClick={() => setEnlarged(true)}
+            />
+          )}
+        </div>
+        <Modal
+          title="团队邀请二维码"
+          width={360}
+          open={enlarged}
+          onCancel={() => setEnlarged(false)}
+          footer={null}
+          centered
+          destroyOnHidden
+        >
+          <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
+            <QRCode
+              value={value}
+              size={264}
+              errorLevel="Q"
+              marginSize={4}
+              color="#13141A"
+              bgColor="#FFFFFF"
+              aria-label="放大的团队邀请二维码"
+            />
+            <span>{value}</span>
+          </div>
+        </Modal>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ fontSize: 12, color: token.colorTextTertiary }}>邀请码</div>
-          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: 1 }}>INV-{code}</div>
+          <div
+            role="status"
+            aria-atomic="true"
+            style={{ fontSize: 18, fontWeight: 600, letterSpacing: 1, fontVariantNumeric: 'tabular-nums' }}
+          >
+            INV-{code}
+          </div>
           <div
             style={{
               marginTop: 6,
@@ -894,6 +990,7 @@ export function QRCodeDemo() {
             {value}
           </div>
           <Segmented
+            aria-label="二维码状态"
             size="small"
             value={status}
             onChange={setStatus}
@@ -935,7 +1032,7 @@ export function StatisticDemo() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>本月概览</span>
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>加载中</span>
-        <Switch size="small" checked={loading} onChange={setLoading} />
+        <Switch size="small" aria-label="显示加载状态" checked={loading} onChange={setLoading} />
       </div>
       <div
         style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}
@@ -1002,6 +1099,7 @@ export function TagDemo() {
       >
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>素材标签</span>
         <Segmented
+          aria-label="标签样式"
           size="small"
           value={variant}
           onChange={setVariant}
@@ -1011,6 +1109,7 @@ export function TagDemo() {
           ]}
         />
       </div>
+      <span style={{ color: token.colorTextSecondary, marginInlineEnd: 8 }}>筛选</span>
       <Tag.CheckableTagGroup
         multiple
         options={['原片', '精修', '待审', '已交付', '婚纱', '产品', '外景', '棚拍']}
@@ -1033,7 +1132,15 @@ export function TagDemo() {
             key={tag}
             closable
             variant={variant}
-            onClose={() => setTags(tags.filter((item) => item !== tag))}
+            onClose={(event) => {
+              const group = event.currentTarget.closest('.ant-tag')?.parentElement;
+              const index = tags.indexOf(tag);
+              setTags((prev) => prev.filter((item) => item !== tag));
+              requestAnimationFrame(() => {
+                const controls = group?.querySelectorAll('.ant-tag-close-icon, button');
+                controls?.[index]?.focus();
+              });
+            }}
           >
             {tag}
           </Tag>
@@ -1042,10 +1149,10 @@ export function TagDemo() {
           size="small"
           icon={<PlusOutlined />}
           onClick={() =>
-            setTags([
-              ...tags,
-              ['已交付', '婚纱', '产品'].find((item) => !tags.includes(item)) ??
-                `标签 ${tags.length + 1}`,
+            setTags((prev) => [
+              ...prev,
+              ['已交付', '婚纱', '产品'].find((item) => !prev.includes(item)) ??
+                `标签 ${Math.max(0, ...prev.map((label) => Number(label.split(' ')[1]) || 0)) + 1}`,
             ])
           }
         >
@@ -1089,7 +1196,7 @@ export function TimelineDemo() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
         <span style={{ fontWeight: 600, marginRight: 'auto' }}>交付动态</span>
         <span style={{ fontSize: 13, color: token.colorTextSecondary }}>倒序</span>
-        <Switch size="small" checked={reverse} onChange={setReverse} />
+        <Switch size="small" aria-label="倒序排列" checked={reverse} onChange={setReverse} />
         <Button
           size="small"
           icon={<PlusOutlined />}
@@ -1166,6 +1273,7 @@ export function TreeDemo() {
           size="small"
           allowClear
           prefix={<SearchOutlined />}
+          aria-label="搜索目录"
           placeholder="搜索目录"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

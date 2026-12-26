@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { App, ConfigProvider } from 'antd';
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { App, ConfigProvider, type ConfigProviderProps } from 'antd';
 import {
   createLiquidGlassTheme,
   type LiquidGlassAppearance,
@@ -41,10 +41,11 @@ export interface LiquidGlassProviderProps {
   children: ReactNode;
 }
 
-/** 系统偏好（明暗 + 降低透明度）：SSR 下先按浅色/不降透明渲染，挂载后再同步 */
-function useSystemPreferences(): { dark: boolean; reduceTransparency: boolean } {
+/** 系统偏好（明暗、减弱动态与降低透明度）：SSR 下先按浅色/不降透明渲染，挂载后再同步 */
+function useSystemPreferences(): { dark: boolean; reduceMotion: boolean; reduceTransparency: boolean } {
   const [preferences, setPreferences] = useState({
     dark: false,
+    reduceMotion: false,
     reduceTransparency: false,
   });
 
@@ -53,15 +54,17 @@ function useSystemPreferences(): { dark: boolean; reduceTransparency: boolean } 
       return undefined;
     }
     const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const transparencyQuery = window.matchMedia('(prefers-reduced-transparency: reduce)');
     const sync = () =>
       setPreferences({
         dark: darkQuery.matches,
+        reduceMotion: motionQuery.matches,
         reduceTransparency: transparencyQuery.matches,
       });
     sync();
     // WebView / 旧 Safari 只实现了 addListener，保留回退
-    const cleanups = [darkQuery, transparencyQuery].map((query) => {
+    const cleanups = [darkQuery, motionQuery, transparencyQuery].map((query) => {
       if (typeof query.addEventListener === 'function') {
         query.addEventListener('change', sync);
         return () => query.removeEventListener('change', sync);
@@ -94,9 +97,43 @@ export function LiquidGlassProvider({
   // 系统偏好与 prop 任一命中，都退回实色毛玻璃，且不再挂折射滤镜
   const effectiveReduceTransparency = reduceTransparency || system.reduceTransparency;
   const theme = useMemo(
-    () => createLiquidGlassTheme(resolvedAppearance),
-    [resolvedAppearance],
+    () => {
+      const config = createLiquidGlassTheme(resolvedAppearance);
+      if (!system.reduceMotion) return config;
+      // CSS transitions read the duration tokens even when RC motion is disabled.
+      return {
+        ...config,
+        token: {
+          ...config.token,
+          motion: false,
+          motionDurationFast: '0s',
+          motionDurationMid: '0s',
+          motionDurationSlow: '0s',
+        },
+      };
+    },
+    [resolvedAppearance, system.reduceMotion],
   );
+
+  // AutoComplete passes its own semantic root class to Select. Tag just
+  // that portal, even when a controlled Select is also open elsewhere.
+  const { select } = useContext(ConfigProvider.ConfigContext);
+  const selectConfig = useMemo<ConfigProviderProps['select']>(() => ({
+    ...select,
+    classNames: (info) => {
+      const inherited = select?.classNames;
+      const classes = (typeof inherited === 'function' ? inherited(info) : inherited) ?? {};
+      const own = info.props.classNames;
+      if (!own || typeof own === 'function' || !own.root?.split(/\s+/).includes('ant-select-auto-complete')) {
+        return classes;
+      }
+      const popup = typeof classes.popup === 'string' ? { root: classes.popup } : classes.popup;
+      return {
+        ...classes,
+        popup: { ...popup, root: [popup?.root, 'lg-suggestions'].filter(Boolean).join(' ') },
+      };
+    },
+  }), [select]);
 
   // 桌面动态光照：命中面写内联百分比变量，不触发 React 重渲染
   useGlassInteraction(!effectiveReduceTransparency);
@@ -128,7 +165,7 @@ export function LiquidGlassProvider({
   }, [resolvedAppearance, variant, tint, effectiveReduceTransparency]);
 
   return (
-    <ConfigProvider theme={theme}>
+    <ConfigProvider theme={theme} select={selectConfig}>
       <App>
         <LiquidGlassFilter
           enabled={effectiveEngine !== 'off' && !effectiveReduceTransparency}

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { App as AntdApp, Button, Card, Empty, Input, Modal, Segmented, Tooltip, theme } from 'antd';
 import {
   AppstoreOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, FolderOpenOutlined,
@@ -78,19 +79,68 @@ export default function Files() {
   const query = keyword.trim().toLowerCase();
   const visible = files.filter((file) => (!query || file.name.toLowerCase().includes(query)) && (scope === 'all' || (scope === 'fav' ? file.favorite : file.recent)));
   const current = files.find((file) => file.id === activeId);
-  const openDetail = (file) => { setActiveId(file.id); setDraft(file.name); setMenu(null); };
+  const openDetail = (file) => { setActiveId(file.id); setDraft(file.name); };
   const toggleFav = (id) => setFiles((list) => list.map((file) => (file.id === id ? { ...file, favorite: !file.favorite } : file)));
   const save = () => { if (!current) return; setFiles((list) => list.map((file) => (file.id === current.id ? { ...file, name: draft.trim() || file.name } : file))); setActiveId(null); message?.success?.('已保存修改'); };
   const addFolder = () => {
     const file = { id: Date.now(), name: `未命名文件夹 ${files.filter((item) => item.kind === '文件夹').length + 1}`, kind: '文件夹', size: '—', time: dayjs().format('YYYY-MM-DD HH:mm'), scene: 0, favorite: false, recent: true };
     setFiles((list) => [file, ...list]); setScope('all'); setView('grid'); openDetail(file); message?.success?.('已新建文件夹');
   };
-  const openMenu = (event, file) => { event.preventDefault(); setMenu({ file, x: Math.max(8, Math.min(event.clientX, window.innerWidth - 196)), y: Math.max(8, Math.min(event.clientY, window.innerHeight - 196)) }); };
+  const menuSource = useRef(null);
+  const closeMenu = () => {
+    setMenu(null);
+    menuSource.current?.focus({ preventScroll: true });
+  };
+  const openMenu = (event, file) => {
+    event.preventDefault();
+    menuSource.current = event.currentTarget;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const keyboard = event.type === 'keydown';
+    setMenu({
+      file,
+      x: Math.max(8, Math.min(keyboard ? rect.left : event.clientX, window.innerWidth - 196)),
+      y: Math.max(8, Math.min(keyboard ? rect.bottom : event.clientY, window.innerHeight - 196)),
+    });
+  };
+  const fileActions = (file) => ({
+    role: 'button',
+    tabIndex: 0,
+    'aria-haspopup': 'menu',
+    onClick: () => openDetail(file),
+    onContextMenu: (event) => openMenu(event, file),
+    onKeyDown: (event) => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        openMenu(event, file);
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openDetail(file);
+      }
+    },
+  });
+  const onMenuKey = (event) => {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      closeMenu();
+      return;
+    }
+    const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+    const index = buttons.indexOf(document.activeElement);
+    const next = {
+      ArrowDown: (index + 1) % buttons.length,
+      ArrowUp: (index + buttons.length - 1) % buttons.length,
+      Home: 0,
+      End: buttons.length - 1,
+    }[event.key];
+    if (next !== undefined) {
+      event.preventDefault();
+      buttons[next].focus();
+    }
+  };
   const menuItems = menu && [
     { key: 'open', icon: <InfoCircleOutlined />, label: '打开详情', run: () => openDetail(menu.file) },
-    { key: 'fav', icon: menu.file.favorite ? <StarFilled /> : <StarOutlined />, label: menu.file.favorite ? '取消收藏' : '收藏', run: () => { toggleFav(menu.file.id); setMenu(null); } },
+    { key: 'fav', icon: menu.file.favorite ? <StarFilled /> : <StarOutlined />, label: menu.file.favorite ? '取消收藏' : '收藏', run: () => toggleFav(menu.file.id) },
     { key: 'rename', icon: <EditOutlined />, label: '重命名', run: () => openDetail(menu.file) },
-    { key: 'delete', icon: <DeleteOutlined />, label: '删除文件', danger: true, run: () => { setFiles((list) => list.filter((item) => item.id !== menu.file.id)); setMenu(null); message?.success?.('已删除文件'); } },
+    { key: 'delete', icon: <DeleteOutlined />, label: '删除文件', danger: true, run: () => { setFiles((list) => list.filter((item) => item.id !== menu.file.id)); message?.success?.('已删除文件'); } },
   ];
   const navCount = (key) => (key === 'all' ? files.length : files.filter((file) => (key === 'fav' ? file.favorite : file.recent)).length);
 
@@ -135,7 +185,7 @@ export default function Files() {
               ) : view === 'grid' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(138px, 1fr))', gap: 10 }}>
                   {visible.map((file) => (
-                    <Card key={file.id} size="small" hoverable onClick={() => openDetail(file)} onContextMenu={(event) => openMenu(event, file)} styles={{ body: { padding: 8 } }} style={{ borderRadius: 12, background: withAlpha(token.colorBgContainer, 0.42), borderColor: token.colorBorderSecondary }}>
+                    <Card key={file.id} size="small" hoverable {...fileActions(file)} styles={{ body: { padding: 8 } }} style={{ borderRadius: 12, background: withAlpha(token.colorBgContainer, 0.42), borderColor: token.colorBorderSecondary }}>
                       <div style={{ position: 'relative', height: 84, overflow: 'hidden', borderRadius: 8 }}>
                         <Thumb file={file} token={token} />
                         {file.favorite && <StarFilled style={{ position: 'absolute', top: 6, right: 6, fontSize: 12, color: '#fff', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.4))' }} />}
@@ -148,7 +198,7 @@ export default function Files() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {visible.map((file) => (
-                    <div key={file.id} onClick={() => openDetail(file)} onContextMenu={(event) => openMenu(event, file)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, fontSize: 12.5, background: withAlpha(token.colorBgContainer, 0.2) }}>
+                    <div key={file.id} {...fileActions(file)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', borderRadius: 8, fontSize: 12.5, background: withAlpha(token.colorBgContainer, 0.2) }}>
                       <div style={{ width: 36, height: 24, flex: 'none', overflow: 'hidden', borderRadius: 4 }}><Thumb file={file} token={token} small /></div>
                       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
                       <span style={{ width: 46, fontSize: 11, color: token.colorTextTertiary }}>{file.kind}</span>
@@ -166,17 +216,19 @@ export default function Files() {
           </main>
         </div>
       </div>
-      {menu && menuItems && (
+      {menu && menuItems && createPortal(
         <>
-          <div onClick={() => setMenu(null)} onContextMenu={(event) => { event.preventDefault(); setMenu(null); }} style={{ position: 'fixed', inset: 0, zIndex: 30 }} />
-          <div style={{ position: 'fixed', top: menu.y, left: menu.x, zIndex: 31, minWidth: 176, padding: 4, background: withAlpha(token.colorBgElevated, 0.94), border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 10, boxShadow: token.boxShadowSecondary, backdropFilter: 'blur(20px) saturate(180%)' }}>
-            {menuItems.map((item) => (
-              <button key={item.key} type="button" onClick={item.run} style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '7px 9px', border: 0, borderRadius: 7, background: 'transparent', color: item.danger ? token.colorError : token.colorText, fontSize: 12.5, textAlign: 'left', cursor: 'pointer' }}>
+          <div onClick={closeMenu} onContextMenu={(event) => { event.preventDefault(); closeMenu(); }} style={{ position: 'fixed', inset: 0, zIndex: token.zIndexPopupBase }} />
+          <div className="file-context-menu" role="menu" aria-label="文件操作" onKeyDown={onMenuKey} style={{ position: 'fixed', top: menu.y, left: menu.x, zIndex: token.zIndexPopupBase + 1, minWidth: 176, padding: 4, background: withAlpha(token.colorBgElevated, 0.94), border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 10, boxShadow: token.boxShadowSecondary, backdropFilter: 'blur(20px) saturate(180%)' }}>
+            {menuItems.map((item, index) => (
+              <button key={item.key} type="button" role="menuitem" tabIndex={-1} autoFocus={index === 0}
+                onClick={() => { closeMenu(); item.run(); }} style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '7px 9px', border: 0, borderRadius: 7, background: 'transparent', color: item.danger ? 'var(--lg-danger-text)' : token.colorText, fontSize: 12.5, textAlign: 'left', cursor: 'pointer' }}>
                 {item.icon}{item.label}
               </button>
             ))}
           </div>
-        </>
+        </>,
+        document.body,
       )}
       <Modal open={!!current} title="文件详情" width={468} onCancel={() => setActiveId(null)} styles={{ content: { borderRadius: 16 } }} footer={[<Button key="fav" icon={current?.favorite ? <StarFilled /> : <StarOutlined />} onClick={() => current && toggleFav(current.id)}>{current?.favorite ? '取消收藏' : '收藏'}</Button>, <Button key="cancel" onClick={() => setActiveId(null)}>取消</Button>, <Button key="save" type="primary" onClick={save}>保存</Button>]}>
         {current && (

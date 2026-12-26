@@ -30,6 +30,14 @@ export function sliderSpring(root: HTMLElement): () => void {
   let raf = 0;
   let last = 0;
   let windowBound = false;
+  let dragObserver: MutationObserver | undefined;
+
+  const isHeld = (state: HandleState) => {
+    for (const active of pressed.values()) {
+      if (active === state) return true;
+    }
+    return false;
+  };
 
   const isDisabled = () => root.classList.contains('ant-slider-disabled');
 
@@ -47,12 +55,26 @@ export function sliderSpring(root: HTMLElement): () => void {
     last = now;
     let alive = false;
     states.forEach((st) => {
-      if (!st.el.isConnected) {
+      if (!st.el.isConnected || !root.contains(st.el)) {
+        pressed.forEach((active, id) => {
+          if (active === st) pressed.delete(id);
+        });
+        if (!pressed.size) unbindWindow();
+        st.el.style.removeProperty('--lg-slider-scale');
+        delete st.el.dataset.lgSliderActive;
         states.delete(st.el);
         return;
       }
-      if (st.spring.step(dt)) alive = true;
-      st.el.style.setProperty('--lg-slider-scale', String(st.spring.value));
+      const moving = st.spring.step(dt);
+      alive ||= moving;
+      const value = String(st.spring.value);
+      if (st.el.style.getPropertyValue('--lg-slider-scale') !== value) {
+        st.el.style.setProperty('--lg-slider-scale', value);
+      }
+      if (!moving && st.spring.target === 1) {
+        st.el.style.removeProperty('--lg-slider-scale');
+        states.delete(st.el);
+      }
     });
     raf = alive ? requestAnimationFrame(frame) : 0;
   }
@@ -92,6 +114,7 @@ export function sliderSpring(root: HTMLElement): () => void {
     const st = pressed.get(pointerId);
     if (!st) return;
     pressed.delete(pointerId);
+    if (isHeld(st)) return;
     delete st.el.dataset.lgSliderActive;
     st.spring.target = 1;
     if (!pressed.size) unbindWindow();
@@ -105,6 +128,14 @@ export function sliderSpring(root: HTMLElement): () => void {
   function bindWindow() {
     if (windowBound) return;
     windowBound = true;
+    // A held spring may already be at rest. Recheck it when a range thumb
+    // is removed, or the slider is disabled without a final pointerup.
+    dragObserver = new MutationObserver(() => {
+      pressed.forEach((state, id) => {
+        if (isDisabled() || !usable(state.el) || !root.contains(state.el)) release(id);
+      });
+    });
+    dragObserver.observe(root, { childList: true, subtree: true, attributeFilter: ['class'] });
     window.addEventListener('blur', onBlur);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -113,6 +144,8 @@ export function sliderSpring(root: HTMLElement): () => void {
   function unbindWindow() {
     if (!windowBound) return;
     windowBound = false;
+    dragObserver?.disconnect();
+    dragObserver = undefined;
     window.removeEventListener('blur', onBlur);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerUp);
@@ -120,6 +153,8 @@ export function sliderSpring(root: HTMLElement): () => void {
 
   const press = (el: HTMLElement, pointerId: number) => {
     const st = getState(el);
+    // A reused pointer id must not leave the old thumb enlarged.
+    if (pressed.has(pointerId) && pressed.get(pointerId) !== st) release(pointerId);
     pressed.set(pointerId, st);
     el.dataset.lgSliderActive = '';
     st.spring.target = PRESS_SCALE;
@@ -130,6 +165,8 @@ export function sliderSpring(root: HTMLElement): () => void {
   // 非拖动交互：弹起一点再由弹簧落回 1，低阻尼自然带过冲
   const pulse = (el: HTMLElement) => {
     const st = getState(el);
+    // A keyboard pulse or a second rail tap must not release a held thumb.
+    if (isHeld(st)) return;
     // 以速度脉冲反馈点击，避免重复按键时尺寸瞬跳。
     st.spring.velocity = Math.min(Math.max(st.spring.velocity, 0) + 5, 7);
     st.spring.target = 1;

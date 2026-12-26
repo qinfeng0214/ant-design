@@ -110,6 +110,25 @@ describe('Splitter', () => {
   });
 
   describe('onDraggerDoubleClick', () => {
+    it('allows another drag within 300ms of resizing', async () => {
+      const onResizeStart = jest.fn();
+      const { container } = render(<SplitterDemo onResizeStart={onResizeStart} />);
+      await resizeSplitter();
+      const dragger = container.querySelector('.ant-splitter-bar-dragger')!;
+
+      fireEvent.mouseDown(dragger);
+      const move = createEvent.mouseMove(dragger);
+      Object.defineProperty(move, 'pageX', { value: 20 });
+      fireEvent(dragger, move);
+      fireEvent.mouseUp(dragger);
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      fireEvent.mouseDown(dragger);
+      expect(onResizeStart).toHaveBeenCalledTimes(2);
+      fireEvent.mouseUp(dragger);
+    });
+
     it('should trigger onDraggerDoubleClick when clicking within 300ms', () => {
       const onDraggerDoubleClick = jest.fn();
       const { container } = render(

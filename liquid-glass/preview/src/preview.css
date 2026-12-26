@@ -689,6 +689,15 @@ html:root .docs :is(.topbar, .sidenav).lg-glass {
   background-color: var(--doc-surface-soft);
   border: 0 !important;
 }
+/* Keep the sticky docs header out of live refraction as demos change. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency) .docs .topbar.lg-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--paper) !important;
+  }
+}
+
 html:root .docs .topbar.lg-glass {
   border-bottom: 1px solid var(--doc-border) !important;
 }
@@ -699,6 +708,9 @@ html:root .docs .sidenav.lg-glass {
 }
 
 html:root .docs .sidenav.lg-glass {
+  /* Both paper tokens are opaque. Avoid repainting the page behind the index. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   background: var(--paper) !important;
 }
 .docs .sidenav .search {
@@ -729,4 +741,12 @@ html:root .docs .sidenav.lg-glass {
   border: 1px solid var(--doc-border);
   background: var(--soft);
   isolation: isolate;
+}
+.file-context-menu [role="menuitem"]:is(:hover, :focus-visible) {
+  background: var(--lg-selection) !important;
+}
+#files [role="button"]:focus-visible,
+.file-context-menu [role="menuitem"]:focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: -2px;
 }

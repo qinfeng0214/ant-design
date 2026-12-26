@@ -47,8 +47,10 @@ export function switchSpring(root: HTMLElement): () => void {
   const paint = (): void => {
     // 初速约 ω·distance（ω=20），除数留余量让峰值停在 0.7 左右，不长期顶着上限
     const norm = Math.min(Math.abs(spring.velocity) / Math.max(distance * 28, 1), 1);
-    root.style.setProperty(X_VAR, `${spring.value.toFixed(2)}px`);
-    root.style.setProperty(SX_VAR, (1 + norm * STRETCH).toFixed(3));
+    const x = `${spring.value.toFixed(2)}px`;
+    const stretch = (1 + norm * STRETCH).toFixed(3);
+    if (root.style.getPropertyValue(X_VAR) !== x) root.style.setProperty(X_VAR, x);
+    if (root.style.getPropertyValue(SX_VAR) !== stretch) root.style.setProperty(SX_VAR, stretch);
   };
 
   /** 停下并归位：禁用 / loading 在中途接管时走这里 */
@@ -63,7 +65,13 @@ export function switchSpring(root: HTMLElement): () => void {
 
   const tick = (now: number): void => {
     frame = 0;
-    const dt = Math.min((now - last) / 1000, 0.1);
+    // A resumed webview can deliver the next frame long after the
+    // original spring would have stopped. Do not replay stale travel.
+    if (now - last > 350) {
+      settle();
+      return;
+    }
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
     last = now;
     const moving =
       spring.step(dt) &&
@@ -92,6 +100,7 @@ export function switchSpring(root: HTMLElement): () => void {
 
     distance = measure(root);
     if (distance <= 0) {
+      settle();
       return;
     }
     // checked 时基座右移（RTL 下左移），位移取反才能从原位出发

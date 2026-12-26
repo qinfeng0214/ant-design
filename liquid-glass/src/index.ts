@@ -13,3 +13,5 @@ export {
   type LiquidGlassAppearance,
   type LiquidGlassVariant,
 } from './theme';
+export { LiquidGlassTour, type LiquidGlassTourProps } from './LiquidGlassTour';
+export { LiquidGlassRate } from './LiquidGlassRate';

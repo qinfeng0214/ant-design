@@ -18,7 +18,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist", "CHANGELOG.md", "LICENSE"
+    "dist", "scripts/patch-splitter.mjs", "CHANGELOG.md", "LICENSE"
   ],
   "sideEffects": [
     "**/*.css"
@@ -27,6 +27,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "prepare": "node scripts/patch-splitter.mjs",
     "build": "node build.mjs",
     "prepack": "npm run build"
   },
@@ -38,7 +39,7 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "antd": "^6.7.4",
+    "antd": "6.7.4",
     "esbuild": "^0.28.2",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",

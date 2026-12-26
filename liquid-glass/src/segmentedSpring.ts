@@ -59,13 +59,20 @@ export function segmentedSpring(root: HTMLElement): () => void {
   let syncAnimate = false;
   let last = 0;
 
+  // Most horizontal moves leave the height and vertical offset unchanged.
+  const writePosition = (name: string, value: string) => {
+    if (root.style.getPropertyValue(name) !== value) {
+      root.style.setProperty(name, value);
+    }
+  };
+
   const write = () => {
     const w = clamp(sw.value, 0, trackW);
     const h = clamp(sh.value, 0, trackH);
-    root.style.setProperty('--lg-seg-x', `${clamp(sx.value, 0, trackW - w).toFixed(2)}px`);
-    root.style.setProperty('--lg-seg-y', `${clamp(sy.value, 0, trackH - h).toFixed(2)}px`);
-    root.style.setProperty('--lg-seg-w', `${w.toFixed(2)}px`);
-    root.style.setProperty('--lg-seg-h', `${h.toFixed(2)}px`);
+    writePosition('--lg-seg-x', `${clamp(sx.value, 0, trackW - w).toFixed(2)}px`);
+    writePosition('--lg-seg-y', `${clamp(sy.value, 0, trackH - h).toFixed(2)}px`);
+    writePosition('--lg-seg-w', `${w.toFixed(2)}px`);
+    writePosition('--lg-seg-h', `${h.toFixed(2)}px`);
   };
 
   const aim = (next: Box) => {

@@ -87,12 +87,13 @@ export function InputDemo() {
       <Input.Search
         allowClear
         value={keyword}
+        aria-label="搜索文件名"
         placeholder="搜索文件名"
         onChange={(event) => setKeyword(event.target.value)}
-        onSearch={(value) => setKeyword(value)}
+        onSearch={(value) => setKeyword(value.trim())}
         style={{ marginTop: 12 }}
       />
-      <div style={{ marginTop: 8, fontSize: 12, color: token.colorTextSecondary }}>
+      <div role="status" style={{ marginTop: 8, fontSize: 12, color: token.colorTextSecondary }}>
         {keyword.trim() ? `找到 ${results.length} 个文件` : `共 ${files.length} 个文件`}
       </div>
       <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -109,6 +110,7 @@ export function InputDemo() {
         maxLength={30}
         value={note}
         onChange={(event) => setNote(event.target.value)}
+        aria-label="导出备注"
         placeholder="为本次导出添加备注"
         style={{ marginTop: 12 }}
       />
@@ -120,7 +122,7 @@ export function InputNumberDemo() {
   const { token } = theme.useToken();
   const [qty, setQty] = useState(2);
   const [price, setPrice] = useState(149.9);
-  const total = (qty ?? 0) * (price ?? 0);
+  const total = (qty ?? 0) * Math.round((price ?? 0) * 100) / 100;
   const panel = { maxWidth: 800, margin: '0 auto', color: token.colorText };
   return (
     <div style={panel}>
@@ -136,6 +138,9 @@ export function InputNumberDemo() {
             max={99}
             precision={0}
             suffix="件"
+            aria-label="数量"
+            aria-valuetext={qty == null ? undefined : `${qty} 件`}
+            inputMode="numeric"
             value={qty}
             onChange={setQty}
             style={{ width: '100%' }}
@@ -148,6 +153,9 @@ export function InputNumberDemo() {
             step={10}
             precision={2}
             prefix="¥"
+            aria-label="单价"
+            aria-valuetext={price == null ? undefined : `${price.toFixed(2)} 元`}
+            inputMode="decimal"
             value={price}
             onChange={setPrice}
             style={{ width: '100%' }}
@@ -164,7 +172,7 @@ export function InputNumberDemo() {
           gap: 8,
         }}
       >
-        <span style={{ fontSize: 22, fontWeight: 600 }}>
+        <span role="status" aria-atomic="true" style={{ fontSize: 22, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
           ¥ {total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
         </span>
         <span style={{ fontSize: 12, color: token.colorTextSecondary }}>
@@ -196,6 +204,7 @@ export function DatePickerDemo() {
           <div style={{ flex: '1 1 260px' }}>
             <div style={{ fontSize: 12, marginBottom: 6 }}>报表周期</div>
             <DatePicker.RangePicker
+              aria-label="项目日期范围"
               presets={presets}
               value={range}
               onChange={setRange}
@@ -206,6 +215,7 @@ export function DatePickerDemo() {
           <div style={{ flex: '1 1 200px' }}>
             <div style={{ fontSize: 12, marginBottom: 6 }}>交付日期</div>
             <DatePicker
+              aria-label="交付日期"
               value={due}
               onChange={setDue}
               format="YYYY年M月D日"
@@ -249,8 +259,12 @@ export function TimePickerDemo() {
           <div style={{ flex: '1 1 160px' }}>
             <div style={{ fontSize: 12, marginBottom: 6 }}>开始</div>
             <TimePicker
+              aria-label="会议开始时间"
               value={start}
-              onChange={setStart}
+              onChange={(next) => {
+                setStart(next);
+                if (next && end && !end.isAfter(next, 'minute')) setEnd(null);
+              }}
               format="HH:mm"
               minuteStep={5}
               allowClear
@@ -260,6 +274,7 @@ export function TimePickerDemo() {
           <div style={{ flex: '1 1 160px' }}>
             <div style={{ fontSize: 12, marginBottom: 6 }}>结束</div>
             <TimePicker
+              aria-label="会议结束时间"
               value={end}
               onChange={setEnd}
               format="HH:mm"
@@ -273,7 +288,7 @@ export function TimePickerDemo() {
         <div style={{ marginTop: 10, fontSize: 12, color: token.colorTextSecondary }}>
           {minutes > 0
             ? `会议时长 ${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`
-            : '结束时间需晚于开始时间'}
+            : '请选择晚于开始时间的结束时间'}
         </div>
       </div>
     </ConfigProvider>
@@ -283,7 +298,9 @@ export function TimePickerDemo() {
 export function CalendarDemo() {
   const { token } = theme.useToken();
   const [value, setValue] = useState(() => dayjs());
-  const [done, setDone] = useState({});
+  const [byDate, setByDate] = useState({});
+  const day = value.format('YYYY-MM-DD');
+  const done = byDate[day] ?? {};
   const tasks = [
     { id: '版本评审', time: '09:30' },
     { id: '客户回访', time: '14:00' },
@@ -309,7 +326,7 @@ export function CalendarDemo() {
             style={{ flex: '1 1 240px', maxWidth: 360, minWidth: 0 }}
           />
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 500 }}>{value.format('M月D日')} 排期</div>
+            <div role="status" style={{ fontSize: 13, fontWeight: 500 }}>{value.format('M月D日')} 排期</div>
             <div style={{ maxHeight: 176, overflow: 'auto', marginTop: 8 }}>
               {tasks.map((task) => (
                 <div
@@ -335,7 +352,12 @@ export function CalendarDemo() {
                   <Button
                     size="small"
                     type="text"
-                    onClick={() => setDone((prev) => ({ ...prev, [task.id]: !prev[task.id] }))}
+                    aria-pressed={!!done[task.id]}
+                    aria-label={`${task.id}完成状态`}
+                    onClick={() => setByDate((prev) => ({
+                      ...prev,
+                      [day]: { ...prev[day], [task.id]: !prev[day]?.[task.id] },
+                    }))}
                   >
                     {done[task.id] ? '已完成' : '完成'}
                   </Button>
@@ -359,26 +381,59 @@ export function TableDemo() {
     { key: '5', name: '发布清单.xlsx', size: '0.8 MB', status: '失败' },
   ];
   const [rows, setRows] = useState(initial);
+  const [removedRows, setRemovedRows] = useState([]);
+  const undo = () => {
+    const removed = removedRows.at(-1);
+    if (!removed) return;
+    const remaining = new Set(rows.map((row) => row.key));
+    remaining.add(removed.key);
+    setRows(initial.filter((item) => remaining.has(item.key)));
+    setRemovedRows((previous) => previous.slice(0, -1));
+  };
   const colors = { 已完成: 'success', 处理中: 'processing', 待审核: 'warning', 失败: 'error' };
   const columns = [
-    { title: '文件', dataIndex: 'name' },
-    { title: '大小', dataIndex: 'size', width: 100 },
+    {
+      title: '文件',
+      dataIndex: 'name',
+      render: (name) => (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+          <FileTextOutlined style={{ color: token.colorTextSecondary }} />{name}
+        </span>
+      ),
+    },
+    {
+      title: '大小',
+      dataIndex: 'size',
+      width: 110,
+      align: 'right',
+      sorter: (a, b) => parseFloat(a.size) - parseFloat(b.size),
+    },
     {
       title: '状态',
+      align: 'center',
       dataIndex: 'status',
       width: 100,
-      render: (status) => <Tag color={colors[status]}>{status}</Tag>,
+      render: (status) => (
+        <Tag variant="filled" color={colors[status]} style={{ marginInlineEnd: 0 }}>
+          {status}
+        </Tag>
+      ),
     },
     {
       title: '操作',
-      width: 90,
+      align: 'center',
+      width: 100,
       render: (_, row) => (
         <Button
           type="link"
           danger
           size="small"
           icon={<DeleteOutlined />}
-          onClick={() => setRows((prev) => prev.filter((item) => item.key !== row.key))}
+          aria-label={`移除 ${row.name}`}
+          onClick={() => {
+            setRemovedRows((previous) => [...previous, row]);
+            setRows((prev) => prev.filter((item) => item.key !== row.key));
+          }}
         >
           移除
         </Button>
@@ -391,10 +446,12 @@ export function TableDemo() {
       <div style={panel}>
         <div style={{ fontSize: 14, fontWeight: 600 }}>表格 Table</div>
         <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 4 }}>
-          移除文件后，可通过「恢复示例」重置列表。
+          点击大小排序，可按顺序逐次撤销移除。
         </div>
         <Table
+          aria-label="文件清单"
           rowKey="key"
+          rowSelection={{ columnWidth: 40 }}
           dataSource={rows}
           columns={columns}
           pagination={false}
@@ -413,8 +470,11 @@ export function TableDemo() {
             color: token.colorTextSecondary,
           }}
         >
-          <span>{rows.length ? `剩余 ${rows.length} 个文件` : '清单已清空'}</span>
-          <Button type="link" size="small" onClick={() => setRows(initial)}>
+          <span role="status">
+            {rows.length ? `剩余 ${rows.length} 个文件` : '清单已清空'}
+            {removedRows.length > 0 && <Button type="link" size="small" onClick={undo}>撤销移除</Button>}
+          </span>
+          <Button type="link" size="small" onClick={() => { setRows(initial); setRemovedRows([]); }}>
             恢复示例
           </Button>
         </div>
@@ -439,7 +499,9 @@ export function FormDemo() {
           form={form}
           layout="vertical"
           requiredMark="optional"
+          scrollToFirstError={{ focus: true, block: 'nearest' }}
           style={{ marginTop: 12, maxWidth: 420 }}
+          onValuesChange={() => setSaved(null)}
           onFinish={setSaved}
         >
           <Form.Item
@@ -513,6 +575,7 @@ export function SelectDemo() {
         搜索并指派协作者，最多 3 人，可随时清空。
       </div>
       <Select
+        maxTagCount="responsive"
         mode="multiple"
         maxCount={3}
         allowClear
@@ -521,6 +584,7 @@ export function SelectDemo() {
         value={members}
         onChange={setMembers}
         options={options}
+        aria-label="选择协作者"
         placeholder="搜索姓名或角色"
         style={{ width: '100%', marginTop: 12 }}
       />
@@ -574,12 +638,13 @@ export function SwitchDemo() {
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <div>
-            <div style={{ fontSize: 13 }}>{row.title}</div>
+          <div style={{ opacity: row.disabled ? 0.72 : 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>{row.title}</div>
             <div style={{ fontSize: 12, color: token.colorTextSecondary }}>{row.desc}</div>
           </div>
           <Switch
             aria-label={row.title}
+            aria-description={row.desc}
             size={row.small ? 'small' : undefined}
             checked={settings[row.key]}
             disabled={row.disabled}
@@ -609,12 +674,16 @@ export function SliderDemo() {
       <div style={{ marginTop: 22 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
           <span>压缩质量</span>
-          <span style={{ color: token.colorTextSecondary }}>{formatPercent(quality)}</span>
+          <output style={{ color: token.colorText, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+            {formatPercent(quality)}
+          </output>
         </div>
         <Slider
           min={40}
           max={100}
           step={0.1}
+          ariaLabelForHandle="压缩质量"
+          ariaValueTextFormatterForHandle={formatPercent}
           value={quality}
           onChange={setQuality}
           tooltip={{ formatter: formatPercent }}
@@ -633,6 +702,8 @@ export function SliderDemo() {
           min={20}
           max={100}
           step={0.1}
+          ariaValueTextFormatterForHandle={[formatPercent, formatPercent]}
+          ariaLabelForHandle={['最小输出尺寸', '最大输出尺寸']}
           value={range}
           onChange={setRange}
           tooltip={{ formatter: formatPercent }}
@@ -674,10 +745,11 @@ export function SegmentedDemo() {
       <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 4 }}>
         切换视图与尺寸，内容会即时更新。
       </div>
-      <Segmented block value={view} onChange={setView} options={views} style={{ marginTop: 12 }} />
-      <div style={{ marginTop: 10, fontSize: 13 }}>{detail[view]}</div>
+      <Segmented aria-label="视图布局" block value={view} onChange={setView} options={views} style={{ marginTop: 12 }} />
+      <div role="status" style={{ marginTop: 12, fontSize: 13, color: token.colorTextSecondary }}>{detail[view]}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 14, alignItems: 'center' }}>
         <Segmented
+          aria-label="控件尺寸"
           value={size}
           onChange={setSize}
           options={[
@@ -687,6 +759,7 @@ export function SegmentedDemo() {
           ]}
         />
         <Segmented
+          aria-label="内容密度"
           size={size}
           shape="round"
           value={density}

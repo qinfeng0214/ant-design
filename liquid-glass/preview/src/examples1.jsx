@@ -1,3 +1,4 @@
+import { LiquidGlassRate as Rate } from '../../src';
 import { useEffect, useRef, useState } from 'react';
 import {
   AutoComplete,
@@ -11,7 +12,6 @@ import {
   Mentions,
   Pagination,
   Radio,
-  Rate,
   Tabs,
   Tag,
   Transfer,
@@ -74,10 +74,17 @@ export function AutoCompleteDemo() {
     <div style={card}>
       <div style={{ fontWeight: 600, marginBottom: 12 }}>素材检索</div>
       <AutoComplete
+        aria-label="搜索素材"
+        autoComplete="off"
         value={text}
         options={options}
-        onChange={setText}
+        onChange={(v) => {
+          setStatus('');
+          setText(v);
+          if (v !== picked) setPicked('');
+        }}
         onSelect={(v) => setPicked(v)}
+        onClear={() => setPicked('')}
         allowClear
         prefix={<SearchOutlined />}
         placeholder="输入文件名或标签"
@@ -86,12 +93,23 @@ export function AutoCompleteDemo() {
       />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         {['人像', '风光', '春季外拍'].map((t) => (
-          <Tag key={t} style={{ cursor: 'pointer' }} onClick={() => setText(t)}>
+          <Button
+            key={t}
+            type="text"
+            size="small"
+            aria-pressed={text === t}
+            style={{ borderRadius: 14, background: text === t ? 'var(--lg-selection)' : token.colorFillQuaternary }}
+            onClick={() => {
+              setPicked('');
+              setStatus('');
+              setText(t);
+            }}
+          >
             {t}
-          </Tag>
+          </Button>
         ))}
       </div>
-      <div style={{ ...hint, marginTop: 10 }}>
+      <div role="status" style={{ ...hint, marginTop: 10 }}>
         {picked
           ? `已定位：${picked}`
           : q
@@ -172,8 +190,9 @@ export function CascaderDemo() {
     <div style={card}>
       <div style={{ fontWeight: 600, marginBottom: 12 }}>导出预设</div>
       <Cascader
+        aria-label="选择导出预设"
         value={path}
-        onChange={setPath}
+        onChange={(next) => setPath(next ?? [])}
         options={options}
         allowClear
         placeholder="选择导出预设"
@@ -237,12 +256,18 @@ export function CheckboxDemo() {
         <Checkbox
           indeterminate={checked.length > 0 && checked.length < available.length}
           checked={checked.length === available.length}
-          onChange={(e) => setChecked(e.target.checked ? available : [])}
+          onChange={(e) => {
+            setChecked(e.target.checked ? available : []);
+            setStatus('');
+          }}
         >
           全选
         </Checkbox>
       </div>
-      <Checkbox.Group value={checked} onChange={setChecked} style={{ width: '100%' }}>
+      <Checkbox.Group value={checked} onChange={(next) => {
+        setChecked(next);
+        setStatus('');
+      }} style={{ width: '100%' }}>
         <div style={{ display: 'grid', gap: 8 }}>
           {items.map((item) => (
             <Checkbox
@@ -253,12 +278,12 @@ export function CheckboxDemo() {
                 padding: '10px 12px',
                 border: `1px solid ${checked.includes(item.value) ? token.colorPrimaryBorder : token.colorBorderSecondary}`,
                 borderRadius: token.borderRadius,
-                background: checked.includes(item.value) ? token.colorPrimaryBg : undefined,
+                background: checked.includes(item.value) ? 'var(--lg-selection)' : undefined,
               }}
             >
               <span style={{ display: 'inline-flex', flexDirection: 'column' }}>
                 <span>{item.label}</span>
-                <span style={{ ...hint, fontWeight: 400 }}>{item.desc}</span>
+                <span style={{ ...hint, fontWeight: 400, color: checked.includes(item.value) ? 'var(--lg-selection-text)' : hint.color }}>{item.desc}</span>
               </span>
             </Checkbox>
           ))}
@@ -293,6 +318,22 @@ export function ColorPickerDemo() {
   const [primary, setPrimary] = useState('#1677ff');
   const [accent, setAccent] = useState('#fa8c16');
   const [applied, setApplied] = useState(false);
+  const [expanded, setExpanded] = useState(null);
+  const triggerProps = (key) => ({
+    role: 'button',
+    tabIndex: 0,
+    'aria-expanded': expanded === key,
+    onOpenChange: (open) => setExpanded((current) => {
+      if (open) return key;
+      return current === key ? null : current;
+    }),
+    onKeyDown: (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (!event.repeat) event.currentTarget.click();
+      }
+    },
+  });
   const hint = { color: token.colorTextTertiary, fontSize: 12 };
   const card = {
     width: '100%',
@@ -316,6 +357,8 @@ export function ColorPickerDemo() {
       <div style={{ fontWeight: 600, marginBottom: 12 }}>画册封面配色</div>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
         <ColorPicker
+          {...triggerProps('primary')}
+          aria-label="封面主色"
           value={primary}
           onChange={(c) => {
             setPrimary(c.toHexString());
@@ -324,9 +367,48 @@ export function ColorPickerDemo() {
           disabledAlpha
           showText
           format="hex"
-          presets={presets}
+          panelRender={(_, { components: { Picker } }) => (
+            <>
+              <Picker />
+              <div style={{ width: 'min(234px, calc(100vw - 56px))', marginTop: 12, borderTop: `1px solid ${token.colorSplit}` }}>
+                {presets.map(({ label, colors }) => (
+                  <details key={label} open style={{ paddingTop: 8 }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 12 }}>{label}</summary>
+                    <div style={{ display: 'flex', gap: 8, paddingBlock: 6 }}>
+                      {colors.map((hex) => {
+                        const active = primary.toLowerCase() === hex;
+                        return (
+                          <button
+                            key={hex}
+                            type="button"
+                            aria-label={`${label} ${hex}`}
+                            aria-pressed={active}
+                            onClick={() => { setPrimary(hex); setApplied(false); }}
+                            style={{
+                              width: 24,
+                              height: 24,
+                              padding: 0,
+                              cursor: 'pointer',
+                              borderRadius: 7,
+                              background: hex,
+                              border: `1px solid ${token.colorSplit}`,
+                              color: ['#13c2c2', '#8c8c8c', '#d9d9d9'].includes(hex) ? '#111' : '#fff',
+                            }}
+                          >
+                            {active ? '✓' : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </>
+          )}
         />
         <ColorPicker
+          {...triggerProps('accent')}
+          aria-label="封面强调色"
           value={accent}
           onChange={(c) => {
             setAccent(c.toHexString());
@@ -418,13 +500,14 @@ export function MentionsDemo() {
       ),
     },
   ];
-  const mentioned = [...new Set(Mentions.getMentions(text).map((m) => m.value))];
+  const mentioned = [...new Set(Mentions.getMentions(text).map((m) => m.value.trim()).filter(Boolean))];
   return (
     <div style={card}>
       <div style={{ fontWeight: 600, marginBottom: 12 }}>批注 · @提及</div>
       <Mentions
+        aria-label="输入评论并提及成员"
         value={text}
-        onChange={setText}
+        onChange={(next) => { setText(next); setSent(''); }}
         prefix="@"
         options={people}
         autoSize={{ minRows: 3, maxRows: 5 }}
@@ -454,6 +537,7 @@ export function MentionsDemo() {
         <Button
           type="primary"
           size="small"
+          className="lg-comment-send"
           disabled={!text.trim() || text.length > 180}
           onClick={() => {
             setSent(`已发送，提及 ${mentioned.length} 人`);
@@ -495,7 +579,7 @@ export function RadioDemo() {
       <div style={{ fontWeight: 600, marginBottom: 12 }}>交付设置</div>
       <Radio.Group
         value={quality}
-        onChange={(e) => setQuality(e.target.value)}
+        onChange={(e) => { setQuality(e.target.value); setStatus(''); }}
         style={{ width: '100%' }}
       >
         <div style={{ display: 'grid', gap: 8 }}>
@@ -509,12 +593,12 @@ export function RadioDemo() {
                 padding: '10px 12px',
                 border: `1px solid ${quality === q.value ? token.colorPrimaryBorder : token.colorBorderSecondary}`,
                 borderRadius: token.borderRadius,
-                background: quality === q.value ? token.colorPrimaryBg : undefined,
+                background: quality === q.value ? 'var(--lg-selection)' : undefined,
               }}
             >
               <span style={{ display: 'inline-flex', flexDirection: 'column' }}>
                 <span>{q.title}</span>
-                <span style={{ ...hint, fontWeight: 400 }}>{q.desc}</span>
+                <span style={{ ...hint, fontWeight: 400, color: quality === q.value ? 'var(--lg-selection-text)' : hint.color }}>{q.desc}</span>
               </span>
             </Radio>
           ))}
@@ -524,7 +608,7 @@ export function RadioDemo() {
         <span style={hint}>长边</span>
         <Radio.Group
           value={size}
-          onChange={(e) => setSize(e.target.value)}
+          onChange={(e) => { setSize(e.target.value); setStatus(''); }}
           optionType="button"
           buttonStyle="solid"
           options={[
@@ -581,11 +665,14 @@ export function RateDemo() {
   return (
     <div style={card}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>预设评分</div>
-      <div style={{ ...hint, marginBottom: 10 }}>为“春季外拍 · 柔光人像”打分，支持半星</div>
+      <div style={{ ...hint, marginBottom: 10 }}>为“春季外拍 · 柔光人像”打分，点左半颗选半星，方向键可微调</div>
       <Rate
+        aria-label="样片评分"
+        style={{ fontSize: 22, letterSpacing: 1 }}
         value={score}
-        onChange={setScore}
+        onChange={(next) => { setHover(0); setScore(next); setStatus(''); }}
         onHoverChange={setHover}
+        onBlur={() => setHover(0)}
         allowHalf
         allowClear
         tooltips={labels}
@@ -607,13 +694,14 @@ export function RateDemo() {
         <Button
           size="small"
           onClick={() => {
+            setHover(0);
             setScore(0);
             setStatus('');
           }}
         >
           重置
         </Button>
-        <span style={hint}>{status || '评分会同步给交付负责人'}</span>
+        <span style={hint} role="status">{status || '评分会同步给交付负责人'}</span>
       </div>
     </div>
   );
@@ -621,6 +709,7 @@ export function RateDemo() {
 
 export function TransferDemo() {
   const { token } = theme.useToken();
+  const [selectedKeys, setSelectedKeys] = useState([]);
   const [targetKeys, setTargetKeys] = useState(['f2', 'f5']);
   const hint = { color: token.colorTextTertiary, fontSize: 12 };
   const card = {
@@ -652,11 +741,13 @@ export function TransferDemo() {
         <Transfer
           dataSource={data}
           targetKeys={targetKeys}
-          onChange={setTargetKeys}
+          selectedKeys={selectedKeys}
+          onSelectChange={(left, right) => setSelectedKeys([...left, ...right])}
+          onChange={(next) => { setTargetKeys(next); setSelectedKeys([]); }}
           titles={['待选素材', '导出队列']}
           showSearch={{ placeholder: '搜索素材' }}
           actions={['加入', '移出']}
-          styles={{ section: { width: 210, height: 260 } }}
+          styles={{ section: { flex: '1 1 220px', minWidth: 172, height: 272 } }}
           render={(item) => (
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, minWidth: 0 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -680,7 +771,7 @@ export function TransferDemo() {
         <span style={hint}>
           已选 {targetKeys.length} 项 · 合计 {total.toFixed(1)} MB
         </span>
-        <Button size="small" disabled={!targetKeys.length} onClick={() => setTargetKeys([])}>
+        <Button size="small" disabled={!targetKeys.length} onClick={() => { setTargetKeys([]); setSelectedKeys([]); }}>
           清空队列
         </Button>
       </div>
@@ -736,8 +827,9 @@ export function TreeSelectDemo() {
     <div style={card}>
       <div style={{ fontWeight: 600, marginBottom: 12 }}>导出范围</div>
       <TreeSelect
+        aria-label="选择导出目录"
         value={value}
-        onChange={setValue}
+        onChange={(next) => { setValue(next); setStatus(''); }}
         treeData={treeData}
         treeCheckable
         showCheckedStrategy={TreeSelect.SHOW_CHILD}
@@ -781,7 +873,8 @@ export function UploadDemo() {
     { uid: '1', name: 'DSC_7024.ARW', status: 'done', size: 24600000, percent: 100 },
     { uid: '2', name: 'DSC_7025.ARW', status: 'done', size: 21300000, percent: 100 },
   ]);
-  const timers = useRef([]);
+  const [sizeError, setSizeError] = useState(false);
+  const timers = useRef(new Set());
   useEffect(() => () => timers.current.forEach(clearInterval), []);
   const hint = { color: token.colorTextTertiary, fontSize: 12 };
   const card = {
@@ -804,18 +897,31 @@ export function UploadDemo() {
       onProgress({ percent });
       if (percent >= 100) {
         clearInterval(timer);
+        timers.current.delete(timer);
         onSuccess({});
       }
     }, 280);
-    timers.current.push(timer);
+    timers.current.add(timer);
+    return {
+      abort() {
+        clearInterval(timer);
+        timers.current.delete(timer);
+      },
+    };
   };
   return (
     <div style={card}>
       <div style={{ fontWeight: 600, marginBottom: 12 }}>上传照片</div>
       <Upload.Dragger
+        aria-label="选择或拖入照片"
         multiple
         accept="image/*,.arw,.tif"
         maxCount={6}
+        beforeUpload={(file, batch) => {
+          const limit = 50 * 1024 * 1024;
+          setSizeError(batch.some((item) => item.size > limit));
+          return file.size <= limit || Upload.LIST_IGNORE;
+        }}
         fileList={fileList}
         onChange={({ fileList: list }) => setFileList(list)}
         customRequest={customRequest}
@@ -823,6 +929,7 @@ export function UploadDemo() {
       >
         <InboxOutlined style={{ fontSize: 28, color: token.colorTextSecondary }} />
         <div style={{ marginTop: 6 }}>点击或拖拽照片到此区域</div>
+        {sizeError && <div role="alert">已跳过超过 50 MB 的文件</div>}
         <div style={hint}>支持 RAW / JPEG / TIFF，单个不超过 50 MB，最多 6 个</div>
       </Upload.Dragger>
       <div
@@ -843,7 +950,7 @@ export function UploadDemo() {
           disabled={!fileList.length}
           onClick={() => {
             timers.current.forEach(clearInterval);
-            timers.current = [];
+            timers.current.clear();
             setFileList([]);
           }}
         >
@@ -924,7 +1031,7 @@ export function DropdownDemo() {
               onClick: ({ key }) => setSort(key),
             }}
           >
-            <Button>
+            <Button aria-haspopup="menu">
               排序 <DownOutlined />
             </Button>
           </Dropdown>
@@ -932,7 +1039,7 @@ export function DropdownDemo() {
             trigger={['click']}
             menu={{ items: actionItems, onClick: ({ key }) => setAction(key) }}
           >
-            <Button aria-label="更多操作">
+            <Button aria-label="更多操作" aria-haspopup="menu">
               更多操作 <DownOutlined />
             </Button>
           </Dropdown>
@@ -1012,6 +1119,7 @@ export function MenuDemo() {
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ flex: '0 0 auto', width: collapsed ? 80 : 220, maxWidth: '100%' }}>
           <Menu
+            aria-label="项目导航"
             mode="inline"
             inlineCollapsed={collapsed}
             selectedKeys={[selected]}
@@ -1093,6 +1201,7 @@ export function PaginationDemo() {
         ))}
       </div>
       <Pagination
+        aria-label="文件分页"
         current={current}
         pageSize={pageSize}
         total={files.length}
@@ -1101,7 +1210,7 @@ export function PaginationDemo() {
         responsive
         showLessItems
         onChange={(page, size) => {
-          setCurrent(page);
+          setCurrent(size === pageSize ? page : Math.floor(((current - 1) * pageSize) / size) + 1);
           setPageSize(size);
         }}
       />
@@ -1167,16 +1276,21 @@ export function TabsDemo() {
     maxHeight: 560,
     overflowY: 'auto',
   };
+  const draftNumber = useRef(0);
   const onEdit = (targetKey, action) => {
+    setSaved('');
     if (action === 'add') {
-      const key = `draft-${Date.now()}`;
+      const key = `draft-${++draftNumber.current}`;
       setTabs([...tabs, { key, label: '未命名', rows: [['说明', '新建的调整副本']] }]);
       setActive(key);
       return;
     }
     const next = tabs.filter((t) => t.key !== targetKey);
     setTabs(next);
-    if (targetKey === active) setActive(next[0]?.key ?? '');
+    if (targetKey === active) {
+      const index = tabs.findIndex((tab) => tab.key === targetKey);
+      setActive((next[index] ?? next[index - 1])?.key ?? 'overview');
+    }
   };
   const items = tabs.map((tab) => ({
     key: tab.key,
@@ -1213,7 +1327,7 @@ export function TabsDemo() {
           保存
         </Button>
       </div>
-      <Tabs type="editable-card" activeKey={active} onChange={setActive} onEdit={onEdit} items={items} />
+      <Tabs type="editable-card" activeKey={active} onChange={(next) => { setActive(next); setSaved(''); }} onEdit={onEdit} items={items} />
       <div style={{ ...hint, minHeight: 18 }}>{saved || '点击 + 新建副本；概览页签不可关闭'}</div>
     </div>
   );

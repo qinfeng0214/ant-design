@@ -43,6 +43,7 @@ export function useGlassInteraction(enabled: boolean): void {
     const queries = DISABLE_QUERIES.map((query) => window.matchMedia(query));
     const isDisabled = () => queries.some((query) => query.matches);
 
+    let disabled = isDisabled();
     let frame = 0;
     let lit: HTMLElement | null = null;
     // 存原始指针坐标，测量放到 rAF 内做，避免每帧强制布局
@@ -54,6 +55,7 @@ export function useGlassInteraction(enabled: boolean): void {
       }
       lit.style.removeProperty('--lg-light-x');
       lit.style.removeProperty('--lg-light-y');
+      lit.style.removeProperty('--lg-edge-x');
       lit.removeAttribute('data-lg-lit');
       lit = null;
     };
@@ -92,20 +94,27 @@ export function useGlassInteraction(enabled: boolean): void {
       if (el !== lit) {
         clearLit();
         lit = el;
+        el.setAttribute('data-lg-lit', '');
       }
-      el.setAttribute('data-lg-lit', '');
-      el.style.setProperty(
+      const setLight = (name: string, value: string) => {
+        if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+      };
+      if (el.classList.contains('ant-btn')) {
+        const fraction = clampPercent(((clientX - rect.left) / rect.width) * 100) / 100;
+        setLight('--lg-edge-x', `${(1 - 2 * fraction).toFixed(2)}px`);
+      }
+      setLight(
         '--lg-light-x',
         `${clampPercent(((clientX - rect.left) / rect.width) * 100).toFixed(2)}%`,
       );
-      el.style.setProperty(
+      setLight(
         '--lg-light-y',
         `${clampPercent(((clientY - rect.top) / rect.height) * 100).toFixed(2)}%`,
       );
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' || isDisabled()) {
+      if (event.pointerType === 'touch' || disabled) {
         reset();
         return;
       }
@@ -124,7 +133,8 @@ export function useGlassInteraction(enabled: boolean): void {
     };
 
     const onPreferenceChange = () => {
-      if (isDisabled()) {
+      disabled = isDisabled();
+      if (disabled) {
         reset();
       }
     };

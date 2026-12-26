@@ -353,8 +353,8 @@ export function useGlassEnvironment(enabled: boolean): void {
         node.closest(GLASS_SELECTOR) !== null);
 
     const onMutation = (records: MutationRecord[]) => {
-      // 每批记录只展开一次采样集，避免每条记录重复分配
-      const sampledList = Array.from(sampled);
+      // Class-only changes (hover, focus and motion) need no subtree scan.
+      let sampledList: Element[] | undefined;
       for (const record of records) {
         if (record.type !== 'childList') {
           // 场景提示可以挂在任意祖先上，必须无条件重算
@@ -374,10 +374,11 @@ export function useGlassEnvironment(enabled: boolean): void {
                 node instanceof Element &&
                 (sampled.has(node) ||
                   node.matches(GLASS_SELECTOR) ||
-                  node.querySelector(GLASS_SELECTOR) !== null ||
+                  (node.childElementCount > 0 && node.querySelector(GLASS_SELECTOR) !== null) ||
                   // 被删的可能是采样点祖先（最外层 <svg>、采样容器）：
                   // 它们已离开文档，只能反查是否包住了采样点，否则命中栈会静默换背景
-                  sampledList.some((el) => node.contains(el))),
+                  (node.childElementCount > 0 &&
+                    (sampledList ??= Array.from(sampled)).some((el) => node.contains(el)))),
             );
         if (touched || isRelevant(record.target)) {
           schedule();

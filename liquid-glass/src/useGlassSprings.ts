@@ -46,25 +46,30 @@ const bindTree = (node: Node): void => {
   if (node.matches(CONTROL_SELECTOR)) {
     bindControl(node as HTMLElement);
   }
-  node.querySelectorAll<HTMLElement>(CONTROL_SELECTOR).forEach(bindControl);
-};
-
-/** 移除子树：被移除节点及其后代里已绑定的控件逐个解绑 */
-const unbindTree = (node: Node): void => {
-  if (!(node instanceof Element) || node.isConnected) return;
-  const releaseControl = (el: Element) => {
-    if (!(el instanceof HTMLElement)) return;
-    bindings.get(el)?.();
-    bindings.delete(el);
-  };
-  releaseControl(node);
-  node.querySelectorAll(CONTROL_SELECTOR).forEach(releaseControl);
+  if (node.childElementCount) {
+    node.querySelectorAll<HTMLElement>(CONTROL_SELECTOR).forEach(bindControl);
+  }
 };
 
 const onMutation = (records: MutationRecord[]): void => {
+  // A popup can remove hundreds of cells at once. Inspect the bound controls
+  // once per batch, including nodes that have already lost their class.
+  const removedElements = bindings.size > 0 && records.some((record) => {
+    for (const node of record.removedNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE) return true;
+    }
+    return false;
+  });
+  if (removedElements) {
+    bindings.forEach((release, control) => {
+      if (!control.isConnected) {
+        release();
+        bindings.delete(control);
+      }
+    });
+  }
   for (const record of records) {
-    record.removedNodes.forEach(unbindTree);
-    record.addedNodes.forEach(bindTree);
+    if (record.addedNodes.length) record.addedNodes.forEach(bindTree);
   }
 };
 

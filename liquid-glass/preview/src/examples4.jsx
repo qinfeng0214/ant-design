@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { LiquidGlassTour } from '../../src';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Avatar,
@@ -23,7 +24,6 @@ import {
   Switch,
   Tag,
   Tooltip,
-  Tour,
   Typography,
   message,
   notification,
@@ -64,6 +64,7 @@ export function AlertDemo() {
     <Card style={{ maxWidth: 740, margin: '0 auto', maxHeight: 560, overflowY: 'auto' }}>
       <Flex justify="space-between" align="center" gap={12} wrap style={{ marginBottom: 12 }}>
         <Segmented
+          aria-label="提醒样式"
           size="small"
           value={variant}
           onChange={setVariant}
@@ -135,12 +136,22 @@ export function DrawerDemo() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const opener = useRef(null);
+  const committed = useRef({ preset: 'web', sync: true });
   const [preset, setPreset] = useState('web');
   const [sync, setSync] = useState(true);
   const [saved, setSaved] = useState('尚未保存');
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const dismiss = () => {
+    clearTimeout(timer.current);
+    setSaving(false);
+    setLoading(false);
+    setOpen(false);
+  };
   const openDrawer = () => {
+    setPreset(committed.current.preset);
+    setSync(committed.current.sync);
     clearTimeout(timer.current);
     setOpen(true);
     setLoading(true);
@@ -151,6 +162,7 @@ export function DrawerDemo() {
     timer.current = setTimeout(() => {
       setSaving(false);
       setOpen(false);
+      committed.current = { preset, sync };
       setSaved(`已保存于 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`);
     }, 700);
   };
@@ -162,7 +174,7 @@ export function DrawerDemo() {
           <br />
           <Text type="secondary">调整「2026 春季外拍」的交付预设。</Text>
         </div>
-        <Button type="primary" onClick={openDrawer}>
+        <Button ref={opener} type="primary" onClick={openDrawer}>
           打开设置
         </Button>
       </Flex>
@@ -172,15 +184,20 @@ export function DrawerDemo() {
       <Drawer
         title="导出与同步设置"
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={dismiss}
+        afterOpenChange={(visible) => {
+          if (!visible && document.activeElement === document.body) {
+            opener.current?.focus({ preventScroll: true });
+          }
+        }}
         size="min(420px, 92vw)"
         loading={loading}
         destroyOnHidden
         extra={<Tag>草稿</Tag>}
         footer={
           <Flex justify="flex-end" gap={8}>
-            <Button onClick={() => setOpen(false)}>取消</Button>
-            <Button type="primary" loading={saving} onClick={save}>
+            <Button onClick={dismiss}>取消</Button>
+            <Button type="primary" disabled={loading} loading={saving} onClick={save}>
               保存设置
             </Button>
           </Flex>
@@ -190,8 +207,10 @@ export function DrawerDemo() {
           <div>
             <Text strong>导出预设</Text>
             <Segmented
+              aria-label="导出预设"
               block
               value={preset}
+              disabled={saving}
               onChange={setPreset}
               style={{ marginTop: 8 }}
               options={[
@@ -206,7 +225,7 @@ export function DrawerDemo() {
               <br />
               <Text type="secondary">保存后立即上传原片。</Text>
             </div>
-            <Switch checked={sync} onChange={setSync} />
+            <Switch aria-label="保存后同步" checked={sync} disabled={saving} onChange={setSync} />
           </Flex>
         </div>
       </Drawer>
@@ -220,10 +239,13 @@ export function ModalDemo() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [archive, setArchive] = useState(false);
+  const defaultName = '春季外拍 · 交付副本';
+  const [fileName, setFileName] = useState(defaultName);
   const [note, setNote] = useState('尚未导出');
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const submit = () => {
+    if (saving) return;
     setSaving(true);
     timer.current = setTimeout(() => {
       setSaving(false);
@@ -235,7 +257,7 @@ export function ModalDemo() {
     <Card style={{ maxWidth: 740, margin: '0 auto', maxHeight: 560, overflowY: 'auto' }}>
       {holder}
       <Space wrap>
-        <Button type="primary" onClick={() => setOpen(true)}>
+        <Button type="primary" onClick={() => { setArchive(false); setFileName(defaultName); setOpen(true); }}>
           导出项目副本
         </Button>
         <Button
@@ -264,15 +286,19 @@ export function ModalDemo() {
         title="导出项目副本"
         width={{ xs: '92%', sm: 520 }}
         centered
-        destroyOnHidden
-        confirmLoading={saving}
+        forceRender
+        okButtonProps={{ loading: saving }}
         okText="开始导出"
         cancelText="取消"
         onOk={submit}
-        onCancel={() => setOpen(false)}
+        onCancel={() => {
+          clearTimeout(timer.current);
+          setSaving(false);
+          setOpen(false);
+        }}
         footer={(_, { OkBtn, CancelBtn }) => (
           <Flex justify="space-between" align="center" gap={12} wrap>
-            <Checkbox checked={archive} onChange={(event) => setArchive(event.target.checked)}>
+            <Checkbox disabled={saving} checked={archive} onChange={(event) => setArchive(event.target.checked)}>
               导出后归档原项目
             </Checkbox>
             <Space>
@@ -283,7 +309,12 @@ export function ModalDemo() {
         )}
       >
         <Text type="secondary">副本包含 48 张修图稿与 6 个工程文件，预计占用 2.4 GB。</Text>
-        <Input style={{ marginTop: 16 }} defaultValue="春季外拍 · 交付副本" />
+        <Input
+          aria-label="副本名称"
+          style={{ marginTop: 16 }}
+          value={fileName}
+          onChange={(event) => setFileName(event.target.value)}
+        />
       </Modal>
     </Card>
   );
@@ -310,24 +341,24 @@ export function PopconfirmDemo() {
       <Flex justify="space-between" align="center" gap={12} wrap>
         <Text type="secondary">删除后可在回收站恢复 30 天</Text>
         <Popconfirm
-          title="清空回收站？"
-          description="其中的 6 个素材将被永久删除。"
-          okText="清空"
-          showCancel={false}
+          title="移除全部素材？"
+          description={`将 ${items.length} 个素材移入回收站，30 天内可恢复。`}
+          okText="全部移除"
+          cancelText="取消"
           okButtonProps={{ danger: true }}
           disabled={items.length === 0}
           onConfirm={() =>
             new Promise((resolve) =>
               setTimeout(() => {
                 setItems([]);
-                setNote('回收站已清空');
+                setNote('已将全部素材移入回收站');
                 resolve();
               }, 700),
             )
           }
         >
           <Button danger disabled={items.length === 0}>
-            清空回收站
+            移除全部
           </Button>
         </Popconfirm>
       </Flex>
@@ -353,13 +384,13 @@ export function PopconfirmDemo() {
               onConfirm={() => remove(item)}
               onCancel={() => setNote(`已取消删除 ${item.name}`)}
             >
-              <Button size="small" danger type="text" icon={<DeleteOutlined />}>
+              <Button aria-label={`删除 ${item.name}`} size="small" danger type="text" icon={<DeleteOutlined />}>
                 删除
               </Button>
             </Popconfirm>
           </Flex>
         ))}
-        {items.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="回收站已清空" />}
+        {items.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有待移除的素材" />}
       </div>
       <Text type="secondary" style={{ display: 'block', marginTop: 10 }}>
         {note}
@@ -434,11 +465,14 @@ export function PopoverDemo() {
           content={content}
           trigger={['hover', 'click']}
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={(next) => {
+            if (next) setDraft(sort);
+            setOpen(next);
+          }}
           placement="bottomRight"
           arrow={{ pointAtCenter: true }}
         >
-          <Button aria-label="整理">整理</Button>
+          <Button aria-label="整理" aria-expanded={open}>整理</Button>
         </Popover>
       </Flex>
       <Space direction="vertical" size={6} style={{ width: '100%', marginTop: 12 }}>
@@ -466,7 +500,7 @@ export function ProgressDemo() {
   useEffect(() => {
     if (!running) return undefined;
     const timer = setInterval(
-      () => setPercent((value) => Math.min(100, value + 4 + Math.round(Math.random() * 4))),
+      () => setPercent((value) => Math.min(100, value + 6)),
       480,
     );
     return () => clearInterval(timer);
@@ -491,12 +525,11 @@ export function ProgressDemo() {
         style={{ marginTop: 16 }}
         percent={percent}
         status={progressStatus}
-        success={{ percent: Math.min(percent, 28) }}
+        size={{ height: 6 }}
       />
-      <Progress percent={percent} strokeLinecap="butt" steps={{ count: 10, gap: 4 }} showInfo={false} />
-      <Flex justify="center" style={{ margin: '12px 0' }}>
-        <Progress type="circle" size={88} percent={percent} status={progressStatus} />
-      </Flex>
+      <div style={{ margin: '6px 0 16px', fontVariantNumeric: 'tabular-nums' }}>
+        <Text role="status" type="secondary">已导出 {Math.floor(48 * percent / 100)} / 48 张</Text>
+      </div>
       <Space wrap>
         <Button
           type="primary"
@@ -557,6 +590,7 @@ export function ResultDemo() {
   return (
     <Card style={{ maxWidth: 740, margin: '0 auto', maxHeight: 560, overflowY: 'auto' }}>
       <Segmented
+        aria-label="结果状态"
         value={status}
         onChange={setStatus}
         style={{ marginBottom: 8 }}
@@ -593,6 +627,7 @@ export function SkeletonDemo() {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const reload = () => {
+    clearTimeout(timer.current);
     setLoading(true);
     timer.current = setTimeout(() => setLoading(false), 1000);
   };
@@ -600,11 +635,11 @@ export function SkeletonDemo() {
     <Card style={{ maxWidth: 740, margin: '0 auto', maxHeight: 560, overflowY: 'auto' }}>
       <Flex justify="space-between" align="center" gap={12} wrap>
         <Space>
-          <Switch checked={loading} onChange={setLoading} />
+          <Switch aria-label="显示加载状态" checked={loading} onChange={(next) => { clearTimeout(timer.current); setLoading(next); }} />
           <Text>显示骨架屏</Text>
         </Space>
         <Space wrap>
-          <Switch checked={active} onChange={setActive} />
+          <Switch aria-label="骨架呼吸动画" checked={active} onChange={setActive} />
           <Text type="secondary">呼吸动画</Text>
           <Button size="small" icon={<ReloadOutlined />} onClick={reload}>
             重新加载
@@ -612,27 +647,29 @@ export function SkeletonDemo() {
         </Space>
       </Flex>
       <Divider />
-      <Skeleton
-        loading={loading}
-        active={active}
-        avatar
-        title={{ width: '38%' }}
-        paragraph={{ rows: 3, width: ['100%', '94%', '68%'] }}
-      >
-        <Flex gap={12} align="flex-start">
-          <Avatar size={44}>林</Avatar>
-          <div>
-            <Text strong>春日外拍 · 选片清单</Text>
-            <div style={{ margin: '6px 0' }}>
-              <Tag>RAW</Tag>
-              <Tag>48 张</Tag>
+      <div style={{ minHeight: 162 }} aria-busy={loading}>
+        <Skeleton
+          loading={loading}
+          active={active}
+          avatar
+          title={{ width: '38%' }}
+          paragraph={{ rows: 3, width: ['100%', '94%', '68%'] }}
+        >
+          <Flex gap={12} align="flex-start">
+            <Avatar size={44}>林</Avatar>
+            <div>
+              <Text strong>春日外拍 · 选片清单</Text>
+              <div style={{ margin: '6px 0' }}>
+                <Tag>RAW</Tag>
+                <Tag>48 张</Tag>
+              </div>
+              <Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                已按拍摄时间整理，待审片后导出交付。
+              </Paragraph>
             </div>
-            <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-              已按拍摄时间整理，待审片后导出交付。
-            </Paragraph>
-          </div>
-        </Flex>
-      </Skeleton>
+          </Flex>
+        </Skeleton>
+      </div>
       <Flex gap={12} wrap align="center" style={{ marginTop: 20 }}>
         <Skeleton.Button active size="small" style={{ width: 92 }} />
         <Skeleton.Input active size="small" style={{ width: 120 }} />
@@ -653,6 +690,7 @@ export function SpinDemo() {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const sync = () => {
+    clearTimeout(timer.current);
     setSpinning(true);
     timer.current = setTimeout(() => {
       setSpinning(false);
@@ -662,20 +700,23 @@ export function SpinDemo() {
   return (
     <Card style={{ maxWidth: 740, margin: '0 auto', maxHeight: 560, overflowY: 'auto' }}>
       <Spin spinning={spinning} percent="auto" delay={200} description="正在同步 128 张原片…">
-        <div style={{ padding: 16 }}>
+        <div aria-busy={spinning} style={{ padding: 16 }}>
           <Flex justify="space-between" align="center" gap={8} wrap>
             <Text strong>工作室 NAS</Text>
-            <Tag>{spinning ? '同步中' : '空闲'}</Tag>
+            <Tag role="status">{spinning ? '同步中' : '空闲'}</Tag>
           </Flex>
           <Divider style={{ margin: '12px 0' }} />
           <Text type="secondary">{syncedAt ? `上次完成于 ${syncedAt}` : '等待首次同步完成'}</Text>
         </div>
       </Spin>
-      <Flex gap={8} wrap align="center" style={{ marginTop: 16 }}>
+      <Flex className="lg-sync-actions" gap={8} wrap align="center" style={{ marginTop: 16 }}>
         <Button type="primary" onClick={sync} disabled={spinning}>
           立即同步
         </Button>
-        <Button onClick={() => setSpinning(false)} disabled={!spinning}>
+        <Button onClick={() => {
+          clearTimeout(timer.current);
+          setSpinning(false);
+        }} disabled={!spinning}>
           停止
         </Button>
         <Spin size="small" />
@@ -689,6 +730,11 @@ export function TooltipDemo() {
   const { Text } = Typography;
   const [placement, setPlacement] = useState('top');
   const [pinned, setPinned] = useState(false);
+  const shortcut = useRef(null);
+  const dismissShortcut = () => {
+    setPinned(false);
+    shortcut.current?.focus({ preventScroll: true });
+  };
   const [note, setNote] = useState('悬停或聚焦图标查看提示');
   const actions = [
     { key: 'download', icon: <DownloadOutlined />, label: '下载原片' },
@@ -701,6 +747,7 @@ export function TooltipDemo() {
         <Space>
           <Text type="secondary">气泡方向</Text>
           <Segmented
+            aria-label="工具提示位置"
             size="small"
             value={placement}
             onChange={setPlacement}
@@ -714,13 +761,13 @@ export function TooltipDemo() {
           title={
             <Space direction="vertical" size={2}>
               <Text>按 ⌘ K 打开命令面板</Text>
-              <Button size="small" onClick={() => setPinned(false)}>
+              <Button size="small" onClick={dismissShortcut}>
                 知道了
               </Button>
             </Space>
           }
         >
-          <Button size="small" icon={<QuestionCircleOutlined />}>
+          <Button ref={shortcut} aria-expanded={pinned} size="small" icon={<QuestionCircleOutlined />}>
             快捷键
           </Button>
         </Tooltip>
@@ -730,6 +777,7 @@ export function TooltipDemo() {
           <Tooltip
             key={item.key}
             title={item.label}
+            trigger={['hover', 'focus']}
             placement={placement}
             arrow={{ pointAtCenter: true }}
             mouseEnterDelay={0.1}
@@ -756,12 +804,14 @@ export function TooltipDemo() {
 
 export function TourDemo() {
   const { Text, Paragraph } = Typography;
+  const startRef = useRef(null);
   const searchRef = useRef(null);
   const filterRef = useRef(null);
   const exportRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [exported, setExported] = useState(false);
   const steps = [
     {
       title: '先找到素材',
@@ -787,9 +837,11 @@ export function TourDemo() {
       <Flex justify="space-between" align="center" gap={12} wrap>
         <Text strong>素材库</Text>
         <Button
+          ref={startRef}
           type="primary"
           onClick={() => {
             setCurrent(0);
+            setExported(false);
             setFinished(false);
             setOpen(true);
           }}
@@ -799,13 +851,15 @@ export function TourDemo() {
       </Flex>
       <Space wrap style={{ marginTop: 16 }}>
         <div ref={searchRef}>
-          <Input prefix={<SearchOutlined />} placeholder="搜索素材" style={{ width: 190 }} />
+          <Input aria-label="搜索导览素材" prefix={<SearchOutlined />} placeholder="搜索素材" style={{ width: 190 }} />
         </div>
         <div ref={filterRef}>
-          <Segmented options={['全部', '未导出', '待审片']} />
+          <Segmented aria-label="素材状态" options={['全部', '未导出', '待审片']} />
         </div>
         <div ref={exportRef}>
-          <Button>导出选中</Button>
+          <Button onClick={() => setExported(true)} disabled={exported}>
+            {exported ? '已加入导出队列' : '导出选中'}
+          </Button>
         </div>
       </Space>
       <Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0 }}>
@@ -813,7 +867,7 @@ export function TourDemo() {
           ? '导览已完成，可以从搜索框开始整理素材。'
           : '点击「开始导览」，三步了解素材库的基本操作。'}
       </Paragraph>
-      <Tour
+      <LiquidGlassTour
         open={open}
         current={current}
         onChange={setCurrent}
@@ -826,6 +880,7 @@ export function TourDemo() {
         )}
         onClose={() => {
           setOpen(false);
+          startRef.current?.focus({ preventScroll: true });
           setFinished(false);
         }}
         onFinish={() => {
@@ -840,10 +895,12 @@ export function TourDemo() {
 export function MessageDemo() {
   const { Text } = Typography;
   const [api, holder] = message.useMessage({ top: 88, maxCount: 3 });
+  const [queue, setQueue] = useState(0);
   const [count, setCount] = useState(12);
   const [last, setLast] = useState('尚未触发提示');
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const archiveTrigger = useRef(null);
   const archive = () => {
     setCount((value) => value + 1);
     setLast('已归档 1 个素材');
@@ -858,9 +915,10 @@ export function MessageDemo() {
             type="link"
             size="small"
             onClick={() => {
-              setCount((value) => value - 1);
+              setCount((value) => Math.max(0, value - 1));
               setLast('已撤销归档');
               api.destroy('archive');
+              archiveTrigger.current?.focus({ preventScroll: true });
             }}
           >
             撤销
@@ -870,6 +928,7 @@ export function MessageDemo() {
     });
   };
   const pack = () => {
+    clearTimeout(timer.current);
     setLast('正在打包');
     api.open({ key: 'pack', type: 'loading', content: '正在打包交付文件…', duration: 0 });
     timer.current = setTimeout(() => {
@@ -879,14 +938,19 @@ export function MessageDemo() {
   };
   return (
     <Card style={{ maxWidth: 740, margin: '0 auto', maxHeight: 560, overflowY: 'auto' }}>
-      {holder}
+      <Fragment key={queue}>{holder}</Fragment>
       <Space wrap>
-        <Button type="primary" onClick={archive}>
+        <Button ref={archiveTrigger} type="primary" onClick={archive}>
           归档素材
         </Button>
         <Button onClick={pack}>打包交付</Button>
         <Button onClick={() => api.warning('网络波动，请稍后重试')}>警告提示</Button>
-        <Button onClick={() => api.destroy()}>清除全部</Button>
+        <Button onClick={() => {
+          clearTimeout(timer.current);
+          // Reset even pending exit animations when a webview is throttled.
+          setQueue((value) => value + 1);
+          setLast('已清除全部提示');
+        }}>清除全部</Button>
       </Space>
       <Divider />
       <Text type="secondary">
@@ -901,6 +965,12 @@ export function NotificationDemo() {
   const [api, holder] = notification.useNotification({ maxCount: 3, showProgress: true });
   const [placement, setPlacement] = useState('topRight');
   const [last, setLast] = useState('暂无通知');
+  const syncTrigger = useRef(null);
+  const postpone = () => {
+    api.destroy('sync');
+    setLast('已稍后处理同步提醒');
+    syncTrigger.current?.focus({ preventScroll: true });
+  };
   const notifyExport = () => {
     setLast('导出完成通知');
     api.open({
@@ -929,6 +999,7 @@ export function NotificationDemo() {
     setLast('同步空间不足');
     api.open({
       type: 'warning',
+      key: 'sync',
       title: '同步空间不足',
       description: '还剩 2.8 GB，清理 2024 年缓存后可继续。',
       placement,
@@ -938,13 +1009,13 @@ export function NotificationDemo() {
           <Button
             size="small"
             onClick={() => {
-              api.destroy();
+              api.destroy('sync');
               setLast('已清理缓存');
             }}
           >
             清理缓存
           </Button>
-          <Button size="small" type="text" onClick={() => api.destroy()}>
+          <Button size="small" type="text" onClick={postpone}>
             稍后
           </Button>
         </Space>
@@ -958,6 +1029,7 @@ export function NotificationDemo() {
         <Space>
           <Text type="secondary">弹出位置</Text>
           <Segmented
+            aria-label="通知位置"
             size="small"
             value={placement}
             onChange={setPlacement}
@@ -971,12 +1043,12 @@ export function NotificationDemo() {
           <Button type="primary" onClick={notifyExport}>
             导出完成
           </Button>
-          <Button onClick={notifySync}>等待处理</Button>
+          <Button ref={syncTrigger} onClick={notifySync}>等待处理</Button>
           <Button onClick={() => api.destroy()}>全部关闭</Button>
         </Space>
       </Flex>
       <Text type="secondary" style={{ display: 'block', marginTop: 16 }}>
-        最近通知：{last}
+        <span role="status">最近通知：{last}</span>
       </Text>
     </Card>
   );

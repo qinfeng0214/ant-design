@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
 import {
   Affix,
   Anchor,
@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Col,
+  ConfigProvider,
   Divider,
   Flex,
   FloatButton,
@@ -37,12 +38,15 @@ import {
   PhoneOutlined,
   PlusOutlined,
   TeamOutlined,
+  VerticalAlignTopOutlined,
 } from '@ant-design/icons';
 
 export function AffixDemo() {
   const { token } = theme.useToken();
+  const [approved, setApproved] = useState(false);
   const [affixed, setAffixed] = useState(false);
   const scrollRef = useRef(null);
+  const getContract = useCallback(() => scrollRef.current, []);
   const panel = {
     maxWidth: 740,
     width: '100%',
@@ -56,19 +60,23 @@ export function AffixDemo() {
     <div style={panel}>
       <Flex justify="space-between" align="center" style={{ marginBottom: 12 }}>
         <Typography.Text strong>合同审阅</Typography.Text>
-        <Tag color={affixed ? 'blue' : undefined}>{affixed ? '工具栏已吸顶' : '随内容滚动'}</Tag>
+        <Tag role="status" color={affixed ? 'blue' : undefined}>{affixed ? '工具栏已吸顶' : '随内容滚动'}</Tag>
       </Flex>
       <div
         ref={scrollRef}
+        tabIndex={0}
+        aria-label="采购合同正文"
         style={{
           height: 230,
+          scrollPaddingTop: 56,
           overflow: 'auto',
+          overscrollBehavior: 'contain',
           padding: 12,
           background: token.colorFillQuaternary,
           borderRadius: token.borderRadius,
         }}
       >
-        <Affix offsetTop={8} target={() => scrollRef.current} onChange={setAffixed}>
+        <Affix offsetTop={8} target={getContract} onChange={setAffixed}>
           <Flex
             justify="space-between"
             align="center"
@@ -81,8 +89,8 @@ export function AffixDemo() {
             }}
           >
             <Typography.Text>采购合同 · V3</Typography.Text>
-            <Button size="small" type="primary" icon={<CheckOutlined />}>
-              通过
+            <Button size="small" type="primary" icon={<CheckOutlined />} disabled={approved} onClick={() => setApproved(true)}>
+              {approved ? '已通过' : '通过'}
             </Button>
           </Flex>
         </Affix>
@@ -103,6 +111,7 @@ export function AnchorDemo() {
   const { token } = theme.useToken();
   const [active, setActive] = useState('#ex3-anchor-basic');
   const scrollRef = useRef(null);
+  const getScrollContainer = useCallback(() => scrollRef.current ?? window, []);
   const sections = [
     {
       id: 'ex3-anchor-basic',
@@ -134,21 +143,27 @@ export function AnchorDemo() {
       <Flex gap={24} align="flex-start" wrap="wrap">
         <div
           ref={scrollRef}
-          style={{ flex: '1 1 320px', minWidth: 0, height: 240, overflow: 'auto', paddingRight: 12 }}
+          tabIndex={0}
+          aria-label="帮助正文"
+          style={{ flex: '1 1 320px', minWidth: 0, height: 240, overflow: 'auto', overscrollBehavior: 'contain', paddingRight: 12 }}
         >
-          {sections.map((section) => (
-            <div key={section.id} id={section.id} style={{ minHeight: 140 }}>
+          {sections.map((section, index) => (
+            <div
+              key={section.id}
+              id={section.id}
+              style={{ minHeight: index === sections.length - 1 ? '100%' : 140 }}
+            >
               <Typography.Title level={5}>{section.title}</Typography.Title>
               <Typography.Paragraph type="secondary">{section.body}</Typography.Paragraph>
             </div>
           ))}
         </div>
-        <div style={{ width: 132, flex: 'none' }}>
+        <div role="navigation" aria-label="帮助章节" style={{ width: 132, flex: 'none' }}>
           <Anchor
             affix={false}
-            replace
+            onClick={(event) => event.preventDefault()}
             targetOffset={12}
-            getContainer={() => scrollRef.current ?? window}
+            getContainer={getScrollContainer}
             onChange={setActive}
             items={sections.map((section) => ({
               key: section.id,
@@ -169,6 +184,7 @@ export function BackTopDemo() {
   const { token } = theme.useToken();
   const [container, setContainer] = useState(null);
   const [percent, setPercent] = useState(0);
+  const getTarget = useCallback(() => container, [container]);
   const panel = {
     maxWidth: 740,
     width: '100%',
@@ -182,20 +198,23 @@ export function BackTopDemo() {
     <div style={panel}>
       <Flex justify="space-between" align="center" style={{ marginBottom: 12 }}>
         <Typography.Text strong>版本发布记录</Typography.Text>
-        <Typography.Text type="secondary">阅读进度 {percent}%</Typography.Text>
+        <Typography.Text type="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>阅读进度 {percent}%</Typography.Text>
       </Flex>
       <div style={{ position: 'relative' }}>
         <div
           ref={setContainer}
+          tabIndex={0}
+          aria-label="版本发布记录"
           onScroll={(event) => {
             const el = event.currentTarget;
             setPercent(
-              Math.round((el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)) * 100),
+              Math.max(0, Math.min(100, Math.round((el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)) * 100))),
             );
           }}
           style={{
             height: 220,
             overflow: 'auto',
+            overscrollBehavior: 'contain',
             padding: 12,
             background: token.colorFillQuaternary,
             borderRadius: token.borderRadius,
@@ -208,11 +227,25 @@ export function BackTopDemo() {
           ))}
         </div>
         <BackTop
-          target={() => container}
+          onClick={(event) => {
+            if (event.detail === 0) container?.focus({ preventScroll: true });
+          }}
+          target={getTarget}
           visibilityHeight={80}
-          duration={300}
+          duration={token.motion ? 260 : 0}
           style={{ position: 'absolute', insetInlineEnd: 12, bottom: 12 }}
-        />
+        >
+          <button
+            type="button"
+            className="ant-back-top-content"
+            aria-label="返回版本记录顶部"
+            style={{ padding: 0, border: 0, cursor: 'pointer' }}
+          >
+            <span className="ant-back-top-icon">
+              <VerticalAlignTopOutlined />
+            </span>
+          </button>
+        </BackTop>
       </div>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
         滚动超过 80px 后出现回到顶部按钮。
@@ -226,7 +259,6 @@ export function BorderBeamDemo() {
   const [count, setCount] = useState(2);
   const [running, setRunning] = useState(true);
   const beams = Array.from({ length: count }, (_, index) => ({
-    color: token.colorPrimary,
     lineWidth: index ? 1 : 2,
     size: 72 - index * 8,
   }));
@@ -242,18 +274,28 @@ export function BorderBeamDemo() {
   return (
     <div style={panel}>
       <Flex gap={12} wrap="wrap" align="center" style={{ marginBottom: 16 }}>
-        <Segmented size="small" value={count} onChange={setCount} options={[1, 2, 3]} />
+        <Segmented aria-label="光带数量" size="small" value={count} onChange={setCount} options={[1, 2, 3]} />
         <Space size={6}>
-          <Switch size="small" checked={running} onChange={setRunning} />
+          <Switch
+            className="lg-beam-switch"
+            size="small"
+            aria-label="运行光带"
+            checked={running}
+            onChange={setRunning}
+          />
           <Typography.Text type="secondary">运行光带</Typography.Text>
         </Space>
       </Flex>
-      <BorderBeam duration={6} items={running ? beams : []}>
+      <BorderBeam
+        className="lg-beam-light"
+        duration={8}
+        items={running ? beams : []}
+      >
         <Card size="small" title="桌面端预览包构建">
           <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
             正在打包主题与示例资源，完成后自动通知负责人。
           </Typography.Paragraph>
-          <Tag color="processing">{running ? '构建中' : '已暂停'}</Tag>
+          <Tag role="status" color={running ? 'processing' : 'default'}>{running ? '构建中' : '已暂停'}</Tag>
         </Card>
       </BorderBeam>
     </div>
@@ -264,7 +306,11 @@ export function ColDemo() {
   const { token } = theme.useToken();
   const [mode, setMode] = useState('default');
   const tile = {
-    padding: 16,
+    padding: '12px 14px',
+    minHeight: 48,
+    boxSizing: 'border-box',
+    fontVariantNumeric: 'tabular-nums',
+    overflowWrap: 'anywhere',
     background: token.colorFillQuaternary,
     border: `1px solid ${token.colorBorderSecondary}`,
     borderRadius: token.borderRadius,
@@ -281,6 +327,7 @@ export function ColDemo() {
   return (
     <div style={panel}>
       <Segmented
+        aria-label="列布局"
         size="small"
         value={mode}
         onChange={setMode}
@@ -342,6 +389,7 @@ export function DividerDemo() {
     <div style={panel}>
       <Space wrap style={{ marginBottom: 8 }}>
         <Segmented
+          aria-label="分隔线样式"
           size="small"
           value={variant}
           onChange={setVariant}
@@ -352,6 +400,7 @@ export function DividerDemo() {
           ]}
         />
         <Segmented
+          aria-label="标题位置"
           size="small"
           value={placement}
           onChange={setPlacement}
@@ -362,7 +411,7 @@ export function DividerDemo() {
           ]}
         />
         <Space size={6}>
-          <Switch size="small" checked={plain} onChange={setPlain} />
+          <Switch size="small" aria-label="普通文字" checked={plain} onChange={setPlain} />
           <Typography.Text type="secondary">plain</Typography.Text>
         </Space>
       </Space>
@@ -404,6 +453,7 @@ export function FlexDemo() {
     <div style={panel}>
       <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
         <Segmented
+          aria-label="主轴对齐"
           size="small"
           value={justify}
           onChange={setJustify}
@@ -415,6 +465,7 @@ export function FlexDemo() {
           ]}
         />
         <Segmented
+          aria-label="交叉轴对齐"
           size="small"
           value={align}
           onChange={setAlign}
@@ -425,11 +476,13 @@ export function FlexDemo() {
           ]}
         />
         <Space size={6}>
-          <Switch size="small" checked={vertical} onChange={setVertical} />
+          <Switch size="small" aria-label="纵向排列" checked={vertical} onChange={setVertical} />
           <Typography.Text type="secondary">纵向</Typography.Text>
         </Space>
       </Flex>
       <Flex
+        role="group"
+        aria-label="里程碑排列预览"
         vertical={vertical}
         justify={justify}
         align={align}
@@ -446,7 +499,10 @@ export function FlexDemo() {
           <div
             key={label}
             style={{
-              width: 140,
+              width: 148,
+              overflowWrap: 'anywhere',
+              maxWidth: '100%',
+              boxSizing: 'border-box',
               padding: 12,
               background: token.colorBgContainer,
               border: `1px solid ${token.colorBorderSecondary}`,
@@ -471,6 +527,35 @@ export function FloatButtonDemo() {
   const { token } = theme.useToken();
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState('暂无操作');
+  const support = useRef(null);
+  const { direction } = useContext(ConfigProvider.ConfigContext);
+  const edge = direction === 'rtl'
+    ? 'max(20px, env(safe-area-inset-left, 0px))'
+    : 'max(20px, env(safe-area-inset-right, 0px))';
+  const bottom = 'max(20px, env(safe-area-inset-bottom, 0px))';
+  const closeSupport = () => {
+    setOpen(false);
+    support.current?.querySelector('.ant-float-btn-group-trigger')?.focus({ preventScroll: true });
+  };
+  const navigateSupport = (event) => {
+    const group = event.target.closest('.ant-float-btn-group');
+    if (!open || !group) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSupport();
+      return;
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    const buttons = [...group.querySelectorAll('button:not(:disabled)')];
+    if (!buttons.length) return;
+    event.preventDefault();
+    buttons.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const current = buttons.indexOf(document.activeElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const next = (current + step + buttons.length) % buttons.length;
+    buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : next].focus();
+  };
   const panel = {
     maxWidth: 740,
     width: '100%',
@@ -496,38 +581,45 @@ export function FloatButtonDemo() {
           overflow: 'hidden',
         }}
       >
-        <Typography.Text type="secondary">最近操作：{action}</Typography.Text>
-        <FloatButton.Group
-          trigger="click"
-          open={open}
-          onOpenChange={setOpen}
-          type="primary"
-          icon={open ? <CloseOutlined /> : <CustomerServiceOutlined />}
-          style={{ position: 'absolute', insetInlineEnd: 20, bottom: 20 }}
-        >
-          <FloatButton
-            icon={<MailOutlined />}
-            tooltip="发送邮件"
-            onClick={() => {
-              setAction('已打开邮件');
-              setOpen(false);
-            }}
-          />
-          <FloatButton
-            icon={<PhoneOutlined />}
-            tooltip="电话联系"
-            onClick={() => {
-              setAction('正在呼叫支持');
-              setOpen(false);
-            }}
-          />
-        </FloatButton.Group>
+        <Typography.Text role="status" type="secondary">最近操作：{action}</Typography.Text>
+        <div ref={support} onKeyDown={navigateSupport}>
+          <FloatButton.Group
+            trigger="click"
+            open={open}
+            onOpenChange={setOpen}
+            aria-expanded={open}
+            type={open ? 'primary' : 'default'}
+            aria-label={open ? '收起支持操作' : '展开支持操作'}
+            icon={open ? <CloseOutlined /> : <CustomerServiceOutlined />}
+            style={{ position: 'absolute', insetInlineEnd: edge, bottom }}
+          >
+            <FloatButton
+              aria-label="发送邮件"
+              icon={<MailOutlined />}
+              tooltip="发送邮件"
+              onClick={() => {
+                setAction('已打开邮件');
+                closeSupport();
+              }}
+            />
+            <FloatButton
+              aria-label="电话联系"
+              icon={<PhoneOutlined />}
+              tooltip="电话联系"
+              onClick={() => {
+                setAction('正在呼叫支持');
+                closeSupport();
+              }}
+            />
+          </FloatButton.Group>
+        </div>
         <FloatButton
+          aria-label="查看待处理提醒"
           icon={<BellOutlined />}
           badge={{ count: 3 }}
           tooltip="3 条待处理提醒"
           onClick={() => setAction('查看提醒')}
-          style={{ position: 'absolute', insetInlineEnd: 80, bottom: 20 }}
+          style={{ position: 'absolute', insetInlineEnd: `calc(${edge} + 60px)`, bottom }}
         />
       </div>
     </div>
@@ -538,7 +630,8 @@ export function LayoutDemo() {
   const { token } = theme.useToken();
   const [collapsed, setCollapsed] = useState(false);
   const [selected, setSelected] = useState('overview');
-  const [dark, setDark] = useState(false);
+  const [override, setOverride] = useState(null);
+  const dark = override ?? (token.colorBgContainer.toLowerCase() !== '#ffffff');
   const detail = { overview: '本周完成 12 个页面。', docs: '共 36 篇文档。', team: '12 位成员在线。' }[
     selected
   ];
@@ -554,13 +647,14 @@ export function LayoutDemo() {
   };
   return (
     <div style={panel}>
-      <Layout style={{ minHeight: 300 }}>
+      <Layout style={{ minHeight: 300, borderRadius: token.borderRadiusLG, overflow: 'hidden' }}>
         <Layout.Sider
           collapsible
           collapsed={collapsed}
           onCollapse={setCollapsed}
           onBreakpoint={setCollapsed}
-          width={168}
+          width={176}
+          style={{ background: dark ? '#252528' : '#F4F5F7' }}
           collapsedWidth={64}
           breakpoint="sm"
           theme={dark ? 'dark' : 'light'}
@@ -568,7 +662,7 @@ export function LayoutDemo() {
           <div style={{ padding: 16 }}>
             <Typography.Text
               strong
-              style={{ color: dark ? token.colorTextLightSolid : token.colorText }}
+              style={{ color: dark ? '#F5F5F7' : '#1D1D1F' }}
             >
               {collapsed ? '云' : '云栖工作台'}
             </Typography.Text>
@@ -601,8 +695,10 @@ export function LayoutDemo() {
             <Typography.Text strong>团队空间</Typography.Text>
             <Switch
               size="small"
+              className="lg-appearance-switch"
+              aria-label="局部深色外观"
               checked={dark}
-              onChange={setDark}
+              onChange={setOverride}
               checkedChildren="暗"
               unCheckedChildren="亮"
             />
@@ -637,18 +733,22 @@ export function MasonryDemo() {
       },
     })),
   );
-  const add = () =>
+  const nextKey = useRef(7);
+  const add = () => {
+    const number = ++nextKey.current;
+    const key = `note-added-${number}`;
     setItems((prev) => [
       ...prev,
       {
-        key: `note-${Date.now()}`,
+        key,
         data: {
-          title: `灵感 ${prev.length + 1}`,
+          title: `灵感 ${number}`,
           body: '新增便签会参与瀑布流排布，并自动补齐到最短列。',
           tag: '新增',
         },
       },
     ]);
+  };
   const panel = {
     maxWidth: 740,
     width: '100%',
@@ -663,7 +763,7 @@ export function MasonryDemo() {
       <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ marginBottom: 12 }}>
         <Typography.Text strong>灵感便签墙</Typography.Text>
         <Space>
-          <Segmented size="small" value={columns} onChange={setColumns} options={[2, 3, 4]} />
+          <Segmented aria-label="便签列数" size="small" value={columns} onChange={setColumns} options={[2, 3, 4]} />
           <Button size="small" icon={<PlusOutlined />} onClick={add}>
             新增
           </Button>
@@ -671,7 +771,7 @@ export function MasonryDemo() {
       </Flex>
       <Masonry
         columns={{ xs: 1, sm: 2, md: columns }}
-        gutter={[12, 12]}
+        gutter={[16, 16]}
         items={items}
         itemRender={({ data, key }) => (
           <Card
@@ -682,6 +782,7 @@ export function MasonryDemo() {
                 type="text"
                 size="small"
                 icon={<CloseOutlined />}
+                aria-label={`移除 ${data.title}`}
                 onClick={() => setItems((prev) => prev.filter((item) => item.key !== key))}
               />
             }
@@ -714,6 +815,7 @@ export function RowDemo() {
     <div style={panel}>
       <Flex gap={12} wrap="wrap" align="center" style={{ marginBottom: 16 }}>
         <Segmented
+          aria-label="行对齐"
           size="small"
           value={align}
           onChange={setAlign}
@@ -725,7 +827,7 @@ export function RowDemo() {
         />
         <Space size={8}>
           <Typography.Text type="secondary">间距</Typography.Text>
-          <Slider min={8} max={32} value={gutter} onChange={setGutter} style={{ width: 120 }} />
+          <Slider ariaLabelForHandle="列间距" ariaValueTextFormatterForHandle={(v) => `${v} 像素`} min={8} max={32} value={gutter} onChange={setGutter} style={{ width: 120 }} />
         </Space>
       </Flex>
       <Row
@@ -739,18 +841,21 @@ export function RowDemo() {
         }}
       >
         <Col xs={24} sm={8}>
-          <Card size="small" style={{ height: 88 }}>
-            待审核 12
+          <Card size="small" style={{ minHeight: 88 }}>
+            <Typography.Text type="secondary">待审核</Typography.Text>
+            <div style={{ fontWeight: 600, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>12</div>
           </Card>
         </Col>
         <Col xs={24} sm={8}>
-          <Card size="small" style={{ height: 120 }}>
-            进行中 4
+          <Card size="small" style={{ minHeight: 120 }}>
+            <Typography.Text type="secondary">进行中</Typography.Text>
+            <div style={{ fontWeight: 600, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>4</div>
           </Card>
         </Col>
         <Col xs={24} sm={8}>
-          <Card size="small" style={{ height: 72 }}>
-            已完成 128
+          <Card size="small" style={{ minHeight: 76 }}>
+            <Typography.Text type="secondary">已完成</Typography.Text>
+            <div style={{ fontWeight: 600, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>128</div>
           </Card>
         </Col>
       </Row>
@@ -768,7 +873,7 @@ export function SpaceDemo() {
   const add = () => {
     const next = keyword.trim();
     if (!next) return;
-    setRecent((prev) => [next, ...prev].slice(0, 4));
+    setRecent((prev) => [next, ...prev.filter((value) => value !== next)].slice(0, 4));
     setKeyword('');
   };
   const panel = {
@@ -784,6 +889,7 @@ export function SpaceDemo() {
     <div style={panel}>
       <Flex gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
         <Segmented
+          aria-label="元素间距"
           size="small"
           value={size}
           onChange={setSize}
@@ -794,11 +900,11 @@ export function SpaceDemo() {
           ]}
         />
         <Space size={6}>
-          <Switch size="small" checked={vertical} onChange={setVertical} />
+          <Switch size="small" aria-label="纵向排列" checked={vertical} onChange={setVertical} />
           <Typography.Text type="secondary">纵向</Typography.Text>
         </Space>
         <Space size={6}>
-          <Switch size="small" checked={wrap} onChange={setWrap} />
+          <Switch size="small" aria-label="允许换行" checked={wrap} onChange={setWrap} />
           <Typography.Text type="secondary">换行</Typography.Text>
         </Space>
       </Flex>
@@ -806,6 +912,7 @@ export function SpaceDemo() {
         size={size}
         vertical={vertical}
         wrap={wrap}
+        style={{ maxWidth: '100%', overflowX: wrap || vertical ? undefined : 'auto' }}
         separator={vertical ? undefined : <Divider orientation="vertical" />}
       >
         {recent.map((item) => (
@@ -817,7 +924,8 @@ export function SpaceDemo() {
         <Input
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
-          onPressEnter={add}
+          onPressEnter={(event) => { if (!event.nativeEvent.isComposing) add(); }}
+          aria-label="添加关键词"
           placeholder="输入关键词后回车"
         />
         <Space.Addon>关键词</Space.Addon>
@@ -861,23 +969,28 @@ export function SplitterDemo() {
           overflow: 'hidden',
         }}
         onResize={setSizes}
-        collapsible={{ motion: true }}
+        collapsible={{ motion: token.motion }}
       >
         <Splitter.Panel size={sizes[0]} min="20%" collapsible>
-          <div style={{ padding: 12 }}>
+          <div role="group" aria-label="项目文件" style={{ padding: 12 }}>
             {['theme.ts', 'tokens.json', 'icon-list.md'].map((name) => (
-              <div
+              <Button
                 key={name}
+                type="text"
+                block
+                aria-pressed={file === name}
                 onClick={() => setFile(name)}
                 style={{
                   padding: '8px 10px',
                   borderRadius: token.borderRadius,
-                  cursor: 'pointer',
-                  background: file === name ? token.colorFillSecondary : 'transparent',
+                  justifyContent: 'flex-start',
+                  overflow: 'hidden',
+                  background: file === name ? 'var(--lg-selection)' : undefined,
+                  color: file === name ? 'var(--lg-selection-text)' : undefined,
                 }}
               >
-                {name}
-              </div>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+              </Button>
             ))}
           </div>
         </Splitter.Panel>
@@ -885,7 +998,7 @@ export function SplitterDemo() {
           <div style={{ padding: 12 }}>
             <Typography.Text strong>{file}</Typography.Text>
             <pre
-              style={{ margin: '8px 0 0', fontSize: 12, color: token.colorTextSecondary }}
+              style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12, color: token.colorTextSecondary }}
             >{`export const radius = ${token.borderRadiusLG};\nexport const primary = '${token.colorPrimary}';`}</pre>
           </div>
         </Splitter.Panel>
@@ -931,7 +1044,7 @@ export function StepsDemo() {
         <Typography.Title level={5} style={{ marginTop: 0 }}>
           {items[current].title}
         </Typography.Title>
-        <Typography.Paragraph type="secondary">{items[current].content}</Typography.Paragraph>
+        <Typography.Paragraph role="status" type="secondary">{items[current].content}</Typography.Paragraph>
         <Space>
           <Button disabled={current === 0} onClick={() => setCurrent((value) => Math.max(0, value - 1))}>
             上一步
@@ -945,13 +1058,6 @@ export function StepsDemo() {
           </Button>
         </Space>
       </div>
-      <Divider />
-      <Steps
-        type="dot"
-        size="small"
-        current={current}
-        items={items.map((item) => ({ title: item.title }))}
-      />
     </div>
   );
 }
@@ -1035,6 +1141,7 @@ export function WatermarkDemo() {
     <div style={panel}>
       <Flex gap={16} wrap="wrap" align="center" style={{ marginBottom: 12 }}>
         <Segmented
+          aria-label="水印内容"
           size="small"
           value={content}
           onChange={setContent}
@@ -1042,18 +1149,18 @@ export function WatermarkDemo() {
         />
         <Space size={8}>
           <Typography.Text type="secondary">倾斜</Typography.Text>
-          <Slider min={-45} max={0} value={rotate} onChange={setRotate} style={{ width: 120 }} />
+          <Slider ariaLabelForHandle="水印倾角" ariaValueTextFormatterForHandle={(v) => `${v} 度`} min={-45} max={0} value={rotate} onChange={setRotate} style={{ width: 120 }} />
         </Space>
         <Space size={6}>
-          <Switch size="small" checked={visible} onChange={setVisible} />
+          <Switch size="small" aria-label="显示水印" checked={visible} onChange={setVisible} />
           <Typography.Text type="secondary">显示水印</Typography.Text>
         </Space>
       </Flex>
       {visible ? (
         <Watermark
           rotate={rotate}
-          gap={[100, 100]}
-          font={{ color: token.colorTextDescription }}
+          gap={[88, 84]}
+          font={{ color: 'color-mix(in srgb, ' + token.colorText + ' 14%, transparent)' }}
           content={[
             { text: content, font: { fontSize: 16 } },
             { text: '林知远 · 2026-12-20', font: { fontSize: 12 } },

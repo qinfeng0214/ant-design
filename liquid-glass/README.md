@@ -1,7 +1,7 @@
 # Ant Design × iOS 27 Liquid Glass（液态玻璃）主题层
 
 把 Ant Design 二次开发成 iOS 27 Liquid Glass（液态玻璃）风格的主题层：
-不改上游组件源码，只在 fork（派生仓库）内新增 `liquid-glass/` 目录，
+主题层位于 `liquid-glass/` 目录，Splitter 的反拖修复另见下文。
 通过设计令牌加材质样式层实现，可与上游持续同步。
 
 - 包名：`antd-liquid-glass@1.0.0`
@@ -12,6 +12,12 @@
 
 
 
+
+## Splitter 快速反拖兼容补丁
+
+仓库内组件库和预览分别锁定 antd 6.7.4，常规 `npm ci` 的 prepare 阶段会同步两个入口的修复。按住分隔条沿调整方向移动后，下一次按下可立即反向拖动。静止双击仍走原有的 300 ms 判断。使用 `--ignore-scripts` 时请在这两个目录分别执行 `npm run prepare`。
+
+主题包仍将 antd 作为 peer。项目使用本版主题包且本地直接安装了 antd 6.7.4 时，可在项目根目录运行 `node node_modules/antd-liquid-glass/scripts/patch-splitter.mjs`，或把这条命令纳入本项目的安装流程。请先保留已有的本地改动。脚本仅接受已核对的版本和文件内容，不会自动调整外部项目的依赖。升级 antd 前需确认上游是否已修复并重新验证快速反拖与双击。
 
 ## 设计依据与真实边界
 

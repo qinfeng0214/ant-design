@@ -64,7 +64,10 @@ for (const [file, mod] of Object.entries(modules)) {
   const raw = sources[file].replaceAll('\r', '');
   for (const [key, Demo] of Object.entries(mod)) {
     const start = raw.indexOf('export function ' + key + '(');
-    const body = raw.slice(start, raw.indexOf('\n}', start) + 2);
+    // Include module-level demo data when copying the example into a standalone project.
+    const marker = '// @example ' + key + '\n';
+    const prelude = raw.lastIndexOf(marker, start);
+    const body = raw.slice(prelude < 0 ? start : prelude + marker.length, raw.indexOf('\n}', start) + 2);
     const imports = [...raw.matchAll(/^import\s+([^;]+?)\s+from\s+(['"][^'"]+['"]);?/gm)]
       .map(([, spec, path]) => {
         const named = spec.includes('{');
@@ -74,7 +77,8 @@ for (const [file, mod] of Object.entries(modules)) {
           .map((x) => x.trim())
           .filter((x) => x && new RegExp('\\b' + x.split(' as ').pop() + '\\b').test(body));
         if (!used.length) return '';
-        return 'import ' + (named ? '{ ' + used.join(', ') + ' }' : used[0]) + ' from ' + path + ';';
+        const source = path.slice(1, -1) === '../../src' ? "'antd-liquid-glass'" : path;
+        return 'import ' + (named ? '{ ' + used.join(', ') + ' }' : used[0]) + ' from ' + source + ';';
       })
       .filter(Boolean)
       .join('\n');

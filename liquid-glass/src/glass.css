@@ -197,7 +197,6 @@ html.lg-refraction .ant-modal-container,
 html.lg-refraction .ant-modal-content,
 html.lg-refraction .ant-drawer-section,
 html.lg-refraction .ant-drawer-content,
-html.lg-refraction .ant-dropdown-menu,
 html.lg-refraction .ant-popover-container,
 html.lg-refraction .ant-popover-inner,
 html.lg-refraction .ant-select-dropdown,
@@ -238,6 +237,187 @@ html.lg-refraction .ant-drawer-section {
     brightness(var(--lg-brightness)) contrast(var(--lg-contrast));
 }
 
+/* Large sliding panels already sit above a dimmed backdrop. Keep a single
+   local sampling pass and an edge highlight throughout the entrance. */
+html.lg-refraction[data-lg-appearance]:not(.lg-reduce-transparency) .ant-drawer-section,
+html.lg-refraction[data-lg-appearance]:not(.lg-reduce-transparency) .ant-picker-dropdown .ant-picker-panel-container {
+  backdrop-filter: blur(10px) saturate(150%);
+}
+html:root[data-lg-appearance] .ant-picker-dropdown .ant-picker-panel-container {
+  box-shadow: inset 0 1px 0 var(--lg-highlight), 0 6px 18px rgb(0 0 0 / 16%) !important;
+}
+
+/* Keep the press ring on the compositor. Avoid rasterizing an expanding
+   shadow over a glass button, especially when its container resizes. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-lg-appearance] .ant-btn .ant-wave {
+    box-shadow: none !important;
+    border: 1px solid currentColor;
+    transform: scale(.97);
+    transition: opacity 300ms ease-out, transform 280ms ease-out;
+  }
+
+  html[data-lg-appearance] .ant-btn .ant-wave.wave-motion-appear-active {
+    transform: scale(1.02, 1.08);
+  }
+}
+
+/* Avoid re-sampling two moving calendar grids over the page. Leave single
+   calendars, the range input, the arrow and accessibility modes untouched. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency)
+    .ant-picker-dropdown .ant-picker-range-wrapper .ant-picker-panel-container {
+    background: rgb(var(--lg-surface) / 98%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: color-mix(in srgb, var(--lg-fg) 18%, transparent) !important;
+  }
+}
+
+/* Only the AutoComplete portal owns this surface. Avoid re-filtering
+   the page as IME composition replaces the results in an open portal. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency)
+    .ant-select-dropdown.lg-suggestions {
+    will-change: opacity;
+    background: rgb(var(--lg-surface) / 98%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: color-mix(in srgb, var(--lg-fg) 18%, transparent) !important;
+  }
+}
+
+/* Keep one sampling pass as cascading columns and inline menus resize.
+   Keep overscroll containment on the actual column, off the popup shell. */
+html.lg-refraction[data-lg-appearance] .ant-menu.ant-menu-root.ant-menu-inline {
+  backdrop-filter: blur(8px) saturate(165%) brightness(var(--lg-brightness)) contrast(var(--lg-contrast));
+}
+html:root[data-lg-appearance] .ant-select-dropdown.ant-cascader-dropdown {
+  backdrop-filter: blur(8px) saturate(150%);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 16%) !important;
+  overscroll-behavior: auto;
+}
+
+/* Do not displace the underlying text on every frame of the opening list. */
+html.lg-refraction[data-lg-appearance]:not(.lg-reduce-transparency) .ant-select-dropdown:not(.ant-cascader-dropdown) {
+  backdrop-filter: blur(8px) saturate(150%);
+}
+html:root[data-lg-appearance] .ant-drawer-section {
+  box-shadow: inset 0 1px 0 var(--lg-highlight) !important;
+}
+html[data-lg-appearance] .ant-drawer .ant-tag,
+html[data-lg-appearance] .lg-comment-send.ant-btn-primary {
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-lg-appearance] .ant-drawer .ant-skeleton { contain: paint; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] .ant-drawer-mask { will-change: opacity; }
+  html[data-lg-appearance] .ant-drawer .ant-skeleton-active li { will-change: opacity; }
+  html[data-lg-appearance] .ant-drawer-content-wrapper:is([class*="-enter"], [class*="-leave"], [class*="-appear"]) {
+    will-change: transform;
+  }
+  /* Animate the expanding ring on its own layer without interpolating a shadow. */
+  html[data-lg-appearance] .ant-radio-wrapper .ant-wave {
+    box-shadow: none !important;
+    outline: 2px solid currentColor;
+    border-radius: 50%;
+    transform: scale(1);
+    transition: transform 260ms ease-out, opacity 260ms ease-out;
+  }
+  html[data-lg-appearance] .ant-radio-wrapper .ant-wave.wave-motion-appear-active {
+    transform: scale(1.5);
+  }
+  html[data-lg-appearance] .ant-radio-wrapper .ant-radio {
+    transition: background-color 160ms ease-out, border-color 160ms ease-out;
+  }
+  html[data-lg-appearance] .ant-mentions-outlined,
+  html[data-lg-appearance] .lg-comment-send.ant-btn {
+    transition-property: background-color, border-color;
+  }
+  html[data-lg-appearance] .ant-tour-mask {
+    will-change: opacity;
+  }
+  html[data-lg-appearance] .ant-mentions-outlined:focus-within,
+  html[data-lg-appearance] .lg-comment-send.ant-btn {
+    will-change: transform;
+  }
+  html[data-lg-appearance] .ant-steps .ant-steps-item-icon {
+    transition-property: background-color, border-color, color, transform;
+  }
+  html[data-lg-appearance] .ant-tabs .ant-tabs-tab-btn {
+    transition-property: color, opacity;
+  }
+}
+
+/* Keep the cast shadow on one surface only. The arrow and nested actions
+   already sit on the sampled glass. Leave contrast preferences in control. */
+html.lg-refraction[data-lg-appearance]:not(.lg-reduce-transparency)
+  :is(.ant-tooltip-container, .ant-tooltip-inner, .ant-tour-section, .ant-message-notice, .ant-notification-notice) {
+  backdrop-filter: blur(8px) saturate(150%);
+}
+html:root[data-lg-appearance] :is(.ant-tooltip, .ant-tooltip-unique-container, .ant-tour)
+  :is(.ant-tooltip-container, .ant-tooltip-inner, .ant-tour-section),
+html:root[data-lg-appearance] :is(.ant-message-notice, .ant-notification-notice) {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 16%) !important;
+}
+html[data-lg-appearance] :is(.ant-tour-arrow, .ant-tooltip-arrow)::after,
+html[data-lg-appearance] :is(.ant-tour-section, .ant-tooltip-container, .ant-message-notice, .ant-notification-notice) .ant-btn {
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+/* One page lock for the mask and the target. Preserve the desktop gutter
+   only if the document actually had one before opening. */
+html.lg-tour-open { overflow-y: hidden; }
+html.lg-tour-open.lg-tour-gutter { scrollbar-gutter: stable; }
+
+/* The mask already dims the full viewport. Retain the panel's light and
+   edge gradients without sampling the moving page a second time. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency) .lg-tour-portal .ant-tour-mask {
+    will-change: opacity;
+  }
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency) .lg-tour-portal .ant-tour-section {
+    background-color: rgb(var(--lg-surface) / 96%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency) .lg-tour-portal .ant-tour-arrow::before {
+    background: rgb(var(--lg-surface) / 96%) !important;
+  }
+}
+
+/* The tinted Tour mask already separates the guide from the page. */
+html:root[data-lg-appearance] .ant-tour .ant-tour-section {
+  box-shadow: none !important;
+}
+html[data-lg-appearance] .ant-mentions-dropdown {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 16%) !important;
+}
+
+/* Keep action targets inside the card during entry. Centered placements
+   depend on translateX(-50%) and retain their native positioning. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] :is(.ant-notification-topRight, .ant-notification-bottomRight,
+    .ant-notification-topLeft, .ant-notification-bottomLeft)
+    .ant-notification-notice:is(.ant-notification-fade-appear-start, .ant-notification-fade-enter-start) {
+    transform: translateY(-6px) scale(var(--notification-scale, 1));
+  }
+  /* Reversing an unfinished entry can yield no transitionend. Give the
+     leave phase its own end event, independent of the starting opacity. */
+  html[data-lg-appearance] .ant-notification-notice.ant-notification-fade-leave-active {
+    transition: transform 150ms ease-in;
+    animation: lg-notice-out 150ms ease-in both;
+  }
+}
+@keyframes lg-notice-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 /* ---------- 圆角与内边距（浮层贴边处按方位收角） ---------- */
 /* Modal 的圆角 / 内边距 / 间距统一由下方「弹窗与确认框」段接管，这里不再重复声明 */
 /* 抽屉：面板是 .ant-drawer-section，贴边侧收角、投影只留一份 */
@@ -249,6 +429,29 @@ html.lg-refraction .ant-drawer-section {
 /* Dropdown / Select 下拉面板：macOS 27「Menu Background」的 Fill + Shadow 实测圆角 12 */
 .ant-dropdown-menu,
 .ant-select-dropdown { border-radius: 12px !important; padding: 6px; }
+/* 小型候选面板用顶边与单层投影，保留折射、对比度和内容层遮挡。 */
+/* A menu uses a single blur layer. Avoid an extra scroll boundary on the opening surface. */
+html[data-lg-appearance] .ant-dropdown-menu {
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(8px) saturate(150%);
+}
+html:root[data-lg-appearance] .ant-dropdown-menu,
+html:root[data-lg-appearance] .ant-select-dropdown {
+  box-shadow: inset 0 1px 0 var(--lg-highlight), 0 6px 20px rgba(0, 0, 0, .18) !important;
+}
+/* Tall menus need a larger paint area. Keep the surface
+   stable through the hover → keyboard handoff, including the exit frame. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency)
+    .ant-dropdown .ant-dropdown-menu:has(> .ant-dropdown-menu-item:nth-child(9)) {
+    background: rgb(var(--lg-surface) / 96%) !important;
+    border-color: color-mix(in srgb, var(--lg-fg) 16%, transparent) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    will-change: opacity;
+  }
+}
 /* Popover 面板（Body）实测 20 */
 .ant-popover-container,
 .ant-popover-inner { border-radius: 20px !important; }
@@ -262,17 +465,13 @@ html.lg-refraction .ant-drawer-section {
 html:root :is(.ant-tooltip, .ant-tooltip-unique-container) :is(.ant-tooltip-container, .ant-tooltip-inner) {
   box-sizing: border-box;
   min-height: 21px !important;
-  padding: 3px 6px 2px !important;
+  padding: 5px 9px !important;
   font-size: 12px;
   line-height: 16px;
   border: 0 !important;
-  box-shadow:
-    inset 0 0 0 1px var(--lg-border),
-    inset 0 1px 1px var(--lg-highlight),
-    inset 1px 0 1px rgba(255, 255, 255, 0.28),
-    inset -1px 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 -1px 1px var(--lg-edge-dark),
-    var(--lg-shadow) !important;
+  /* The outer shadow is shared with Tour. Keep a hairline without changing geometry. */
+  outline: 1px solid var(--lg-border);
+  outline-offset: -1px;
 }
 .ant-message-notice,
 .ant-notification-notice { border-radius: 16px !important; }
@@ -723,6 +922,7 @@ html[data-lg-appearance='dark']:root {
 .ant-checkbox:has(.ant-checkbox-input:focus-visible),
 .ant-radio:has(.ant-radio-input:focus-visible),
 .ant-switch:focus-visible,
+.ant-back-top button.ant-back-top-content:focus-visible,
 .ant-slider .ant-slider-handle:focus-visible,
 .ant-tabs-tab-btn:focus-visible,
 .ant-pagination .ant-pagination-item > a:focus-visible,
@@ -778,9 +978,9 @@ html[data-lg-appearance='dark']:root {
 /* ---------- 动作：按钮（弹簧动效 + 默认描边玻璃 + 细腻光斑） ---------- */
 .ant-btn {
   transition:
-    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.24s cubic-bezier(0.22, 1.12, 0.36, 1),
     background-color 0.18s ease,
-    background-image 0.18s ease,
+    border-color 0.14s ease,
     box-shadow 0.18s ease;
 }
 /* 玻璃只给“默认色 + 描边/虚线”，实心、文字、链接、幽灵保留语义色 */
@@ -800,26 +1000,12 @@ html[data-lg-appearance='dark']:root {
 .ant-btn-color-default.ant-btn-variant-dashed:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost) {
   border-color: var(--lg-dashed-border) !important;
 }
-/* data-lg-lit：把径向光斑叠在同一背景色上，不新增节点、不叠第二层玻璃。
-   --lg-light-x / --lg-light-y 为百分比，默认居中即上缘柔光。 */
-.ant-btn-color-default.ant-btn-variant-outlined[data-lg-lit],
-.ant-btn-color-default.ant-btn-variant-dashed[data-lg-lit] {
-  background-image: radial-gradient(
-    120% 140% at var(--lg-light-x) var(--lg-light-y),
-    rgba(255, 255, 255, var(--lg-light-alpha)) 0%,
-    rgba(255, 255, 255, calc(var(--lg-light-alpha) * 0.36)) 30%,
-    transparent 62%
-  ) !important;
-}
-/* 悬停只把光斑放大一点，不做位移，避免指针抖动 */
-.ant-btn-color-default.ant-btn-variant-outlined[data-lg-lit]:not(:disabled):not(.ant-btn-disabled):hover,
-.ant-btn-color-default.ant-btn-variant-dashed[data-lg-lit]:not(:disabled):not(.ant-btn-disabled):hover {
-  background-image: radial-gradient(
-    140% 160% at var(--lg-light-x) var(--lg-light-y),
-    rgba(255, 255, 255, var(--lg-light-alpha)) 0%,
-    rgba(255, 255, 255, calc(var(--lg-light-alpha) * 0.5)) 36%,
-    transparent 68%
-  ) !important;
+/* 描边按钮用随指针移动的内边光。禁用切换时不再栅格化整块径向渐变。 */
+.ant-btn-color-default:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed)[data-lg-lit]:not(:disabled, .ant-btn-disabled, .ant-btn-background-ghost) {
+  box-shadow:
+    inset var(--lg-edge-x, 0px) 1px 1px var(--lg-highlight),
+    inset 0 -1px 0 var(--lg-edge-dark),
+    var(--lg-btn-lift);
 }
 /* 实心按钮保持语义色，只留轻微浮起 */
 .ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled):not(.ant-btn-background-ghost) {
@@ -845,9 +1031,9 @@ html[data-lg-appearance='dark']:root {
   backdrop-filter: none;
   box-shadow: none;
 }
-.ant-btn:not(:disabled):not(.ant-btn-disabled):hover { transform: scale(1.03); }
+.ant-btn:not(:disabled):not(.ant-btn-disabled):hover { transform: scale(1.012); }
 .ant-btn:not(:disabled):not(.ant-btn-disabled):active {
-  transform: scale(0.94);
+  transform: scale(0.975);
   transition-duration: 0.12s;
   transition-timing-function: cubic-bezier(0.34, 1.3, 0.64, 1);
 }
@@ -864,7 +1050,7 @@ html[data-lg-appearance='dark']:root {
 }
 
 /* ---------- 浮层锚点：按钮触发器不参与缩放位移 ---------- */
-/* 锚点吃 .ant-btn 的 hover scale(1.03) / active scale(0.94)，浮层按缩放后的矩形对齐，
+/* 锚点继承 .ant-btn 的悬停及按压缩放，浮层按缩放后的矩形对齐，
    松手后停在偏移位置。只限 .ant-btn，业务自定义定位的元素不受影响 */
 .ant-btn:is(.ant-dropdown-trigger, .ant-tooltip-open, .ant-popover-open, .ant-popconfirm-open) {
   transform: none !important;
@@ -1067,27 +1253,27 @@ html:root :is(
   ) {
   border-radius: 8px;
 }
-/* 分页：玻璃只给普通页码与可用的上一页/下一页；
-   当前页与禁用态保留 antd 原生选中 / 禁用配色，不被统一玻璃覆盖 */
-.ant-pagination:not(.ant-pagination-disabled) .ant-pagination-item:not(.ant-pagination-item-active):not(.ant-pagination-item-disabled),
-.ant-pagination:not(.ant-pagination-disabled) .ant-pagination-prev:not(.ant-pagination-disabled) .ant-pagination-item-link,
-.ant-pagination:not(.ant-pagination-disabled) .ant-pagination-next:not(.ant-pagination-disabled) .ant-pagination-item-link {
-  background: var(--lg-glass-bg) !important;
-  border-color: var(--lg-border) !important;
-  border-radius: 10px !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+/* 页码共用一个内容平面，选中底和键盘焦点独立。 */
+html[data-lg-appearance] .ant-pagination .ant-pagination-item {
+  border-color: transparent;
+  border-radius: 9px;
+}
+html[data-lg-appearance] .ant-pagination:not(.ant-pagination-disabled) .ant-pagination-item-active {
+  font-weight: 600;
 }
 .ant-tag { border-radius: 999px !important; }
-.ant-alert { border-radius: 16px !important; }
-.ant-badge .ant-badge-count { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20); border: none; }
+html[data-lg-appearance] .ant-alert:not(.ant-alert-banner) {
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.ant-badge .ant-badge-count { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); border: none; }
 
 /* ---------- 内容层：标准材质（官方原则：不要玻璃化） ---------- */
 .ant-card {
   background: rgb(var(--lg-surface)) !important;
   border: 1px solid var(--lg-border) !important;
-  border-radius: 20px !important;
-  box-shadow: inset 0 1px 0 var(--lg-highlight), 0 6px 24px rgba(0, 0, 0, 0.07);
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 0 var(--lg-highlight), 0 1px 2px #00000008, 0 4px 14px #00000008;
 }
 .ant-table-wrapper .ant-table {
   background: rgb(var(--lg-surface)) !important;
@@ -1151,8 +1337,8 @@ html.lg-refraction .ant-color-picker-panel {
   box-shadow: none !important;
 }
 /* ColorPicker 弹层（antd 6：Popover > .ant-popover-container > .ant-color-picker-inner
-   > .ant-color-picker-panel）里，容器本身已经是玻璃面，内层面板不能再叠一层：
-   去滤镜、去描边、透明，只留容器那一层玻璃；独立使用（无 popover 容器）的面不受影响 */
+   > .ant-color-picker-panel）里，容器负责绘制底面，内层面板不能再叠一层：
+   去滤镜、去描边、透明，只保留容器底面；独立使用（无 popover 容器）的面不受影响 */
 .ant-popover-container .ant-color-picker-panel {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -1203,16 +1389,6 @@ html.lg-refraction .ant-color-picker-panel {
   .ant-btn:hover,
   .ant-btn:active {
     transform: none !important;
-  }
-  /* 光斑在减动态下不做放大过渡，悬停直接换一档 */
-  .ant-btn-color-default.ant-btn-variant-outlined[data-lg-lit]:hover,
-  .ant-btn-color-default.ant-btn-variant-dashed[data-lg-lit]:hover {
-    background-image: radial-gradient(
-      120% 140% at var(--lg-light-x) var(--lg-light-y),
-      rgba(255, 255, 255, var(--lg-light-alpha)) 0%,
-      rgba(255, 255, 255, calc(var(--lg-light-alpha) * 0.36)) 30%,
-      transparent 62%
-    ) !important;
   }
 }
 
@@ -1355,7 +1531,9 @@ html[data-lg-appearance='dark'] .ant-picker-calendar
   background: var(--lg-glass-bg);
   outline: 1px solid var(--ant-color-border, rgba(0, 0, 0, 0.16));
   outline-offset: -1px;
-  transition: outline-color 0.18s ease;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: outline-color 0.18s ease;
+  }
 
   &.ant-input-search-small { border-radius: 8px; }
   &.ant-input-search-large { border-radius: 12px; }
@@ -1440,6 +1618,38 @@ html[data-lg-appearance='dark'] .ant-tour-primary .ant-tour-next-btn:not(:disabl
   scale: var(--lg-slider-scale, 1);
 }
 
+/* The numeric label follows every drag sample. Use a steady tint over
+   the track without filtering a new region for every pointer position. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency) .ant-slider-tooltip .ant-tooltip-container {
+    background: rgb(var(--lg-surface) / 98%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: color-mix(in srgb, var(--lg-fg) 18%, transparent) !important;
+  }
+  html:root[data-lg-appearance]:not(.lg-reduce-transparency) .ant-slider-tooltip .ant-tooltip-arrow::before {
+    background: rgb(var(--lg-surface)) !important;
+  }
+}
+
+/* Keep the knob centered and animate its visual size, leaving the hit
+   area and the independent press spring in charge of their own axes. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-lg-appearance] .ant-slider[data-lg-slider]:not(.ant-slider-disabled):not(.ant-slider-lock)
+    .ant-slider-handle:not(.ant-slider-handle-disabled)::after {
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    width: 100%;
+    height: 100%;
+    transition: transform 150ms ease-out, outline-color 150ms ease-out;
+  }
+  html[data-lg-appearance] .ant-slider[data-lg-slider]:not(.ant-slider-disabled):not(.ant-slider-lock)
+    .ant-slider-handle:not(.ant-slider-handle-disabled):is(:hover, :focus, :active)::after {
+    transform: scale(1.16);
+  }
+}
+
 /* 仅按下时提示合成层，常态不占资源 */
 .ant-slider[data-lg-slider] .ant-slider-handle[data-lg-slider-active]::after {
   will-change: scale;
@@ -1476,4 +1686,754 @@ html[data-lg-appearance='dark'] .ant-tour-primary .ant-tour-next-btn:not(:disabl
 .ant-segmented[data-lg-seg-spring][data-lg-seg-motion] .ant-segmented-item-selected {
   background: transparent !important;
   box-shadow: none !important;
+}
+
+/* Desktop typography and surface hierarchy. Keep destructive fills separate from text. */
+html[data-lg-appearance] {
+  --lg-danger-text: #b41424;
+  --lg-danger-hover: #9f0c1a;
+  --lg-selection: #e9f0f8;
+  --lg-selection-text: #0054aa;
+}
+html[data-lg-appearance="dark"] {
+  --lg-danger-text: #ff918c;
+  --lg-danger-hover: #ffb2ae;
+  --lg-selection: #303d4d;
+  --lg-selection-text: #a8d6ff;
+}
+html[data-lg-appearance] .ant-btn:is(.ant-btn-color-dangerous, .ant-btn-dangerous):not(.ant-btn-variant-solid, .ant-btn-primary, :disabled, .ant-btn-disabled) {
+  color: var(--lg-danger-text);
+}
+html[data-lg-appearance] .ant-btn:is(.ant-btn-color-dangerous, .ant-btn-dangerous):is(:hover, :active):not(.ant-btn-variant-solid, .ant-btn-primary, :disabled, .ant-btn-disabled) {
+  color: var(--lg-danger-hover);
+}
+html[data-lg-appearance] .ant-btn.ant-btn-color-dangerous.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled) {
+  background: #bd2230;
+  color: white;
+}
+html[data-lg-appearance] .ant-btn.ant-btn-color-dangerous.ant-btn-variant-solid:hover:not(:disabled, .ant-btn-disabled) {
+  background: #a31a28;
+}
+html[data-lg-appearance] .ant-menu.ant-menu-root.ant-menu-inline {
+  box-shadow: none !important;
+  border-inline-end: 0;
+}
+html[data-lg-appearance] .ant-layout-sider .ant-menu.ant-menu-root {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-lg-appearance] .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+  border: 0;
+  border-radius: 9px;
+}
+html[data-lg-appearance] .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active,
+html[data-lg-appearance] .ant-tag-checkable-checked {
+  background: var(--lg-selection);
+  color: var(--lg-selection-text);
+}
+html[data-lg-appearance] .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--lg-selection-text);
+}
+html[data-lg-appearance] .ant-masonry .ant-card {
+  box-shadow: none;
+  border-radius: 14px !important;
+}
+html[data-lg-appearance] .ant-result { padding: 22px 16px; }
+html[data-lg-appearance] .ant-result .ant-result-image { width: min(100%, 168px); height: auto; }
+html[data-lg-appearance] .ant-result-image svg { width: 100%; height: auto; }
+html[data-lg-appearance] .ant-result-content { margin-top: 16px; padding: 14px; }
+html[data-lg-appearance] .ant-transfer .ant-transfer-section {
+  border-radius: 12px;
+  border-color: var(--lg-border);
+}
+html[data-lg-appearance] .ant-picker-calendar-mini .ant-picker-cell-in-view.ant-picker-cell-selected:not(.ant-picker-cell-disabled) .ant-picker-cell-inner {
+  background: var(--lg-selection);
+  color: var(--lg-selection-text);
+  font-weight: 600;
+}
+html[data-lg-appearance] .ant-picker-calendar-mini .ant-picker-cell-inner,
+html[data-lg-appearance] .ant-picker-calendar-mini .ant-picker-cell-today .ant-picker-cell-inner::before {
+  border-radius: 50%;
+}
+
+/* Limit this to the fixed hue rail. Alpha and custom gradient stops are user data.
+   Two-stop strips avoid the first-paint stall of a seven-stop shader on Windows. */
+html[data-lg-appearance] .ant-color-picker-slider-group
+  .ant-color-picker-slider:has([role="slider"][aria-valuemax="359"]) > .ant-color-picker-slider-rail {
+  background:
+    linear-gradient(90deg, red, yellow) left / 17.1% 100%,
+    linear-gradient(90deg, yellow, lime) 20.24% / 16.1% 100%,
+    linear-gradient(90deg, lime, cyan) 39.76% / 17.1% 100%,
+    linear-gradient(90deg, cyan, blue) 60.24% / 17.1% 100%,
+    linear-gradient(90deg, blue, magenta) 79.76% / 16.1% 100%,
+    linear-gradient(90deg, magenta, red) right / 17.1% 100% !important;
+  background-repeat: no-repeat !important;
+}
+@keyframes lg-skeleton-pulse {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+html[data-lg-appearance] .ant-skeleton.ant-skeleton-active :is(
+  .ant-skeleton-title, .ant-skeleton-paragraph > li, .ant-skeleton-avatar,
+  .ant-skeleton-button, .ant-skeleton-input, .ant-skeleton-node, .ant-skeleton-image
+) {
+  background: rgba(128, 128, 138, .19);
+  animation: lg-skeleton-pulse 900ms ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lg-appearance] :is(.ant-drawer-mask, .ant-drawer-content-wrapper, .ant-modal-mask,
+    .ant-modal, .ant-select, .ant-spin, .ant-spin-container, .ant-spin-dot-holder, .ant-spin-section, .ant-wave) {
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+  }
+  html[data-lg-appearance] .ant-badge-status-processing::after { animation: none !important; content: none !important; }
+  html[data-lg-appearance] :is(
+    .ant-skeleton.ant-skeleton-active *,
+    .ant-spin-dot, .ant-spin-dot-spin, .ant-spin-dot-item,
+    .ant-timeline .anticon-loading, .ant-timeline .anticon-spin,
+    .ant-timeline .anticon-loading svg
+  ) { animation: none !important; }
+}
+
+/* Desktop details. Keep content opaque and reserve translucency for controls. */
+html[data-lg-appearance] .ant-table-wrapper .ant-table {
+  --lg-row-red: #cc1b12;
+  --lg-row-red-hover: #c01208;
+  --lg-error-well: #fff1ef;
+  font-variant-numeric: tabular-nums;
+}
+html[data-lg-appearance="dark"] .ant-table-wrapper .ant-table {
+  background: #1c1c1e !important;
+  --lg-row-red: #ff4d40;
+  --lg-row-red-hover: #ff5748;
+  --lg-error-well: #291513;
+}
+html[data-lg-appearance] .ant-table-wrapper .ant-table:not(.ant-table-bordered) .ant-table-tbody > tr:last-child > td {
+  border-bottom-color: transparent;
+}
+html[data-lg-appearance] .ant-table .ant-btn:is(.ant-btn-color-dangerous, .ant-btn-dangerous):is(.ant-btn-variant-link, .ant-btn-variant-text):not(:disabled, .ant-btn-disabled) {
+  --lg-danger-text: var(--lg-row-red);
+  --lg-danger-hover: var(--lg-row-red-hover);
+  font-weight: 600;
+}
+html[data-lg-appearance] .ant-table .ant-tag:is(.ant-tag-error, .ant-tag-color-error):not(.ant-tag-solid) {
+  background: var(--lg-error-well);
+  color: var(--lg-row-red);
+  border-color: transparent;
+  font-weight: 600;
+}
+html[data-lg-appearance] :is(.ant-table-thead > tr > th, .ant-descriptions-item-label, .ant-listy-group-header, .ant-steps-item-process .ant-steps-item-title) {
+  font-weight: 600;
+}
+html[data-lg-appearance] :is(.ant-badge-count, .ant-statistic-content, .ant-input-number-input,
+  .ant-picker-input input, .ant-picker-time-panel-cell-inner, .ant-picker-cell-inner,
+  .ant-pagination-item, .ant-progress-text, .ant-steps-item-icon-number, .ant-timeline-item-label) {
+  font-variant-numeric: tabular-nums;
+}
+html[data-lg-appearance] :is(.ant-select-item, .ant-dropdown-menu-item, .ant-mentions-dropdown-menu-item,
+  .ant-cascader-menu-item, .ant-picker-time-panel-cell-inner, .ant-transfer-list-content-item,
+  .ant-tree-node-content-wrapper, .ant-select-tree-node-content-wrapper) {
+  border-radius: 7px;
+}
+html[data-lg-appearance] :is(.ant-mentions-dropdown-menu-item-active, .ant-cascader-menu-item-active,
+  .ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner,
+  .ant-transfer-list-content-item-checked, .ant-select-tree-node-selected, .ant-tree-node-selected,
+  .ant-pagination-item-active):not([aria-disabled="true"], [class*="-disabled"]) {
+  background-color: var(--lg-selection);
+  color: var(--lg-selection-text);
+}
+html[data-lg-appearance] .ant-pagination-item-active a { color: var(--lg-selection-text); }
+html[data-lg-appearance] .ant-pagination-item-active { border-color: transparent; }
+html[data-lg-appearance] .ant-form-item .ant-form-item-explain-error { padding-block-start: 3px; font-size: 13px; }
+html[data-lg-appearance] .ant-form-vertical .ant-form-item-label { padding-block-end: 5px; }
+html[data-lg-appearance] :is(.ant-alert-description, .ant-popconfirm-description, .ant-notification-notice-description,
+  .ant-tour-description, .ant-result-subtitle, .ant-empty-description, .ant-popover-inner-content) {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+html[data-lg-appearance] :is(.ant-drawer-title, .ant-popover-title, .ant-tour-title, .ant-notification-notice-title,
+  .ant-modal-title, .ant-result-title) { font-weight: 600; text-wrap: balance; }
+html[data-lg-appearance] .ant-drawer .ant-drawer-footer { padding: 12px 20px; }
+html[data-lg-appearance] .ant-modal .ant-modal-footer { margin-top: 20px; }
+html[data-lg-appearance] .ant-card .ant-card { box-shadow: none; }
+html[data-lg-appearance] .ant-avatar-group .ant-avatar { border-color: rgb(var(--lg-surface)); }
+html[data-lg-appearance] .ant-image .ant-image-cover { border-radius: inherit; }
+html[data-lg-appearance] .ant-splitter .ant-splitter-bar-dragger::after { border-radius: 4px; }
+html[data-lg-appearance] .ant-splitter .ant-splitter-bar-dragger:hover::after { background: var(--lg-selection-text); }
+html[data-lg-appearance] :is(.ant-anchor-link-active > .ant-anchor-link-title,
+  .ant-breadcrumb li:last-child .ant-breadcrumb-link, .ant-menu-item-selected, .ant-tabs-tab-active,
+  .ant-segmented-item-selected, .ant-tag-checkable-checked) { font-weight: 600; }
+html[data-lg-appearance] :is(.ant-picker, .ant-select, .ant-color-picker-trigger, .ant-listy [role="button"], .ant-typography-edit,
+  .ant-float-btn, .ant-rate-star, .ant-radio-wrapper, .ant-checkbox-wrapper, .ant-upload-drag,
+  .ant-carousel .slick-dots li button):has(:focus-visible),
+html[data-lg-appearance] :is(.ant-listy [role="button"], .ant-color-picker-trigger,
+  .ant-typography-edit, .ant-float-btn, .ant-carousel .slick-dots li button):focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] :is(.ant-list-item, .ant-listy-item, .ant-transfer-list-content-item,
+    .ant-tree-node-content-wrapper, .ant-select-tree-node-content-wrapper, .ant-mentions-dropdown-menu-item,
+    .ant-cascader-menu-item, .ant-collapse-header, .ant-upload-list-item) {
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  html[data-lg-appearance] .ant-splitter .ant-splitter-bar-dragger::after { transition: background-color 120ms ease; }
+  html[data-lg-appearance] .ant-skeleton.ant-skeleton-active .ant-skeleton-paragraph > li:nth-child(even) { animation-delay: -180ms; }
+  html[data-lg-appearance] .ant-spin .ant-spin-container,
+  html[data-lg-appearance] .ant-spin .ant-spin-container::after {
+    transition: opacity 160ms ease-out;
+  }
+  /* The first automatic tick swaps the dots for a 1em SVG. Isolate its
+     raster work from the fading dots and the surrounding action buttons. */
+  html[data-lg-appearance] .ant-spin-dot-holder.ant-spin-dot-progress {
+    contain: paint;
+    will-change: transform;
+  }
+  html[data-lg-appearance] .ant-spin-dot-progress svg {
+    isolation: isolate;
+  }
+  html[data-lg-appearance] .ant-spin-dot-circle {
+    transition-property: stroke-dashoffset, stroke-dasharray, opacity;
+  }
+}
+@media (hover: hover) {
+  html[data-lg-appearance] :is(.ant-list-item, .ant-collapse-header):has(button:enabled):hover {
+    background-color: rgba(128, 128, 138, .07);
+  }
+}
+
+/* Separate the sliding track from the dot repaint on the first move. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] .ant-carousel .slick-list { isolation: isolate; }
+  html[data-lg-appearance] .ant-carousel .slick-track { will-change: transform; }
+}
+
+/* The carousel changes paint color inside a fixed hit area. Keep dot width and slide motion. */
+html[data-lg-appearance] .ant-carousel .slick-dots li button {
+  opacity: 1;
+  background-color: rgba(128, 128, 138, .52);
+  transition: background-color 120ms ease-out;
+}
+html[data-lg-appearance] .ant-carousel .slick-dots li button:hover {
+  background-color: var(--lg-selection-text);
+}
+html[data-lg-appearance] .ant-carousel .slick-dots li.slick-active button,
+html[data-lg-appearance] .ant-carousel .slick-dots li.slick-active::after {
+  background-color: #0071e3;
+}
+html[data-lg-appearance] .ant-carousel .slick-dots li:focus-within {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 3px;
+}
+
+/* The local theme switch repaints the sidebar behind it. Keep its slide and focus ring. */
+html[data-lg-appearance] .ant-switch.lg-appearance-switch,
+html[data-lg-appearance] .lg-appearance-switch .ant-wave,
+html[data-lg-appearance] .lg-appearance-switch .ant-switch-handle::before {
+  box-shadow: none !important;
+}
+html[data-lg-appearance] .lg-appearance-switch .ant-switch-handle::before {
+  background: #fff;
+}
+
+/* Keep the beam toggle lightweight while compositing the animated border. */
+html[data-lg-appearance] .ant-switch.lg-beam-switch .ant-switch-handle::before {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+}
+
+/* Opt-in single-color lights. Leave caller-defined multi-stop gradients intact. */
+html[data-lg-appearance] .ant-border-beam.lg-beam-light {
+  color: #0071e3;
+  /* The underlying beam is already clipped. Keep moving paint inside its own mask. */
+  contain: paint;
+}
+html[data-lg-appearance] .ant-border-beam.lg-beam-light::before {
+  background-image: none;
+  background-color: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+html[data-lg-appearance] .ant-border-beam.lg-beam-light:nth-last-child(even) {
+  color: var(--lg-selection-text);
+}
+
+html[data-lg-appearance] .ant-badge .ant-scroll-number-only {
+  transition-property: transform;
+  transform-style: flat;
+  backface-visibility: visible;
+}
+html[data-lg-appearance] .ant-list .ant-list-item { border-radius: 8px; }
+html[data-lg-appearance] .ant-alert .ant-alert-actions { align-self: center; }
+html[data-lg-appearance] :is(.ant-breadcrumb-link, .ant-alert-description, .ant-descriptions-item-content,
+  .ant-timeline-item-content, .ant-steps-item-content, .ant-typography, .ant-upload-list-item-name,
+  .ant-collapse-content-box, .ant-list-item-meta-description, .ant-result-extra) {
+  overflow-wrap: anywhere;
+}
+html[data-lg-appearance] :is(.ant-popconfirm-buttons, .ant-modal-footer, .ant-message-notice-content,
+  .ant-notification-notice-description, .ant-tour-footer, .ant-descriptions-item-content,
+  .ant-drawer-footer, .ant-statistic-content-value, .ant-splitter-panel, .ant-timeline-item-label) {
+  font-variant-numeric: tabular-nums;
+}
+html[data-lg-appearance] .ant-popconfirm .ant-popconfirm-buttons { margin-block-start: 14px; }
+html[data-lg-appearance] .ant-drawer .ant-drawer-body { overscroll-behavior: contain; }
+html[data-lg-appearance] .ant-image .ant-image-cover { overflow: hidden; }
+html[data-lg-appearance] .ant-tabs .ant-tabs-tab-remove,
+html[data-lg-appearance] .ant-tag .ant-tag-close-icon { border-radius: 5px; }
+html[data-lg-appearance] .ant-anchor .ant-anchor-link { border-radius: 7px; }
+html[data-lg-appearance] .ant-anchor .ant-anchor-link-active { background-color: var(--lg-selection); }
+html[data-lg-appearance] .ant-anchor .ant-anchor-link-active > .ant-anchor-link-title {
+  color: var(--lg-selection-text);
+}
+html[data-lg-appearance] .ant-breadcrumb .ant-breadcrumb-separator { margin-inline: 6px; }
+html[data-lg-appearance] .ant-transfer .ant-transfer-list-content-item { margin-inline: 3px; }
+html[data-lg-appearance] .ant-form-item .ant-form-item-explain-error { overflow-wrap: anywhere; }
+html[data-lg-appearance] .ant-pagination .ant-pagination-item { font-variant-numeric: tabular-nums; }
+html[data-lg-appearance] .ant-picker-calendar-mini .ant-picker-cell-inner { font-weight: 500; }
+html[data-lg-appearance] .ant-color-picker-trigger .ant-color-picker-trigger-text {
+  font-variant-numeric: tabular-nums;
+}
+html[data-lg-appearance] .ant-select-dropdown .ant-select-item-option-content,
+html[data-lg-appearance] .ant-cascader-menu-item-content { min-width: 0; }
+
+/* Keep focus indicators inside clipping ancestors, including tree and menu viewports. */
+html[data-lg-appearance] :is(.ant-tabs-tab-remove, .ant-image, .ant-tag-close-icon, .ant-listy [role="button"],
+  .ant-breadcrumb-link button, .ant-collapse-header, .ant-tree-node-content-wrapper, .ant-upload,
+  .ant-tag-checkable, .ant-back-top, .ant-splitter-bar-dragger, .ant-notification-notice-close,
+  .ant-modal-close, .ant-drawer-close, .ant-tour-close, .ant-alert-close-icon):focus-visible,
+html[data-lg-appearance] .ant-segmented-item:has(input:focus-visible) {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  html[data-lg-appearance] :is(.ant-tabs-tab-remove, .ant-tag-close-icon, .ant-notification-notice-close,
+    .ant-modal-close, .ant-drawer-close, .ant-tour-close, .ant-alert-close-icon):hover {
+    background-color: rgba(128, 128, 138, .14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lg-appearance] :is(.ant-carousel .slick-dots li button, .ant-carousel .slick-track,
+    .ant-spin-section *, .ant-select *, .ant-spin *, .ant-segmented-item, .ant-progress-bg,
+    .ant-splitter-panel, .ant-steps-item-icon, .ant-switch, .ant-slider-handle, .ant-scroll-number-only) {
+    transition-duration: 0s !important;
+  }
+}
+@media (forced-colors: active) {
+  html[data-lg-appearance] :focus-visible { outline-color: Highlight !important; }
+}
+
+/* Fit secondary actions to their content; the native control still owns click and key events. */
+html[data-lg-appearance] .ant-card .ant-card-actions > li { margin-block: 7px; }
+html[data-lg-appearance] .ant-card .ant-card-actions .ant-btn { min-width: 32px; }
+html[data-lg-appearance] .ant-masonry .ant-card .ant-card-body { overflow-wrap: anywhere; }
+html[data-lg-appearance] .ant-layout-sider .ant-menu-item-selected { font-weight: 600; }
+html[data-lg-appearance] .ant-dropdown-menu :is(.ant-dropdown-menu-item, .ant-dropdown-menu-submenu-title),
+html[data-lg-appearance] .ant-cascader-menu .ant-cascader-menu-item,
+html[data-lg-appearance] .ant-mentions-dropdown .ant-mentions-dropdown-menu-item {
+  padding-block: 6px;
+}
+html[data-lg-appearance] .ant-upload-wrapper .ant-upload-drag { border-radius: 14px; }
+html[data-lg-appearance] .ant-empty .ant-empty-description { margin-inline: auto; max-width: 42ch; }
+html[data-lg-appearance] .ant-result .ant-result-extra { margin-block-start: 18px; }
+html[data-lg-appearance] :is(.ant-radio-wrapper, .ant-checkbox-wrapper) { overflow-wrap: anywhere; }
+html[data-lg-appearance] .ant-radio-wrapper:has(input:focus-visible),
+html[data-lg-appearance] .ant-checkbox-wrapper:has(input:focus-visible) {
+  border-radius: 6px;
+}
+html[data-lg-appearance] :is(.ant-radio-wrapper, .ant-checkbox-wrapper) :is(.ant-radio, .ant-checkbox):has(input:focus-visible) {
+  outline: none !important;
+}
+html[data-lg-appearance] .ant-progress .ant-progress-text { white-space: nowrap; }
+html[data-lg-appearance] .ant-tree .ant-tree-switcher { border-radius: 6px; }
+html[data-lg-appearance] .ant-tree-select-dropdown .ant-select-tree-node-content-wrapper {
+  line-height: 30px;
+}
+html[data-lg-appearance] .ant-picker-time-panel-column { overscroll-behavior: contain; }
+html[data-lg-appearance] :is(.ant-select-dropdown, .ant-cascader-menu, .ant-transfer-list-content,
+  .ant-mentions-dropdown-menu, .ant-modal-wrap) { overscroll-behavior: contain; }
+html[data-lg-appearance] .ant-rate .ant-rate-star:focus-within { border-radius: 5px; }
+html[data-lg-appearance] .ant-slider .ant-slider-mark-text { font-variant-numeric: tabular-nums; }
+html[data-lg-appearance] .ant-float-btn .ant-float-btn-body { border-radius: inherit; }
+html[data-lg-appearance] .ant-affix { isolation: isolate; }
+
+/* A long, mixed-direction caption must not displace its separator lines. */
+html[data-lg-appearance] .ant-divider-with-text .ant-divider-inner-text {
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+html[data-lg-appearance] .ant-anchor .ant-anchor-link-title:focus-visible {
+  outline-offset: -2px;
+}
+/* Keep the close control reachable on touch-enabled desktop hosts. */
+@media (any-pointer: coarse) {
+  html[data-lg-appearance] :is(.ant-image-preview-close, .ant-image-preview-switch) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+html[data-lg-appearance] .ant-image-preview-close {
+  margin-block-start: env(safe-area-inset-top, 0px);
+  margin-inline-end: env(safe-area-inset-right, 0px);
+}
+html[data-lg-appearance] .ant-image-preview-close:dir(rtl) {
+  margin-inline-end: env(safe-area-inset-left, 0px);
+}
+html[data-lg-appearance] .ant-image-preview-wrap {
+  overscroll-behavior: contain;
+}
+html[data-lg-appearance] :is(.ant-image-preview-close, .ant-image-preview-switch,
+  .ant-qrcode .ant-qrcode-cover button, .ant-float-btn, .ant-back-top) {
+  touch-action: manipulation;
+}
+html[data-lg-appearance] .ant-qrcode canvas { image-rendering: pixelated; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The stepper expands from zero width. Prepare only the narrow action
+     strip before focus and fade it in without interpolating its width. */
+  html:root[data-lg-appearance] .ant-input-number.ant-input-number-outlined:not(.ant-input-number-disabled) {
+    transition-property: border-color, color;
+  }
+  html[data-lg-appearance] .ant-input-number-outlined:not(.ant-input-number-disabled, .ant-input-number-readonly)
+    .ant-input-number-actions {
+    transition: opacity 135ms ease-out;
+    will-change: opacity;
+  }
+  html[data-lg-appearance] .ant-select-auto-complete.ant-select-outlined {
+    transition-property: border-color, background-color, color;
+  }
+  html[data-lg-appearance] .ant-anchor-link-title {
+    transition-property: color, background-color;
+  }
+  html[data-lg-appearance] .ant-back-top:active { scale: .97; }
+  html[data-lg-appearance] .ant-back-top {
+    transition: scale 140ms ease-out;
+  }
+}
+html[data-lg-appearance] .ant-timeline .ant-timeline-item-label { white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] .ant-skeleton.ant-skeleton-active .ant-skeleton-paragraph > li:nth-child(3n) {
+    animation-delay: -320ms;
+  }
+  html[data-lg-appearance] .ant-tag-checkable { transition: color 120ms ease-out, background-color 120ms ease-out; }
+  html[data-lg-appearance] .ant-tag-checkable:active { opacity: .85; }
+}
+
+/* Clip the rolling digits on the rectangular inner track, not the moving rounded shell. */
+html[data-lg-appearance] .ant-badge .ant-scroll-number:has(> bdi) {
+  overflow: visible;
+}
+html[data-lg-appearance] .ant-badge .ant-scroll-number > bdi {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Moving a backdrop-filter surface forces an extra render pass. Use edge depth on glass buttons. */
+html[data-lg-appearance] .ant-btn-color-default:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(:disabled, .ant-btn-disabled, .ant-btn-background-ghost) {
+  transform: none;
+  transition: background-color 140ms ease-out, border-color 120ms ease-out;
+}
+html[data-lg-appearance] .ant-btn-color-default:is(.ant-btn-variant-outlined, .ant-btn-variant-dashed):not(:disabled, .ant-btn-disabled, .ant-btn-background-ghost):active {
+  background-color: color-mix(in srgb, var(--lg-btn-bg-neutral) 84%, var(--lg-selection-text)) !important;
+}
+
+/* Keep action popovers and confirmations on a single sampling surface.
+   Colour pickers keep their own neutral surround and swatch styling. */
+html:root[data-lg-appearance] .ant-popover .ant-popover-container:not(:has(.ant-color-picker-panel)) {
+  backdrop-filter: blur(8px) saturate(150%);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 16%) !important;
+}
+html[data-lg-appearance] .ant-popover:not(:has(.ant-color-picker-panel)) .ant-btn,
+html[data-lg-appearance] .ant-drawer-section .ant-btn {
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-lg-appearance] .ant-popover:not(:has(.ant-color-picker-panel)) .ant-popover-arrow::after {
+  box-shadow: none !important;
+}
+
+/* Picking a colour needs a stable neutral surround, independent of the artwork behind it. */
+html:root[data-lg-appearance] .ant-popover-container:has(.ant-color-picker-panel) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: var(--ant-color-bg-elevated, rgb(var(--lg-surface))) !important;
+  border-color: color-mix(in srgb, var(--lg-fg) 24%, transparent) !important;
+  box-shadow: none !important;
+}
+/* Avoid cold raster stalls from nested inset shadows on the colour controls. */
+html:root[data-lg-appearance] .ant-popover-container:has(.ant-color-picker-panel) * {
+  box-shadow: none !important;
+}
+html:root[data-lg-appearance] .ant-popover-container:has(.ant-color-picker-panel) :focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 1px;
+}
+/* HEX and numeric fields sit on an opaque surface. Avoid another blur pass. */
+html[data-lg-appearance] .ant-popover-container:has(.ant-color-picker-panel) :is(.ant-input-affix-wrapper, .ant-input-number, .ant-select, .ant-input) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-lg-appearance] .ant-color-picker-trigger { gap: 6px; }
+html[data-lg-appearance] .ant-popover-container:has(.ant-color-picker-panel) .ant-color-picker-presets { overscroll-behavior: contain; }
+
+/* A moving full-height backdrop resamples the page on every frame. The
+   scrim already separates the panel, so use a tinted fill and the existing
+   edge highlight. Leave non-modal drawers and accessibility overrides alone. */
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
+  html[data-lg-appearance]:not(.lg-reduce-transparency)
+    .ant-drawer:has(> .ant-drawer-mask) > .ant-drawer-content-wrapper .ant-drawer-section {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: rgb(var(--lg-surface) / 96%) !important;
+  }
+}
+
+/* A dim scrim separates the dialog without re-filtering the entire window.
+   Use the surface colour and a hairline instead of a second blur stack. */
+html[data-lg-appearance] .ant-drawer-mask,
+html[data-lg-appearance] .ant-modal-mask {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgb(0 0 0 / 34%) !important;
+}
+html:root[data-lg-appearance] .ant-modal .ant-modal-container {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgb(var(--lg-surface)) !important;
+  box-shadow: none !important;
+  border-color: color-mix(in srgb, var(--lg-fg) 20%, transparent) !important;
+}
+html[data-lg-appearance] .ant-modal-container :is(.ant-input, .ant-input-affix-wrapper, .ant-btn, .ant-select) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-lg-appearance] .ant-modal-container :is(.ant-input, .ant-btn:not(.ant-btn-primary)) {
+  box-shadow: none;
+}
+html[data-lg-appearance] .ant-modal-container :is(.ant-input, .ant-btn):focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 2px;
+}
+
+/* Match the picker arrow to its panel without rasterising another shadow. */
+html[data-lg-appearance] .ant-popover:has(.ant-color-picker-panel) .ant-popover-arrow::after {
+  box-shadow: none !important;
+}
+html[data-lg-appearance] .ant-popover:has(.ant-color-picker-panel) .ant-popover-arrow::before {
+  background: var(--ant-color-bg-elevated, rgb(var(--lg-surface))) !important;
+}
+
+html[data-lg-appearance] .ant-image-preview-mask:not(.ant-image-preview-mask-blur) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-lg-appearance] .ant-image-preview-img { object-fit: contain; }
+html[data-lg-appearance] .ant-image-preview-actions { font-variant-numeric: tabular-nums; }
+html[data-lg-appearance] .ant-checkbox:not(.ant-checkbox-disabled) { box-shadow: none; }
+html[data-lg-appearance] .ant-checkbox-wrapper .ant-wave { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] .ant-checkbox {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  }
+  /* Keep the tick and dash crisp. Animate the surrounding colour, not a second layer. */
+  html[data-lg-appearance] .ant-checkbox::after { transition: none; }
+  html[data-lg-appearance] .ant-rate-star > div { transition: transform 120ms ease-out; }
+}
+/* A moving rating tip needs a stable surface as the pointer crosses adjacent stars. */
+html:root[data-lg-appearance] .lg-rating-tip :is(.ant-tooltip-container, .ant-tooltip-inner) {
+  background: var(--ant-color-bg-elevated, rgb(var(--lg-surface))) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 16%) !important;
+}
+html[data-lg-appearance] .ant-rate-star > div:focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 1px;
+  border-radius: 5px;
+}
+
+/* Desktop text and numeric values stay aligned when a panel changes width. */
+html[data-lg-appearance] :is(.ant-input-number-input, .ant-picker-input input, .ant-slider-mark-text,
+  .ant-transfer-list-header-selected, .ant-steps-item-title, .ant-countdown, .ant-statistic-content,
+  .ant-calendar, .ant-picker-calendar, .ant-badge-count, .ant-progress-text, .ant-tag,
+  .ant-descriptions-item-content, .ant-table-cell, .ant-pagination-total-text, .ant-message-notice-content,
+  .ant-notification-notice-message, .ant-alert-message, .ant-timeline-item-label, .ant-tabs-tab) {
+  font-variant-numeric: tabular-nums;
+}
+html[data-lg-appearance] :is(.ant-card-meta-description, .ant-result-subtitle, .ant-empty-description,
+  .ant-popconfirm-description, .ant-modal-title, .ant-drawer-title, .ant-popover-title, .ant-tour-title,
+  .ant-tour-description, .ant-notification-notice-title, .ant-notification-notice-description,
+  .ant-message-notice-content, .ant-alert-message, .ant-list-item-meta-title, .ant-menu-title-content,
+  .ant-typography, .ant-form-item-explain, .ant-form-item-extra, .ant-timeline-item-content,
+  .ant-steps-item-description, .ant-tooltip-inner, .ant-tooltip-container, .ant-divider-inner-text) {
+  overflow-wrap: anywhere;
+}
+html[data-lg-appearance] :is(.ant-modal-title, .ant-drawer-title, .ant-result-title, .ant-tour-title,
+  .ant-card-meta-title, .ant-alert-title, .ant-empty-description) { text-wrap: balance; }
+html[data-lg-appearance] .ant-divider-horizontal.ant-divider-with-text .ant-divider-inner-text {
+  flex: none;
+  max-width: 88%;
+  white-space: normal;
+}
+html[data-lg-appearance] :is(.ant-flex, .ant-space-item, .ant-col, .ant-layout-content, .ant-splitter-panel,
+  .ant-masonry-item, .ant-list-item-meta-content, .ant-card-meta-detail, .ant-steps-item-content) {
+  min-inline-size: 0;
+}
+html[data-lg-appearance] .ant-breadcrumb > ol { row-gap: 4px; }
+html[data-lg-appearance] .ant-avatar-group .ant-avatar { isolation: isolate; }
+html[data-lg-appearance] .ant-upload-wrapper .ant-upload-list-item-name { min-width: 0; }
+html[data-lg-appearance] .ant-tree .ant-tree-treenode { scroll-margin-block: 6px; }
+html[data-lg-appearance] .ant-tree-select-dropdown .ant-select-tree-switcher { border-radius: 6px; }
+html[data-lg-appearance] .ant-mentions-dropdown .ant-mentions-dropdown-menu,
+html[data-lg-appearance] .ant-select-dropdown .rc-virtual-list-holder,
+html[data-lg-appearance] .ant-tree-list-holder,
+html[data-lg-appearance] .ant-tree-select-dropdown .ant-select-tree-list-holder,
+html[data-lg-appearance] .ant-tabs-dropdown-menu,
+html[data-lg-appearance] .ant-picker-time-panel-column,
+html[data-lg-appearance] .ant-table-body { overscroll-behavior: contain; }
+html[data-lg-appearance] :is(.ant-picker-time-panel-cell, .ant-menu-item, .ant-dropdown-menu-item,
+  .ant-cascader-menu-item, .ant-select-item, .ant-mentions-dropdown-menu-item, .ant-transfer-list-content-item,
+  .ant-select-tree-treenode, .ant-listy [role="button"]) { scroll-margin-block: 5px; }
+html[data-lg-appearance] .ant-picker-cell-inner { font-variant-numeric: tabular-nums; }
+html[data-lg-appearance] .ant-slider-handle:focus-visible::after {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 3px;
+}
+html[data-lg-appearance] .ant-radio-button-wrapper:has(input:focus-visible),
+html[data-lg-appearance] :is(.ant-btn, .ant-btn-link, .ant-float-btn, .ant-affix button,
+  .ant-image-preview-close, .ant-image-preview-actions-action, .ant-image-preview-switch, .ant-anchor-link-title,
+  .ant-collapse-expand-icon, .ant-carousel button, .ant-upload-list-item-action,
+  .ant-typography-copy, .ant-typography-edit, .ant-tag-close-icon, .ant-tabs-tab-btn,
+  .ant-popover button, .ant-qrcode button, .ant-tour button, .ant-table-column-has-sorters):focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: -2px;
+}
+html[data-lg-appearance] .ant-switch:focus-visible { outline-offset: 3px; }
+html[data-lg-appearance] .ant-input-affix-wrapper .ant-input-clear-icon:focus-visible,
+html[data-lg-appearance] .ant-select-clear:focus-visible { outline: 2px solid var(--lg-selection-text); }
+html[data-lg-appearance] .ant-pagination .ant-pagination-item-active { font-weight: 600; }
+html[data-lg-appearance] .ant-dropdown .ant-dropdown-menu-item-selected { font-weight: 600; }
+html[data-lg-appearance] .ant-collapse .ant-collapse-header-text { min-width: 0; overflow-wrap: anywhere; }
+html[data-lg-appearance] .ant-timeline-item-label { line-height: 1.5; }
+html[data-lg-appearance] .ant-statistic-title { margin-block-end: 5px; }
+html[data-lg-appearance] .ant-result-subtitle { max-width: 52ch; margin-inline: auto; }
+html[data-lg-appearance] .ant-list-item-meta-title { margin-block-end: 3px; }
+html[data-lg-appearance] .ant-card .ant-card-actions > li { min-inline-size: 0; }
+html[data-lg-appearance] .ant-progress .ant-progress-text { font-weight: 500; }
+html[data-lg-appearance] .ant-skeleton .ant-skeleton-paragraph { max-width: 100%; }
+html[data-lg-appearance] .ant-watermark { isolation: isolate; }
+html[data-lg-appearance] .ant-segmented-item-label { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] :is(.ant-anchor-link, .ant-menu-item, .ant-dropdown-menu-item,
+    .ant-tabs-tab-btn, .ant-pagination-item, .ant-tree-node-content-wrapper,
+    .ant-tag-close-icon, .ant-select-item-option, .ant-transfer-list-content-item) {
+    transition-duration: 140ms;
+  }
+  html[data-lg-appearance] .ant-btn-link { transition: color 120ms ease-out, background-color 120ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lg-appearance] :is(.ant-image-preview-mask, .ant-image-preview-img, .ant-image-cover,
+    .ant-checkbox, .ant-radio, .ant-rate-star > div, .ant-picker-cell-inner,
+    .ant-btn, .ant-tabs-ink-bar, .ant-tag-checkable, .ant-modal, .ant-tour, .ant-float-btn,
+    .ant-progress-bg, .ant-skeleton, .ant-switch-handle, .ant-popover, .ant-spin, .ant-spin-section,
+    .ant-spin-container, .ant-spin-blur, .ant-carousel .slick-track) { transition: none !important; }
+  html[data-lg-appearance] .ant-upload-wrapper .anticon-loading,
+  html[data-lg-appearance] .ant-upload-wrapper .anticon-loading svg,
+  html[data-lg-appearance] .ant-carousel .slick-dots li.slick-active::after,
+  html[data-lg-appearance] .ant-progress-bg::before,
+  html[data-lg-appearance] .ant-progress-bg::after,
+  html[data-lg-appearance] .ant-progress-line .ant-progress-track::before,
+  html[data-lg-appearance] .ant-progress-line .ant-progress-track::after {
+    animation: none !important;
+  }
+  html[data-lg-appearance] .ant-checkbox::after,
+  html[data-lg-appearance] .ant-spin-container::after,
+  html[data-lg-appearance] .ant-spin-section::after { transition: none !important; }
+}
+
+/* The sync controls swap disabled states together over an opaque card. */
+html[data-lg-appearance] .lg-sync-actions .ant-btn {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-lg-appearance] .lg-sync-actions .ant-wave { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-lg-appearance] .lg-sync-actions .ant-btn {
+    transition: background-color 140ms ease-out, border-color 120ms ease-out;
+  }
+}
+/* Keep the active edge crisp. A focus halo must not animate a shadow
+   over the same frame as the editor's continuous colour fields. */
+html[data-lg-appearance] .ant-color-picker-trigger:not(.ant-color-picker-trigger-disabled) {
+  box-shadow: none !important;
+  transition-property: background-color, border-color !important;
+}
+html[data-lg-appearance] .ant-color-picker-trigger-active {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 1px;
+}
+html[data-lg-appearance] .ant-color-picker-panel .ant-slider-handle::after {
+  box-shadow: none !important;
+  outline: 1px solid rgb(0 0 0 / 48%);
+  border: 2px solid white;
+}
+html[data-lg-appearance] .ant-color-picker-panel .ant-slider-handle:focus-visible::after {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: 2px;
+}
+
+
+/* Intrinsic widths in a resizable inspector must not hide trailing controls. */
+html[data-lg-appearance] .ant-tag:has(.ant-tag-close-icon) {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  block-size: auto;
+}
+html[data-lg-appearance] .ant-tag-close-icon {
+  flex: none;
+  align-self: center;
+}
+html[data-lg-appearance] .ant-pagination:not(.ant-pagination-simple):has(.ant-pagination-options) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+html[data-lg-appearance] .ant-pagination-options {
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+html[data-lg-appearance] .ant-divider-rtl { direction: rtl; }
+html[data-lg-appearance] .ant-steps .ant-steps-item-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-lg-appearance] :is(.ant-alert-description, .ant-empty-description,
+  .ant-statistic-content-suffix, .ant-timeline-item-content, .ant-result-extra,
+  .ant-list-item-meta-title, .ant-card-head-title, .ant-form-item-explain-error) {
+  overflow-wrap: anywhere;
+}
+html[data-lg-appearance] :is(.ant-tree, .ant-transfer, .ant-cascader-menu,
+  .ant-listy, .ant-select-dropdown, .ant-picker-time-panel-column) {
+  overscroll-behavior-block: contain;
+}
+html[data-lg-appearance] :is(.ant-menu-item, .ant-dropdown-menu-item,
+  .ant-upload-list-item-action, .ant-notification-notice-close, .ant-message-notice-close,
+  .ant-float-btn, .ant-tour-close, .ant-breadcrumb-link a, .ant-pagination-item-link,
+  .ant-typography-edit, .ant-collapse-header, .ant-tabs-tab-remove,
+  .ant-transfer-list-content-item, .ant-image-preview-actions-action):focus-visible {
+  outline: 2px solid var(--lg-selection-text);
+  outline-offset: -2px;
+}
+html[data-lg-appearance] :is(.ant-upload-list-item-name, .ant-transfer-list-content-item-text,
+  .ant-tree-title, .ant-tree-select-selection-item-content, .ant-mentions-dropdown-menu-item,
+  .ant-form-item-control, .ant-descriptions-item-container, .ant-collapse-content-box) {
+  min-inline-size: 0;
+}
+html[data-lg-appearance] :is(.ant-statistic-content-value, .ant-progress-text, .ant-input-number-input,
+  .ant-picker-time-panel-cell-inner, .ant-picker-cell-inner, .ant-badge-count) {
+  font-variant-numeric: tabular-nums;
 }

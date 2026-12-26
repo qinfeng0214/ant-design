@@ -87,8 +87,11 @@ export function createLiquidGlassTheme(
       boxShadowSecondary: dark
         ? '0 8px 28px rgba(0,0,0,0.40)'
         : '0 8px 28px rgba(0,0,0,0.12)',
-      motionDurationMid: '0.22s',
-      motionDurationSlow: '0.32s',
+      motionDurationFast: '0.12s',
+      motionDurationMid: '0.18s',
+      motionDurationSlow: '0.26s',
+      motionEaseOut: 'cubic-bezier(0.2, 0.75, 0.25, 1)',
+      motionEaseInOut: 'cubic-bezier(0.32, 0, 0.16, 1)',
     },
     components: {
       // 主按钮固定白字：底色取更稳的蓝，hover/active 显式变深，
@@ -121,6 +124,8 @@ export function createLiquidGlassTheme(
         paddingInline: 12,
       },
       InputNumber: {
+        // Reserve space for the steppers so hover never shifts a unit suffix.
+        handleVisible: true,
         borderRadius: 10,
         borderRadiusSM: 8,
         borderRadiusLG: 12,
@@ -133,6 +138,11 @@ export function createLiquidGlassTheme(
       // 高度直接取 controlHeight；行高交回全局的 22（旧写法把行高压成 22 / 13 只为凑 24，
       // 14px 的 fontHeight 本身就是 22，这段补偿已删除）。
       Select: {
+        optionSelectedBg: dark ? '#303D4D' : '#E9F0F8',
+        optionSelectedColor: dark ? '#AFD8FF' : '#004D9F',
+        optionActiveBg: dark ? '#353538' : '#F1F2F5',
+        optionSelectedFontWeight: 600,
+        optionPadding: '6px 10px',
         borderRadius: 10,
         borderRadiusSM: 8,
         borderRadiusLG: 12,
@@ -192,13 +202,40 @@ export function createLiquidGlassTheme(
         trackPadding: 2,
         trackBg: dark ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.14)',
       },
-      Card: { borderRadiusLG: 20 },
-      Modal: { borderRadiusLG: 18 },
+      // 行式选择器共用中性悬停面和独立选中态，保留危险/禁用语义。
+      Tree: {
+        titleHeight: 32,
+        indentSize: 20,
+        nodeSelectedBg: dark ? '#303D4D' : '#E9F0F8',
+        nodeHoverBg: dark ? '#303033' : '#F2F2F5',
+      },
+      Collapse: { headerBg: 'transparent', headerPadding: '12px 16px', contentPadding: '0 16px 16px' },
+      Divider: { textPaddingInline: '0.8em', orientationMargin: 0.04 },
+      Statistic: { contentFontSize: 26, titleFontSize: 13 },
+      Message: { contentPadding: '10px 16px' },
+      Notification: { width: 360 },
+      Anchor: { linkPaddingBlock: 7, colorPrimary: dark ? DARK_SELECTED.color : LIGHT_SELECTED },
+      Form: { itemMarginBottom: 20, verticalLabelPadding: '0 0 5px' },
+      Descriptions: { labelBg: dark ? '#29292C' : '#F7F7F9', itemPaddingBottom: 12 },
+      Result: { titleFontSize: 20, iconFontSize: 52, extraMargin: '16px 0 0' },
+      Card: {
+        borderRadiusLG: 16,
+        headerHeight: 48,
+        headerHeightSM: 38,
+        bodyPadding: 20,
+        bodyPaddingSM: 12,
+        headerFontSize: 15,
+        headerFontSizeSM: 14,
+      },
+      Modal: { borderRadiusLG: 18, titleFontSize: 17, titleLineHeight: 1.45 },
       Menu: {
         itemBorderRadius: 8,
         // 菜单行默认 36，与同排控件对齐
         itemHeight: 36,
-        // 选中项文字与图标（图标继承 currentColor）单独调色，选中胶囊底色保持不变：
+        itemSelectedBg: dark ? '#303D4D' : '#E9F0F8',
+        darkItemSelectedBg: '#303D4D',
+        darkItemSelectedColor: '#B6DAFF',
+        itemHoverBg: dark ? '#303033' : '#F2F2F5',
         // 亮色用更深的蓝压住浅蓝底，暗色用提亮后的亮蓝。
         itemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
         subMenuItemSelectedColor: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
@@ -213,6 +250,9 @@ export function createLiquidGlassTheme(
       },
       Tabs: {
         horizontalItemPadding: '8px 4px',
+        cardBg: 'transparent',
+        cardPadding: '6px 12px',
+        horizontalItemGutter: 18,
         // 选中页签文字单独提亮，下划线保持全局主色
         ...(dark
           ? {
@@ -220,16 +260,30 @@ export function createLiquidGlassTheme(
             }
           : {}),
       },
-      Tag: { borderRadius: 999, borderRadiusSM: 999, colorSuccessBg: dark ? '#183828' : '#E5F6EA', colorSuccessBorder: dark ? '#2C6041' : '#BDE7CC' },
-      // 表格：默认上下 12 / middle 9 / small 6，行高约 12 + 22 + 12 + 1 描边 ≈ 47；
+      Tag: {
+        borderRadius: 999,
+        borderRadiusSM: 999,
+        ...(dark ? { colorError: '#FF918C' } : { colorWarning: '#904000' }),
+        colorSuccessBg: dark ? '#183828' : '#E5F6EA',
+        colorSuccessBorder: dark ? '#2C6041' : '#BDE7CC',
+      },
+      // 数据行采用 10 / 8 / 6 的垂直内距，保留原有字号。
       // 表头用一档淡色底、靠行间横线分列，不再画竖分隔。
       Table: {
         borderRadiusLG: 16,
         headerBorderRadius: 16,
-        headerBg: dark ? '#2A2A2C' : '#F7F7F8',
+        headerBg: dark ? '#252527' : '#F6F6F8',
+        headerColor: dark ? '#CBCBD1' : '#53545C',
+        rowHoverBg: dark ? '#222225' : '#F5F7FA',
+        rowSelectedBg: dark ? '#182637' : '#EAF3FF',
+        rowSelectedHoverBg: dark ? '#1C2837' : '#E1EDFF',
+        borderColor: dark ? '#343438' : '#E7E8EB',
         headerSplitColor: 'transparent',
-        cellPaddingBlock: 12,
-        cellPaddingBlockMD: 9,
+        headerSortActiveBg: dark ? '#303033' : '#EDEEF2',
+        headerSortHoverBg: dark ? '#343438' : '#EBEDF1',
+        bodySortBg: dark ? '#1E1E21' : '#FAFBFD',
+        cellPaddingBlock: 10,
+        cellPaddingBlockMD: 8,
         cellPaddingBlockSM: 6,
       },
       // 分页与 36 档对齐：普通 36、小 28、大 44。
@@ -237,7 +291,8 @@ export function createLiquidGlassTheme(
         itemSize: 36,
         itemSizeSM: 28,
         itemSizeLG: 44,
-        // 当前页页码文字提亮；激活底色 itemActiveBg 与尺寸不动
+        itemActiveBg: dark ? '#303D4D' : '#E9F0F8',
+        colorPrimary: dark ? DARK_SELECTED.color : LIGHT_SELECTED,
         ...(dark
           ? {
               itemActiveColor: DARK_SELECTED.color,
@@ -247,6 +302,7 @@ export function createLiquidGlassTheme(
       // 日历：日期值行高跟随 controlHeightSM（28），mini 内容高度与头部选择器同步放大，
       // 避免日期格变大后头部被挤压、mini 日历把 6 行压扁。
       Calendar: {
+        itemActiveBg: dark ? '#303D4D' : '#E9F0F8',
         miniContentHeight: 320,
         yearControlWidth: 88,
         monthControlWidth: 76,
@@ -273,24 +329,19 @@ export function createLiquidGlassTheme(
       // 气泡卡片（Popover Body）圆角 20
       Popover: { borderRadiusLG: 20 },
       // 内容层：列表与提示保持实色面，不参与玻璃
-      List: { itemPadding: '12px 0' },
-      // Alert 的语义面收在组件级：全局语义色的深色种子派生出的亮色底偏灰绿泥色，
-      // warning / error 描边又过亮。这里只钉亮色的底色与描边，保持同一套清淡明度，
-      // 文字（colorTextHeading）与图标（colorSuccess 等）继续用全局色保证对比；暗色不覆盖。
+      List: { itemPadding: '10px 8px', itemPaddingSM: '7px 8px' },
+      // 低饱和底色，语义由图标、文字与边线共同表达。
       Alert: {
-        containerBorderRadius: 16,
-        ...(dark
-          ? {}
-          : {
-              colorSuccessBg: '#E9F2EB',
-              colorSuccessBorder: '#BED9C5',
-              colorWarningBg: '#F7EEE6',
-              colorWarningBorder: '#E6C7A9',
-              colorErrorBg: '#FCEBEC',
-              colorErrorBorder: '#F0B5BA',
-              colorInfoBg: '#EBF3FC',
-              colorInfoBorder: '#B9CFEC',
-            }),
+        containerBorderRadius: 12,
+        withDescriptionIconSize: 18,
+        colorSuccessBg: dark ? '#202D27' : '#F1F7F3',
+        colorWarningBg: dark ? '#312A21' : '#FCF6EF',
+        colorErrorBg: dark ? '#352427' : '#FDF2F3',
+        colorInfoBg: dark ? '#202C39' : '#F1F6FC',
+        colorSuccessBorder: dark ? '#35513E' : '#C9E1CE',
+        colorWarningBorder: dark ? '#594229' : '#EAD6BF',
+        colorErrorBorder: dark ? '#663538' : '#F2CACA',
+        colorInfoBorder: dark ? '#324F70' : '#CADDF2',
       },
       // 浮层补充：Tour 走常规版玻璃（补充样式在 glass.css 控件层之后）
       Tour: { borderRadiusLG: 18 },

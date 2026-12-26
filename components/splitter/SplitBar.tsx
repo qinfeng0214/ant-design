@@ -172,6 +172,10 @@ const SplitBar: React.FC<SplitBarProps> = (props) => {
       const { pageX, pageY } = e;
       const offsetX = pageX - startPos[0];
       const offsetY = pageY - startPos[1];
+      // A resize is not the first click of a double-click pair.
+      if ((vertical ? offsetY : offsetX) !== 0) {
+        lastClickTimeRef.current = 0;
+      }
       if (lazy) {
         handleLazyMove(offsetX, offsetY);
       } else {
@@ -228,7 +232,7 @@ const SplitBar: React.FC<SplitBarProps> = (props) => {
         window.removeEventListener(event, handler);
       }
     };
-  }, [startPos, index, lazy]);
+  }, [startPos, index, lazy, vertical]);
 
   const transformStyle: React.CSSProperties = {
     [varName('bar-preview-offset')]: `${constrainedOffset}px`,
