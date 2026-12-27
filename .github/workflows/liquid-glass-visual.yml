@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 226d870406031696e74f026f6300fedbe801b237
+          ref: 9b69ccb8f56eebf3f081bd3e9aa592fbadafc8bd
           path: reference
           persist-credentials: false
           sparse-checkout: liquid-glass
