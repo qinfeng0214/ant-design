@@ -7,7 +7,7 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 
 ## 适用范围
 
-- 适用：桌面 Chrome / Tauri Windows（WebView2）里的 React 18/19 + antd 6 函数组件应用。
+- 适用于 React 18/19 与 antd 6 桌面应用。验收覆盖 Chrome、Edge、Electron 和 Windows 上的 Tauri / WebView2。
 - 不适用：原生 App、antd 4/5、Vue、移动端 WebView；Safari、Firefox 未验收。
 - 本实现是 Web 层风格参考：不调用任何系统材质 API，不是 Apple 原生 Liquid Glass，也不是官方实现。
 - 官方依据（桌面优先：先核对 macOS 27，再参考 iOS 27；读设计意图，不读参数）：
@@ -20,7 +20,7 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 - 套件是设计文件，用来核对材质分层、形状、尺寸与交互意图；它给的是组件级数值，**不是一套可直接照抄的页面 CSS**。页面布局仍按本项目内容决定。
 - 桌面测量表在线版：https://qinfeng0214.github.io/ant-design/desktop-71.html
 - 文档站包含 71 项组件页，演示值与 Figma 量取值分别记录。
-- 1.0.0 新增桌面对照页 `#admin`、`#settings`、`#files`、`#workflow`（后台管理、设置、文件、流程编排四类布局）。
+- 桌面对照页包括 `#admin`、`#settings`、`#files`、`#workflow`（后台管理、设置、文件、流程编排四类布局）。
   详见仓库 `liquid-glass/DESKTOP-REPORT.md`。设备像素比模拟与 Windows 系统缩放需要分别验证。
 
 ## 真实边界
@@ -38,7 +38,7 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 
 1. 版本以 `liquid-glass/package.json` 为准：antd `^6`，react / react-dom `^18 || ^19`。
    当前主题包版本为 `1.1.1`；分发状态见下节「包与分发」。
-2. 构建器能编译 `.tsx`：Vite/esbuild 默认支持；webpack 让 babel 或 ts-loader 的 include 覆盖主题目录，`jsx` 用 `react-jsx`。
+2. 直接接入源码时，构建器需能编译主题目录的 `.tsx`，`jsx` 用 `react-jsx`。npm 包提供编译好的 JS 与类型声明。
 3. react、react-dom、antd 各只能有一份，否则 Provider 上下文与 `App.useApp` 会断。
 
 ## 包与分发
@@ -57,7 +57,7 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 - 包内不引入运行时依赖，只 import `antd` / `react` / `react-dom`，全部走 peer，不要替宿主补装。
 - `file:` 安装不走 `prepack`，必须先 `npm run build` 生成 `dist/`，否则装到的包没有入口文件。
 
-1.0.0 已是**双模块 + 类型**配置：`package.json` 指向 `dist/`，产物由 `build.mjs` 生成，`prepack` 自动构建。
+`package.json` 指向 `dist/`，产物由 `build.mjs` 生成，`prepack` 自动构建。
 
 | 入口 | 文件 | 用途 |
 | --- | --- | --- |
@@ -69,8 +69,9 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 - `react` / `react-dom` / `antd` 保持 external，不打进产物；`sideEffects` 保留 `**/*.css`。
 - `dist/` 未入库。**不要**只凭 `package.json` 有 `exports` 就断言「装好就能用」——先确认 `dist/` 已构建。
 - 只写文档的任务里不要顺手改 `package.json` 的入口字段；要改先跑 `npm run build` 验证产出。
-- 用 `npm pack --dry-run` 核对 dist、package.json、README、CHANGELOG 和 LICENSE。
+- 用 `npm pack --dry-run` 核对 dist、package.json、README、CHANGELOG、LICENSE 和 `scripts/patch-splitter.mjs`。
   不该含 `preview/`、`node_modules/`、`*.tgz`。
+- 受控导览和评分需显式导入 `LiquidGlassTour` 和 `LiquidGlassRate`。宿主如需 Splitter 快速反拖补丁，先核对 antd 版本和本地修改，再按[主题包说明](../../liquid-glass/README.md#splitter-快速反拖兼容补丁)处理。
 
 ## 材质分层
 
@@ -99,13 +100,13 @@ Web 默认（舒展档）：
 | 菜单项高 | 36 | `Menu.itemHeight`；项圆角 8、菜单面 12 |
 | 下拉面板 / Popover / Modal | 圆角 12 / 20 / 18 | 不变 |
 | 折射态模糊 | 11 | 只给 DatePicker、Select、Popover，不变 |
-| 按钮横向内距 / 单行输入左右内距 | 16 / 8 | 不变 |
+| 按钮横向内距 / 单行输入左右内距 | 16 / 12 | `Button.paddingInline` / `Input.paddingInline` |
 | Switch | 54×24，把手 20、上下各留 2 | 保持不变 |
 | Checkbox / Radio | 16；圆角 5.5（仅 Checkbox） | 保持不变 |
 | Modal footer 按钮 | 高 40、圆角 10 | 保持不变，见下 |
 
 - 上一版 Web 默认用 24，被反馈太窄：中文界面里上下内距不到 1px、字号偏小。现在常规 36 让 14px 正文一行不夹字，小 28 / 大 44 同步放大；三档都是 Web 适配，文字按钮和文本框样本高 24，未标注 Compact。
-- 圆角 10 只给矩形单行控件，其余元素按表分开取值，不设全局圆角；横向内距沿用按钮 16、单行输入 8，不要顺手放大。
+- 圆角 10 只给矩形单行控件，其余元素按表分开取值。下表的 Text Field 左右内距 8 是设计稿样本值。
 - 表格 12 / 9 / 6 是上下内距，不是行高；行高随字号和内容走。
 - Checkbox 16 由 `controlHeight` 派生，改 36 档时要单独钉住 16；Switch 尺寸已固定，不受影响。
 
@@ -173,20 +174,11 @@ Figma 套件实测（样本参考，不直接当 Web 默认）：
 
 - 引入 `liquid-glass/src/index.ts` 与 `liquid-glass/src/glass.css`，`liquid-glass/preview` 即如此。
 - 主题源码在预览根目录外，`preview/vite.config.js` 用 alias 把 react / react-dom / antd 钉到 `preview/node_modules` 并 `dedupe`；少了这步会出现两份 React/antd。
-- 预览：`cd liquid-glass/preview; npm install; npm run dev -- --port 4188`（`optics.mjs` 默认连 4188）。
+- 本地预览和回归命令见[快速备忘](#快速备忘)。
 
 ### 方式 B：复制进宿主项目
 
-```
-src/glass/
-  index.ts
-  LiquidGlassProvider.tsx
-  LiquidGlassFilter.tsx
-  useGlassInteraction.ts
-  useGlassEnvironment.ts
-  theme.ts
-  glass.css
-```
+将 `liquid-glass/src/` 的完整内容复制到宿主的 `src/glass/`，保留相对目录结构。入口还会引用导览、评分和弹簧模块，单独复制 Provider 与样式会缺少依赖。
 
 - 包内只互相相对引用，antd / react 走包名解析；样式顺序 `antd/dist/reset.css` → `glass.css` → 业务样式。
 - 想用 `antd-liquid-glass` 包名：`tsconfig.paths` 只影响类型，必须同时配打包器 alias，且两边指向同一目录。
@@ -195,8 +187,7 @@ src/glass/
 ### 方式 C：按包名消费（tgz）
 
 - 从文档站安装独立包，或在 `liquid-glass` 目录运行 `npm ci && npm pack` 后安装本地归档。
-- 1.0.0 已配 `import` / `require` 双模块与 `.d.ts`，前提是 `dist/` 已构建（`npm run build`）；
-  没构建就只剩 `src/`，`require()` 与类型声明都拿不到。细节见「包与分发」。
+- 安装后按[包与分发](#包与分发)核对 `import`、`require` 和类型声明入口。
 - 样式仍要显式引入：`import 'antd-liquid-glass/glass.css'`，顺序 `reset.css` → `glass.css` → 业务样式。
 
 ## 用法
@@ -275,11 +266,11 @@ export default function Page() {
 
 ## 验收
 
-Chrome 与 WebView2 分开做，结论分开写；WebView2 运行时版本独立，Chrome 通过不代表它通过。
+Chrome、Edge、Electron 和 Tauri / WebView2 分别记录运行时版本及实测结果。以[桌面验收记录](../../liquid-glass/DESKTOP-REPORT.md)和[视觉回归说明](../../liquid-glass/preview/tests/visual.md)核对范围、保留项与基准维护流程。
 
-Chrome：
+### 浏览器
 
-- [ ] `npm run dev -- --port 4188` 起得来，控制台无报错（只有故意选 `webgl` 时那条警告）。
+- [ ] 按[快速备忘](#快速备忘)启动预览，控制台无报错。选中 `webgl` 时应提示回退。
 - [ ] `appearance` 三态：light、dark、auto（改系统明暗后跟随），`tint` 两端都拉过。
 - [ ] `regular` / `clear` 在浅色、深色四组都看过。
 - [ ] 彩色渐变或照片背景上，Modal、Drawer、Dropdown、Popover、Tooltip 文字可读，主按钮语义色没被冲掉。
@@ -302,7 +293,7 @@ Chrome：
 - [ ] `node liquid-glass/preview/tests/optics.mjs` 全绿（含黑白斜纹上的折射边缘 / 中心对照）。
 - [ ] 运行 `node liquid-glass/preview/tests/switch.mjs`。开关切换结束后测量圆钮到轨道的上下间隙，检查两端留白。标准、小号、禁用、加载和带文字的开关需分别查看。
 - [ ] 在桌面表单中并排检查同尺寸的输入框、数字输入框、下拉框和日期选择器。对照原生 AntD、仅加载主题的页面和预览站，区分组件尺寸、主题覆盖和演示布局引起的偏差。
-- [ ] 控件高度：常规 36、小 28 / 大 44（Web 适配）；字号 14；按钮、单行输入、选择、日期圆角 10，按钮横向内距 16、单行输入左右内距 8，Combo Box 与 Text Field 同高。
+- [ ] 控件常规高 36、小 28、大 44，字号 14。按钮、单行输入、选择、日期圆角 10，按钮横向内距 16、单行输入左右内距 12，Combo Box 与 Text Field 同高。
 - [ ] 同排按钮、输入、选择、日期都是 36 高，不出现 24 与 36 混排；套件样本 24 只在明确对照 Figma 的单独页面查看。
 - [ ] Checkbox 16 / 圆角 5.5 与 Radio 16 保持不变且形状易区分；Switch 54×24、圆把手 20、上下各留 2 空隙，两端不偏。
 - [ ] 下拉面板圆角 12、Popover Body 20、菜单项高 36；Tooltip 单行 49×18，中文行高约 21 不夹字；Table 上下 12 / 9 / 6 后 10 行数据不挤（Figma 样例行高 20）。
@@ -316,9 +307,9 @@ Chrome：
 - [ ] `node liquid-glass/preview/tests/performance.mjs` 性能符合预期。脚本已入库（rAF 帧间隔 p50/p95/p99、
       长帧、进程 CPU、JS 堆、GPU 能力）。在空闲环境下依次以 `CHANNEL=chrome` 和 `CHANNEL=msedge` 跑，分别记录 SVG 和关闭折射两组数据。
 
-WebView2：
+### 桌面宿主
 
-- [ ] 单独起 WebView2 应用，重复浮层、内容层与指针高光项。
+- [ ] 分别在 Electron 与 Tauri / WebView2 宿主内复核浮层、内容层、指针高光及相关交互。
 - [ ] 记录运行时版本；软件渲染下重点看整层透明、发黑、掉帧。
 
 ## 禁止事项
@@ -338,18 +329,19 @@ WebView2：
 ## 快速备忘
 
 ```powershell
-# 本地预览（optics.mjs 默认连 4188）
-cd liquid-glass/preview; npm install; npm run dev -- --port 4188
+# 终端一，从仓库根目录启动构建后的预览站
+Set-Location liquid-glass/preview
+npm ci && npm run build && npm run preview -- --port 4188 --strictPort
 
-# 从仓库根目录构建分发包
-npm --prefix liquid-glass ci; npm pack ./liquid-glass --dry-run
-
-# 另开终端，在 liquid-glass/preview 运行 npm ci 后执行 npm run dev -- --port 4188
-
-node liquid-glass/preview/tests/optics.mjs   # 回仓库根目录跑；BASE_URL / CHROME_PATH 可选
+# 终端二，在仓库根目录按改动范围选用
+node liquid-glass/preview/tests/scenarios.mjs
+node liquid-glass/preview/tests/optics.mjs
 node liquid-glass/preview/tests/switch.mjs
-node liquid-glass/preview/tests/visual.mjs
-node liquid-glass/preview/tests/performance.mjs
+npm --prefix liquid-glass/preview run test:visual
+npm --prefix liquid-glass/preview run test:perf
+
+# 仅在核对主题包分发内容时执行
+npm --prefix liquid-glass ci && npm --prefix liquid-glass pack --dry-run
 
 # 找材质挂载点与状态钩子
 Get-ChildItem liquid-glass/src -Recurse -Include *.ts,*.tsx,*.css |

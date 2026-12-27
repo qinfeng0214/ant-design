@@ -1,7 +1,8 @@
-> **Liquid Glass（液态玻璃）主题层**：本 fork 新增 iOS 27 Liquid Glass 风格主题层，
-> 见 [`liquid-glass/`](./liquid-glass/README.md)，预览站 https://qinfeng0214.github.io/ant-design/ ，
-> agent skill（智能体技能包）见 [`skills/antd-liquid-glass/`](./skills/antd-liquid-glass/SKILL.md)。
-> 非 Apple（苹果）或 Ant Design 官方出品。
+> **Liquid Glass for Ant Design 6**
+>
+> This fork adds [`antd-liquid-glass`](./liquid-glass/README.md), a separately published desktop theme inspired by iOS 27. It is independent of Apple and Ant Design.
+>
+> [Live preview](https://qinfeng0214.github.io/ant-design/#quick-start) · [Desktop test results](./liquid-glass/DESKTOP-REPORT.md) · [Agent skill](./skills/antd-liquid-glass/SKILL.md)
 
 <div align="center"><a name="readme-top"></a>
 

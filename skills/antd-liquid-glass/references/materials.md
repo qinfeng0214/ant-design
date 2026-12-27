@@ -36,7 +36,7 @@
 | 表格上下内距 | 12 / 9 / 6（默认 / middle / small） | `Table.cellPaddingBlock` / `MD` / `SM` |
 | 菜单项高 | 36 | `Menu.itemHeight` |
 | 下拉面板 / Popover / Modal | 圆角 12 / 20 / 18 | 不变 |
-| 按钮横向内距 / 单行输入左右内距 | 16 / 8 | 不变 |
+| 按钮横向内距 / 单行输入左右内距 | 16 / 12 | `Button.paddingInline` / `Input.paddingInline` |
 | Switch | 54×24，把手 20、上下各留 2 | 保持不变 |
 | Checkbox / Radio | 16；圆角 5.5（仅 Checkbox） | 保持不变 |
 
@@ -245,10 +245,10 @@
 
 ## 验收记录
 
-按内核分开写，至少包含：内核与版本（Chrome、WebView2 运行时）、`appearance` 三态与 `tint` 两端、四态组合、`engine` 三项（svg / off / webgl，webgl 未实现且回退 svg）、降透明独立开关（提前于 engine，不当作 engine 的第四项）、三种形状（常规 / 横条 / 竖条 `.lg-glass-vertical`）、指针高光与 `data-lg-scrolled`、`data-lg-backdrop` 在纯色与照片背景上的表现（照片应保持中性）、未覆盖范围（Safari、Firefox、移动端 WebView）。
+按 Chrome、Edge、Electron 和 Tauri / WebView2 分别记录内核版本与未覆盖范围。检查 `appearance` 三态、`tint` 两端、亮暗与材质档位的四种组合，以及 `engine` 三项（svg / off / webgl，webgl 回退 svg）。单独检查降透明、常规与横竖条折射、指针高光和滚动态。在纯色与照片背景上核对 `data-lg-backdrop`，无场景提示的照片应保持中性。
 
 选中态与按钮（桌面 Chrome 实测，1440×960）：暗色弹窗主按钮 `#e5e5ea` 深字，静止 13.7:1、hover 16.5:1、active 10.5:1；亮色白底深字 16.5:1、active 15.2:1。Segmented 选中胶囊与轨道 1.27:1 / 1.47:1，选中文字 16.8:1 / 5.5:1。Menu 选中文字 5.57:1 / 5.73:1。分页当前页文字 4.70:1 / 7.91:1，亮色当前页与普通页同底色。删除类 `Popconfirm` 要看到 danger OK 按钮。
 
 尺寸与圆角：按「桌面控件尺寸」的舒展档核对控件 36 / 28 / 44、圆角 10、表格 12 / 9 / 6、菜单 36；Switch、Checkbox、Radio 与弹窗 footer 尺寸未变，回归时一并看。紧凑档 24 / 6 不能写成 Web 默认，色值也不能写成“Figma 实测”。
 
-自动化冒烟：先 `npm run dev -- --port 4188` 起预览，再把临时装的 `playwright-core` 指给脚本——`npm i --prefix $env:TEMP\lg-pw playwright-core`，然后 `$env:PLAYWRIGHT_CORE_PATH = "$env:TEMP\lg-pw\node_modules\playwright-core"; node liquid-glass/preview/tests/optics.mjs`（在仓库根目录跑，退出码非 0 即失败）。
+按[快速备忘](../SKILL.md#快速备忘)启动预览，在仓库根目录运行 `node liquid-glass/preview/tests/optics.mjs`。预览项目的 `npm ci` 已安装 `playwright-core`。

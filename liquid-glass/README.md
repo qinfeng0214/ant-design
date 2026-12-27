@@ -1,8 +1,6 @@
 # Ant Design × iOS 27 Liquid Glass（液态玻璃）主题层
 
-把 Ant Design 二次开发成 iOS 27 Liquid Glass（液态玻璃）风格的主题层：
-主题层位于 `liquid-glass/` 目录，Splitter 的反拖修复另见下文。
-通过设计令牌加材质样式层实现，可与上游持续同步。
+`antd-liquid-glass` 为 Ant Design 6 提供桌面主题、材质样式和 SVG 折射效果。主题包独立发布，宿主项目继续使用自己的 React 和 antd。
 
 - 包名：`antd-liquid-glass@1.1.1`
 - 预览站：https://qinfeng0214.github.io/ant-design/
@@ -12,7 +10,7 @@
 
 ## Splitter 快速反拖兼容补丁
 
-仓库内组件库和预览分别锁定 antd 6.7.5，常规 `npm ci` 的 prepare 阶段会同步两个入口的修复。按住分隔条沿调整方向移动后，下一次按下可立即反向拖动。静止双击仍走原有的 300 ms 判断。使用 `--ignore-scripts` 时请在这两个目录分别执行 `npm run prepare`。
+主题包的开发依赖和预览站分别锁定 antd 6.7.5。在 `liquid-glass` 或 `liquid-glass/preview` 执行 `npm ci` 时，`prepare` 会修复当前目录下 antd 的 `es` 和 `lib` 两个入口。使用 `--ignore-scripts` 时，在对应目录手动执行 `npm run prepare`。按住分隔条沿调整方向移动后，下一次按下可立即反向拖动。静止双击仍走原有的 300 ms 判断。
 
 主题包仍将 antd 作为 peer。项目使用本版主题包且本地直接安装了 antd 6.7.4 或 6.7.5 时，可在项目根目录运行 `node node_modules/antd-liquid-glass/scripts/patch-splitter.mjs`，或把这条命令纳入本项目的安装流程。请先保留已有的本地改动。脚本仅接受已核对的版本和文件内容，不会自动调整外部项目的依赖。升级 antd 前需确认上游是否已修复并重新验证快速反拖与双击。
 
@@ -41,7 +39,7 @@
 | --- | --- |
 | antd | `^6.0.0`（peerDependency） |
 | react / react-dom | `^18.0.0 \|\| ^19.0.0`（peerDependency） |
-| 构建器 | 能编译 `.tsx`：Vite / esbuild 默认支持；webpack 需让 babel 或 ts-loader 的 `include` 覆盖 `liquid-glass/src`，`jsx` 用 `react-jsx` |
+| 构建器 | npm 包提供编译好的 JS 和类型声明。直接引用源码时，构建器需能编译 `liquid-glass/src` 下的 `.tsx`，JSX 使用 `react-jsx` |
 | 依赖去重 | react、react-dom、antd 各只能有一份，否则 Provider 上下文与 `App.useApp` 会断（Vite 用 `resolve.dedupe`，webpack 用 `resolve.alias`） |
 
 ## 安装
@@ -105,7 +103,7 @@ export default function Page() {
 ```
 
 - 样式顺序固定为 `antd/dist/reset.css` → `glass.css` → 业务样式，顺序错了玻璃面会被覆盖。
-- 源码接入（未打包）时把上面两条包名换成相对路径：`./glass/index`、`./glass/glass.css`。
+- 直接引用仓库源码时，按调用文件的位置分别指向 `liquid-glass/src/index.ts` 和 `liquid-glass/src/glass.css`。
 - Provider 内已包 `ConfigProvider` + antd `App`，子组件只能用 `App.useApp()`，**不要**用静态
   `message` / `notification` / `modal`，否则拿不到主题上下文。
 - Provider 会多渲染一层 antd `App` 容器节点；满屏布局若依赖根节点高度需自行处理。
@@ -119,7 +117,7 @@ export default function Page() {
 | appearance | 明暗外观；`auto` 读 `prefers-color-scheme` 并监听变化 | `'light' \| 'dark' \| 'auto'` | `'light'` |
 | variant | 材质档位；`clear` 更清透，只作用于 `.lg-glass` | `'regular' \| 'clear'` | `'regular'` |
 | tint | 玻璃着色滑杆，Provider 内钳制到 0–1 | number | `0.55` |
-| reduceTransparency | 降低透明度兜底开关，优先于 `engine` | boolean | `false` |
+| reduceTransparency | 此项或系统降低透明度偏好开启时，停用折射与背景模糊 | boolean | `false` |
 | refraction | 是否启用折射；仅当省略 `engine` 时生效 | boolean | `true` |
 | engine | 折射引擎；`webgl` 未实现，选中告警并回退 `svg` | `'svg' \| 'webgl' \| 'off'` | `'svg'` |
 | refractionStrength | 位移强度，`<= 0` 时不挂滤镜 | number | `72` |
@@ -136,6 +134,8 @@ export default function Page() {
 | --- | --- |
 | `createLiquidGlassTheme(appearance)` | 只取令牌时用，返回可传给 `ConfigProvider` 的 `ThemeConfig` |
 | `<LiquidGlassFilter enabled strength />` | 折射滤镜层，Provider 已自动挂载；手写 `ConfigProvider` 时才需自己放 |
+| `LiquidGlassTour` / `LiquidGlassTourProps` | 受控导览组件及其属性类型 |
+| `LiquidGlassRate` | 支持整星和半星选择的评分组件 |
 | `LG_REFRACTION_FILTER_ID` | 默认（常规浮层）滤镜 id：`lg-refraction` |
 | 类型 `LiquidGlassAppearance` / `LiquidGlassVariant` / `LiquidGlassEngine` / `LiquidGlassProviderProps` / `LiquidGlassFilterProps` | TypeScript 类型 |
 
@@ -218,12 +218,15 @@ export default function Page() {
 
 ## 本地预览
 
+从仓库根目录进入预览项目。CI 使用 Node.js 24。预览直接引用主题源码，无需先生成主题包的 `dist/`。
+
 ```bash
 cd liquid-glass/preview
-npm install
-npm run dev -- --port 4188     # optic 等测试脚本默认连 4188
+npm ci
+npm run dev -- --port 4188 --strictPort
 ```
 
+- 打开 [本地预览](http://localhost:4188/ant-design/#quick-start)。端口被占用时可改用其他端口，并同步设置测试的 `BASE_URL`。
 - 预览站是 hash 路由：`#quick-start`、`#theme`、`#components`、`#dialogs` 等，顶栏与侧栏跨页常驻。
 - `preview` 的 `vite.config.js` 用 alias 把 react / react-dom / antd 钉到 `preview/node_modules` 并 `dedupe`，
   少了这步会出现两份 React/antd。
@@ -236,7 +239,7 @@ npm run dev -- --port 4188     # optic 等测试脚本默认连 4188
 
 1.1.1 采用审定后的 150 张亮暗截图。四端评级为 61 个 S、9 个 A、1 个动效暂缓。完整判定与保留项见[桌面验收记录](https://github.com/qinfeng0214/ant-design/blob/feat/liquid-glass-ios27/liquid-glass/DESKTOP-REPORT.md)。
 
-在 `liquid-glass/preview` 执行 `npm ci` 并启动预览站，另开终端在同一目录运行测试。浏览器默认使用本机 Chrome。
+在 `liquid-glass/preview` 安装依赖后，停止开发服务器，执行 `npm run build` 和 `npm run preview -- --port 4188 --strictPort`。另开终端在同一目录按需运行以下命令。
 
 ```powershell
 node tests/scenarios.mjs
@@ -246,21 +249,19 @@ npm run test:visual
 npm run test:perf
 ```
 
-| 脚本 | 覆盖内容 | 状态 |
-| --- | --- | --- |
-| `optics.mjs` | 玻璃面、内容层、真实折射边缘/中心对照、无障碍偏好 | 已入库 |
-| `switch.mjs` | 开关圆钮到轨道的上下间隙、各尺寸与禁用/加载态 | 已入库 |
-| `springs.mjs` | 弹簧：快速反向切换、双滑块、不等宽分段、停靠几何 | 已入库 |
-| `catalog.mjs` | 组件目录与示例 slug 完整性 | 已入库 |
-| `desktop-controls.mjs` | 桌面控件尺寸与同排对齐 | 已入库 |
-| `desktop-motion.mjs` | 桌面动效逐帧回归 | 已入库 |
-| `visual.mjs` | 71 个组件和 4 个场景的亮暗模式像素对比 | 见 `preview/tests/visual.md` |
-| `performance.mjs` | 性能实测：rAF 帧间隔 p50/p95/p99、长帧与 longtask、CDP CPU / 内存 / DOM、GPU 与 `backdrop-filter` 能力探测；场景覆盖 `#admin` 万条表格、`#workflow` 抽屉、`#slider` 拖动、`#theme` 折射开关对照 | 见仓库 `liquid-glass/DESKTOP-REPORT.md` |
+| `preview/tests/` 下的脚本 | 覆盖内容 |
+| --- | --- |
+| `scenarios.mjs`、`catalog.mjs` | 四个桌面场景、组件示例变体、目录与示例代码。前者调用 `demo-coverage.mjs` |
+| `desktop-review.mjs`、`desktop-actions.mjs`、`desktop-states.mjs` | 明暗模式下的组件展示、操作与状态变化 |
+| `desktop-controls.mjs`、`table-red.mjs` | 桌面控件交互、导览前景色、表格危险操作与失败状态的对比度 |
+| `optics.mjs`、`switch.mjs`、`springs.mjs` | 玻璃材质与折射、开关几何、弹簧反向切换与停靠 |
+| `desktop-motion.mjs`、`desktop-regressions.mjs`、`frame-budget.mjs` | 逐帧动效、交互回归与帧间隔 |
+| `visual.mjs` | 71 个组件和 4 个场景的亮暗截图。基准维护见 `preview/tests/visual.md` |
+| `performance.mjs`、`pagination.mjs` | 帧间隔、长任务、CPU、内存和 GPU 能力，以及分页对照采样 |
 
-- 可选环境变量：`BASE_URL`（默认 `http://localhost:4188/ant-design/`）、`CHROME_PATH`（缺省自动探测）。
-- 任一断言失败退出码为 1；跑不过先查预览站是否起在 4188。
-- 分别记录 Chrome、Edge、Electron 和 Tauri / WebView2 的验收结论。
-  详细验收清单与禁止事项见 `skills/antd-liquid-glass/SKILL.md`。
+上面命令默认访问 `http://localhost:4188/ant-design/`。`scenarios.mjs`、`desktop-review.mjs` 和 `test:perf` 可用 `CHANNEL=msedge` 切到 Edge。`optics.mjs` 和 `test:visual` 用 `CHROME_PATH` 指定浏览器可执行文件。`pagination.mjs` 自行启动 4397 端口。`ci.mjs` 需要工作流提供的参照构建。
+
+视觉报告写入 `preview/tests/diffs/`，性能数据默认写入 `preview/tests/performance-<channel>.json`。复查后可清理这两类输出。Chrome、Edge、Electron 和 Tauri / WebView2 分别记录验收结论。
 
 ## 已知限制
 

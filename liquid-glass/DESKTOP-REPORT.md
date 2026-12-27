@@ -22,13 +22,21 @@ Windows 上使用 Chrome 159、Edge 159、Electron（Chromium 138）及 Tauri（
 
 ## 复测
 
-在 `liquid-glass/preview` 运行 `npm ci`、`npm run build` 与 `npm run preview -- --port 4188`，另开终端执行以下命令。
+在 `liquid-glass/preview` 运行 `npm ci`、`npm run build` 与 `npm run preview -- --port 4188 --strictPort`。另开终端，在同一目录执行以下命令。视觉回归默认使用本机 Chrome，`CHANNEL` 用于切换场景、桌面交互和性能脚本的浏览器。
 
 ```powershell
-node tests/scenarios.mjs
 npm run test:visual
-$env:CHANNEL = 'chrome'
-npm run test:perf
-$env:CHANNEL = 'msedge'
-npm run test:perf
+if ($LASTEXITCODE) { throw "视觉回归失败" }
+$previous = $env:CHANNEL
+try {
+  foreach ($browser in 'chrome', 'msedge') {
+    $env:CHANNEL = $browser
+    node tests/scenarios.mjs && node tests/desktop-review.mjs && node tests/table-red.mjs && npm run test:perf
+    if ($LASTEXITCODE) { throw "$browser 复测失败" }
+  }
+} finally {
+  $env:CHANNEL = $previous
+}
 ```
+
+这些命令覆盖浏览器端的部分检查。复核完整评级还需分别采集 Electron、Tauri / WebView2 的交互与帧间隔数据，并按上面的保留项补充设备证据。

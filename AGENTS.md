@@ -2,10 +2,16 @@
 
 ## Liquid Glass 主题包
 
-- 主题包位于 [liquid-glass](liquid-glass/README.md)，包名为 `antd-liquid-glass`，预览站位于 `liquid-glass/preview`。上游 `antd` 与主题包独立发布。
-- 预览依赖和主题包分别使用各自的锁文件。需要构建时分别执行 `npm ci` 和 `npm run build`。
-- 预览改动在 Chrome、Edge、Electron、Tauri / WebView2 分端记录。沿用[桌面验收规则](liquid-glass/DESKTOP-REPORT.md)，保留未通过项及必要设备证据缺口。
-- [视觉基准](liquid-glass/preview/tests/visual.md)仅在设计确认后切换。不要用更新截图或提高允许差异比例来处理失败。
+- 本分支的 [antd-liquid-glass](liquid-glass/README.md) 与根目录的 `antd` 独立发布。主题改动集中在 `liquid-glass/src`，预览站直接引用该源码。包版本、入口和依赖以 [package.json](liquid-glass/package.json) 为准，宿主接入见[接入指南](skills/antd-liquid-glass/SKILL.md)。
+- 主题包和预览站各有锁文件。按改动范围在对应目录执行 `npm ci` 和 `npm run build`。CI 使用 Node.js 24。只改文档时核对链接、命令和版本即可。
+- 在 `liquid-glass/preview` 启动构建好的站点 `npm run preview -- --port 4188 --strictPort`，另开终端在同一目录执行 `node tests/scenarios.mjs`。涉及外观时加跑 `npm run test:visual`，交互和动效按[测试清单](liquid-glass/README.md#测试与验收)选用专项脚本。
+- 按[桌面验收规则](liquid-glass/DESKTOP-REPORT.md)分开记录 Chrome、Edge、Electron、Tauri / WebView2 的结果、未通过项及设备证据缺口。设计确认后才可切换[视觉基准](liquid-glass/preview/tests/visual.md)，不得以重录截图或放宽阈值消除失败。
+
+### 工作区清理
+
+- 临时截图、宿主测试工程和手工备份放在系统临时目录下的独立子目录。清理前核对 Git 状态与目录链接，保留用户改动和仍需复查的证据。
+- 可再生成的输出包括两个项目各自的 `dist/`、预览站的 `tests/diffs/` 和 `tests/performance-*.json`。本地通过 `file:` 引用主题包时，清理后需重新构建主题包。
+- 保留 `preview/public/` 的版本归档与尺寸对照页，以及 `preview/tests/` 下的回归脚本、`baselines/` 和评级表。CI 的参照提交见[视觉工作流](.github/workflows/liquid-glass-visual.yml)。
 
 ## 上游组件库
 
@@ -69,7 +75,9 @@
 - 中文模板：`.github/PULL_REQUEST_TEMPLATE_CN.md`
 - 使用 `gh pr create` 创建 PR 时，必须手动填充模板内容
 
-### 分支策略
+### 上游 Ant Design PR 分支策略
+
+以下规则适用于向上游提交的 PR。本 fork 的预览站发布分支见 [Pages 工作流](.github/workflows/liquid-glass-pages.yml)。
 
 - 新特性开发需基于 `feature` 分支，PR 目标分支也需为 `feature`
 - 其余提交至 `master` 分支

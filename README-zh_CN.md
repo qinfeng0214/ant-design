@@ -1,3 +1,9 @@
+> **Ant Design 6 液态玻璃主题**
+>
+> 本分支提供独立发布的桌面主题包 [`antd-liquid-glass`](./liquid-glass/README.md)，设计参考 iOS 27 Liquid Glass。项目与 Apple 和 Ant Design 官方无关。
+>
+> [在线预览](https://qinfeng0214.github.io/ant-design/#quick-start) · [桌面验收记录](./liquid-glass/DESKTOP-REPORT.md) · [智能体接入指南](./skills/antd-liquid-glass/SKILL.md)
+
 <div align="center"><a name="readme-top"></a>
 
 <img height="180" src="https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg">
