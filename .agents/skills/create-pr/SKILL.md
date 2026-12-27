@@ -106,39 +106,8 @@ gh auth status
 
 ### 2. 确定基线分支
 
-不要默认就用 `master`。按以下顺序判断：
-
-1. 用户明确指定了 `base branch` -> 直接使用
-2. 若当前分支存在可用的“来源线索”，优先根据真实 Git 信息推断：
-   - `git branch -vv` 查看 tracking / upstream
-   - `git reflog show <current-branch>` 查看是否能看出“从哪条分支 checkout 出来”
-   - 必要时结合 `git merge-base HEAD <candidate-branch>` 比较分叉点
-3. 若能较可靠判断“当前分支是从某条分支切出来的”，优先使用该分支作为 `base`
-4. 若无法可靠推断，再退回远端默认分支或仓库默认分支
-
-建议查看：
-
-```bash
-git branch --show-current
-git branch -vv
-git reflog show --date=local $(git branch --show-current)
-git remote show origin
-```
-
-注意：
-
-- tracking / upstream 只能作为线索，不等于绝对正确的“父分支”
-- `reflog` 若已清理，可能无法得到结果
-- 若推断结果不够确定，要在草稿中明确标注为“推断值”
-
-#### 新功能分支的额外提醒
-
-如果改动性质判断为 `feat` / 新功能，且当前基线不是明显的功能分支（如 `feature/*`），应额外提醒用户：
-
-- 这个改动看起来像新功能
-- 请确认是否应该提交到对应的 `feature` 分支，而不是默认开发主分支
-
-此提醒只用于确认工作流，不要擅自改 base。
+以[项目分支策略](../../../AGENTS.md)为准。用户指定目标与策略冲突时先指出并确认。分支来源、tracking、reflog 和 merge-base 仅用于核对提交范围，示例中的 base 不作为默认目标。
+新特性投 feature。其余先按 master 评估，用最新 feature 隔离模拟合并，逐项对照本次 diff。无关冲突保留 master。无法验证时标明待核对。需改投时遵守项目 rebase 规则，未经授权只给方案，不改历史、不推送。创建前确认目标仓库、分支和草稿。
 
 ### 3. 收集本分支全部改动
 
@@ -344,4 +313,4 @@ EOF
 
 ## 参考
 
-更多类型判断、基线分支建议、确认话术与标题示例见 `references/template-notes-and-examples.md`。
+类型判断、确认话术与标题示例（忽略旧版基线建议）见 `references/template-notes-and-examples.md`。

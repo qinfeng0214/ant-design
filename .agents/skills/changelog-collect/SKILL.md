@@ -5,19 +5,8 @@ description: 收集 ant-design 两个版本之间的 PR 信息并整理 changelo
 
 # Changelog 收集工具
 
-## 目标
-
-帮助开发者收集 Ant Design 两个版本之间的 Changelog，处理临时文件并更新到官方 CHANGELOG.zh-CN.md 和 CHANGELOG.en-US.md 文件中。
-
-## 触发方式
-
-当用户提到以下关键词时使用此 skill：
-
-- 收集 changelog
-- 生成 changelog
-- 更新 changelog
-- 版本对比
-- 处理 changelog
+只读比较和草稿默认在内存中整理，以下临时文件格式也适用于内存记录。只读时不 fetch、不改文件、不变更版本。正式发布整理或要求续做且允许写入时才使用临时文件。先核对已有内容和版本范围，不覆盖他人文件。只有明确确认双语预览及写入范围才执行阶段三。版本、提交、标签、推送另行授权。
+格式和 Emoji 以[项目 Changelog 规范](../../../docs/agent-notes/changelog.md)为准。
 
 ## 核心流程
 
@@ -27,7 +16,7 @@ description: 收集 ant-design 两个版本之间的 PR 信息并整理 changelo
 
 #### 1.1 获取可用的 Tags
 
-执行 `git fetch --tags` 确保最新，然后获取所有 tags：
+本地用 git tag 查看标签。需要且允许同步时才执行 git fetch --tags。
 
 ```bash
 git tag --list | grep -v -E '(experimental|alpha|resource)' | sort -V | tail -20
@@ -40,22 +29,11 @@ git tag --list | grep -v -E '(experimental|alpha|resource)' | sort -V | tail -20
 
 #### 1.2 选择起始版本和目标分支
 
-交互式询问用户：
-
-```
-🏷 请选择起始版本（tag）：
-- [列表显示最近的 tag]
-- [自定义输入]
-
-🔀 请选择目标分支：
-- master
-- feature
-- 自定义输入
-```
+复用用户指定的起点和目标，缺失且无法从发布上下文确定时再询问。
 
 #### 1.3 确定版本号
 
-**重要：在开始收集 PR 信息之前，必须先确定版本号并写入 `~changelog.md` 的头部。**
+仅在正式整理时需要版本号。已明确指定则直接使用，否则按以下选项确认。
 
 根据起始版本自动计算新版本（默认按 minor 升级）：
 
@@ -68,7 +46,7 @@ git tag --list | grep -v -E '(experimental|alpha|resource)' | sort -V | tail -20
 - [自定义] 输入具体版本号
 ```
 
-用户确认后，**立即初始化 `~changelog.md` 文件**，写入版本信息：
+仅在临时文件模式初始化本次 ~changelog.md，续做时核对后跳过已有 PR。
 
 ```markdown
 # Changelog Temp File
@@ -79,9 +57,6 @@ git tag --list | grep -v -E '(experimental|alpha|resource)' | sort -V | tail -20
 
 ---
 ```
-
-这样在后续收集 PR 信息时，每次追加写入都能保证 `~changelog.md` 是完整可用的。
-
 #### 1.4 获取 commit 列表
 
 ```bash
@@ -90,20 +65,9 @@ git log <from-tag>..<to-branch> --oneline
 
 解析每个 commit，提取 PR 编号（匹配 `#12345` 格式）。
 
-#### 1.5 并行获取每个 PR 的详情
+#### 1.5 读取 PR 详情
 
-**使用并行 subagent 同时获取所有 PR 详情，而不是顺序逐个请求。**
-
-将所有 PR 编号分批（每批最多 10 个），为每批 dispatch 一个 subagent，并行执行：
-
-```
-[主流程]
-  ├── subagent-1: gh pr view 56001 56002 56003 ... 56010
-  ├── subagent-2: gh pr view 56011 56012 56013 ... 56020
-  └── subagent-3: gh pr view 56021 56022 ...
-```
-
-每个 subagent 执行的命令：
+按编号去重，逐项记录缺失或失败，按限流情况分批读取。可用本地材料时无需联网。远程查询须有相应访问权限。
 
 ```bash
 gh pr view <pr-number> --json title,body,author,number
@@ -116,9 +80,7 @@ gh pr view <pr-number> --json title,body,author,number
 - `author`: 提交者
 - `number`: PR 编号
 
-所有 subagent 返回后，汇总结果，再统一进行描述提取和写入。
-
-**每处理完一个 PR 后，立即追加写入 `~changelog.md`**。
+临时文件模式下每处理完一个 PR 即追加记录，保留中断恢复能力。
 
 追加写入内容：
 
@@ -207,22 +169,7 @@ Chinese:
 
 文案校验时逐条追问："用户或开发者看到的变化是什么？" 如果答案只是"传递某配置"、"修改某 runtime"、"增加某 metadata"、"调整内部结构"，说明文案仍是实现视角，必须改写为可感知效果。
 
-**Emoji 规范**（完整版，从 AGENTS.md 同步）：
-
-| Emoji  | 用途                   |
-| ------ | ---------------------- |
-| 🐞     | 修复 Bug               |
-| 💄     | 样式更新或 token 更新  |
-| 🆕     | 新增特性 / 新增属性    |
-| 🔥     | 极其值得关注的新增特性 |
-| 🇺🇸🇨🇳🇬🇧 | 国际化改动             |
-| 📖 📝  | 文档或网站改进         |
-| ✅     | 新增或更新测试用例     |
-| 🛎     | 更新警告/提示信息      |
-| ⌨️ ♿  | 可访问性增强           |
-| 🗑     | 废弃或移除             |
-| 🛠     | 重构或工具链优化       |
-| ⚡️     | 性能提升               |
+Emoji 见[项目 Changelog 规范](../../../docs/agent-notes/changelog.md)。下表仅作候选，依赖升级按实际影响复核。
 
 **commit 类型 → Emoji / 动词 映射**：
 
@@ -326,9 +273,9 @@ const componentNames = [
 
 匹配规则：大小写不敏感，包含匹配。
 
-### 阶段二：处理临时文件
+### 阶段二：过滤与核对
 
-读取 `~changelog.md` 后，按以下规范处理：
+从内存或本次临时文件读取，应用[项目 Changelog 规范](../../../docs/agent-notes/changelog.md)。
 
 **临时文件格式：**
 
@@ -350,10 +297,6 @@ const componentNames = [
 - English: Fix Select incorrect height when value is empty
 - Chinese: 修复 Select value 为空时高度不正确的问题
 ```
-
-**AGENTS.md 规范引用：**参考项目根目录 `AGENTS.md` 中的 Changelog 规范（核心原则、格式规范、Emoji 规范、句式规范）。
-
-根据规范，对 `~changelog.md` 中的条目进行过滤、分组、格式检查，并在必要时进行交互式确认和修改。
 
 #### 过滤规则
 
@@ -407,6 +350,23 @@ const componentNames = [
 - 描述"对开发者的影响"，而非"具体实现细节"
 - 每条 changelog 统一补充 **PR 链接** 和 **PR 作者链接**，顺序为先 PR 后作者（如 `[#56976](https://github.com/ant-design/ant-design/pull/56976) [@username](https://github.com/username)`），不区分是否团队成员
 
+#### 写入前确认
+
+先展示双语预览与版本，核对分组数、PR 链接、作者及两种语言的一致性。未获写入确认时止于草稿。不要自动执行 npm version。
+
+### 写入确认（交互式）
+
+**预览确认**：
+
+```
+请确认以下内容即将写入 CHANGELOG.zh-CN.md 和 CHANGELOG.en-US.md：
+
+版本: 6.4.0
+日期: 2026-03-09
+条目数: 12
+
+[预览完整内容] [直接写入] [取消]
+```
 ### 阶段三：写入文件并校验
 
 在 `---` front matter 之后、第一个版本标题之前插入新内容：
@@ -424,106 +384,11 @@ const componentNames = [
 npm run lint:changelog
 ```
 
-如果 lint 报错，根据错误信息修正对应的 changelog 条目，重新写入，直到 lint 通过。常见错误类型：
-
-- Emoji 格式不符
-- 中英文空格缺失
-- 组件名使用了反引号
-- 版本格式或日期格式不对
-
-### 版本确认（可选）
-
-版本号已在阶段一确定。如需更新 package.json，在写入 changelog 前询问：
-
-```
-是否需要同步更新 package.json 中的版本号？
-
-当前版本: 6.3.1 → changelog 版本: 6.4.0
-选项:
-- [更新] 执行 npm version minor/patch
-- [跳过] 保持 package.json 不变
-```
-
-### 写入确认（交互式）
-
-**预览确认**：
-
-```
-请确认以下内容即将写入 CHANGELOG.zh-CN.md 和 CHANGELOG.en-US.md：
-
-版本: 6.4.0
-日期: 2026-03-09
-条目数: 12
-
-[预览完整内容] [直接写入] [取消]
-```
-
-## 完整交互流程
-
-```
-1. 获取可用 tags，选择起始版本
-   ↓
-2. 选择目标分支（master/feature/自定义）
-   ↓
-3. **立即确定版本号**（minor/patch/自定义）
-   ↓
-4. 初始化 ~changelog.md 头部（写入版本信息）
-   ↓
-5. git log 获取两个版本间的 commits，提取所有 PR 编号
-   ↓
-6. **并行 dispatch subagents** 批量获取 PR 详情（每批最多 10 个）
-   ↓
-7. 汇总所有 PR 结果，逐条处理：
-   ├── 有 changelog → 提取 → **校验合规性** → 不合规则改写
-   └── 无 changelog → 根据 PR title/body/diff **自动生成**符合规范的描述
-   ↓
-8. 核查运行时依赖升级（尤其 rc-component / icons）是否带来能力、类型或体积收益
-   ↓
-9. 识别组件 category
-   ↓
-10. 追加写入 ~changelog.md
-    ↓
-11. 过滤无效 commit（交互确认）
-    ↓
-12. 提炼发布重点（DESIGN.md、Icon、包体积、AI agent 支持等跨版本亮点）
-    ↓
-13. 如存在明显体积变化，按体积分析流程归因并补充说明
-    ↓
-14. 分组处理并排序（按最终有效条目数重算，单条组件拆平）
-    ↓
-15. 检查描述规范性（交互确认）
-    ↓
-16. 重新生成不符合规范的描述（如需要）
-    ↓
-17. 预览确认（交互确认）
-    ↓
-18. 可选：更新 package.json 版本（npm version）
-    ↓
-19. 写入 CHANGELOG.zh-CN.md 和 CHANGELOG.en-US.md
-    ↓
-20. **运行 `npm run lint:changelog` 校验，有报错则修正并重新写入**
-    ↓
-21. 清理临时文件 ~changelog.md
-    ↓
-22. （可选）创建发布 PR，PR body 中直接包含完整的中英文 changelog 内容
-```
-
-## 所需命令
-
-此 skill 需要以下命令可用：
-
-- `git tag --list` - 获取版本标签
-- `git log <from>..<to> --oneline` - 获取版本间 commits
-- `gh pr view <pr-number> --json title,body,author,number` - 获取 PR 详情
-- `git show <hash>` - 查看 commit 详情（用于无 changelog 时辅助生成描述）
-- `npm version minor` - 升级次版本号（6.3.1 → 6.4.0）
-- `npm version patch` - 升级修订版本号（6.3.1 → 6.3.2）
-- `cat >> ~changelog.md` 或 Node.js fs.appendFileSync - 追加写入
-- `npm run lint:changelog` - 校验 changelog 格式（写入后必须运行）
+只修正本次条目引入的问题并复验。遇到已有错误或环境阻塞时报告原因。确认写入和校验成功后，仅清理本次新建且不再需要的临时文件。
 
 ## 注意事项
 
-- 需要 gh CLI 认证（运行 `gh auth login`）
+- 使用 gh 远程查询时需已认证
 - 写入前必须预览确认
 - 保持中英文同步更新
 - 描述以动作开头，并保证正文包含组件名（如 `修复 Select ...`、`Fix Select ...`）
