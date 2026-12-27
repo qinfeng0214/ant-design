@@ -4,7 +4,7 @@
 主题层位于 `liquid-glass/` 目录，Splitter 的反拖修复另见下文。
 通过设计令牌加材质样式层实现，可与上游持续同步。
 
-- 包名：`antd-liquid-glass@1.0.0`
+- 包名：`antd-liquid-glass@1.1.0`
 - 预览站：https://qinfeng0214.github.io/ant-design/
 - Agent skill（智能体技能包）：仓库内 `skills/antd-liquid-glass/SKILL.md`
 - 许可：MIT，保留上游 Ant Design 的版权与许可声明
@@ -15,9 +15,13 @@
 
 ## Splitter 快速反拖兼容补丁
 
-仓库内组件库和预览分别锁定 antd 6.7.4，常规 `npm ci` 的 prepare 阶段会同步两个入口的修复。按住分隔条沿调整方向移动后，下一次按下可立即反向拖动。静止双击仍走原有的 300 ms 判断。使用 `--ignore-scripts` 时请在这两个目录分别执行 `npm run prepare`。
+仓库内组件库和预览分别锁定 antd 6.7.5，常规 `npm ci` 的 prepare 阶段会同步两个入口的修复。按住分隔条沿调整方向移动后，下一次按下可立即反向拖动。静止双击仍走原有的 300 ms 判断。使用 `--ignore-scripts` 时请在这两个目录分别执行 `npm run prepare`。
 
-主题包仍将 antd 作为 peer。项目使用本版主题包且本地直接安装了 antd 6.7.4 时，可在项目根目录运行 `node node_modules/antd-liquid-glass/scripts/patch-splitter.mjs`，或把这条命令纳入本项目的安装流程。请先保留已有的本地改动。脚本仅接受已核对的版本和文件内容，不会自动调整外部项目的依赖。升级 antd 前需确认上游是否已修复并重新验证快速反拖与双击。
+主题包仍将 antd 作为 peer。项目使用本版主题包且本地直接安装了 antd 6.7.4 或 6.7.5 时，可在项目根目录运行 `node node_modules/antd-liquid-glass/scripts/patch-splitter.mjs`，或把这条命令纳入本项目的安装流程。请先保留已有的本地改动。脚本仅接受已核对的版本和文件内容，不会自动调整外部项目的依赖。升级 antd 前需确认上游是否已修复并重新验证快速反拖与双击。
+
+## 1.1.0 新增组件
+
+从 `antd-liquid-glass` 导入 `LiquidGlassTour` 和 `LiquidGlassRate`。导览由宿主管理 `open` 和 `onClose`，评分支持 `allowHalf`。这两个组件需要在使用处显式引入。
 
 ## 设计依据与真实边界
 
@@ -45,28 +49,28 @@
 
 ## 安装
 
-### 安装 1.0.0
+### 安装 1.1.0
 
 包已发布到 npm：[antd-liquid-glass](https://www.npmjs.com/package/antd-liquid-glass)。在宿主项目根目录按所用包管理器安装：
 
 ```bash
 # npm
-npm install antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
+npm install antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0
 
 # pnpm
-pnpm add antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
+pnpm add antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0
 
 # yarn
-yarn add antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
+yarn add antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0
 ```
 
 - `antd@6` 满足主题层 `peerDependencies` 要求的 `antd ^6.0.0`；宿主项目提供相同版本的 `react` 和 `react-dom`，支持 18 和 19。
 - `@ant-design/icons@6` 供示例中的图标使用，主题层本身不依赖它。
 - 不需要额外安装运行时依赖：包内只 import `antd` / `react` / `react-dom`，全部走 peer。
 
-### 1.0.0 发布形态：双模块 + 类型
+### 发布形态与类型
 
-`package.json` 已按 1.0.0 配置为**双模块 + 类型**，产物由 `npm run build`（`build.mjs`）生成到 `dist/`，
+`package.json` 配置为**双模块 + 类型**，产物由 `npm run build`（`build.mjs`）生成到 `dist/`，
 `npm pack` 会通过 `prepack` 自动先构建：
 
 | 入口 | 文件 | 用途 |
@@ -77,7 +81,7 @@ yarn add antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0
 | `exports["./glass.css"]` | `dist/glass.css` | 样式文件（需显式引入，不做自动注入） |
 
 - `react` / `react-dom` / `antd` 不打进产物，保持外部依赖，与 `peerDependencies` 一致。
-- `files` 只发布 `dist`；`sideEffects` 保留 `**/*.css`，避免打包器把样式摇掉。
+- `files` 包含 `dist`、可选的 Splitter 补丁脚本、更新日志和许可证；`sideEffects` 保留 `**/*.css`，避免打包器把样式摇掉。
 - 源码仓库不提交 dist，npm pack 自动构建。
 - 发布前用 `npm pack --dry-run` 核对文件清单。
 

@@ -27,7 +27,7 @@ try {
     for (const manager of ['pnpm', 'yarn', 'npm']) {
       await install.getByText(manager, { exact: true }).click();
       const command = await install.locator('pre').innerText();
-      assert.equal(command, manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@1.0.0');
+      assert.equal(command, manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0');
     }
     const admin = await go('admin');
     const rows = admin.locator('.ant-table-row');

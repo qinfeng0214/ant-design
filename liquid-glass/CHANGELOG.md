@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.1.0
+
+- 新增受控导览组件 `LiquidGlassTour`，多个导览共用默认容器的页面滚动锁。
+- 新增 `LiquidGlassRate`，改善桌面端整星和半星选择的指针定位。
+- 改进桌面控件、浮层和弹簧动效，保留 Table 删除及失败状态的鲜红色。
+- 组件库与预览使用 antd 6.7.5。提供可选的 Splitter 快速反拖补丁，支持已核验的 6.7.4 与 6.7.5 构建，宿主使用方法见 README。
+
 ## 1.0.0
 
 - 首次提供 ESM、CommonJS、TypeScript 声明和独立的 `antd-liquid-glass/glass.css` 入口。

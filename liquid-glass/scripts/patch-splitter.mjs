@@ -1,5 +1,5 @@
 /**
- * Local antd 6.7.4 compatibility patch. Run from the consuming project's
+ * Local antd 6.7.4 / 6.7.5 compatibility patch. Run from the consuming project's
  * directory. Never search parent/global node_modules or change unknown builds.
  */
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ const antd = realpathSync(resolve(root, 'antd'));
 const local = relative(root, antd);
 if (local.startsWith('..') || isAbsolute(local)) throw Error('Expected a local installation of antd');
 const { version } = JSON.parse(readFileSync(resolve(antd, 'package.json'), 'utf8'));
-if (version !== '6.7.4') throw Error('Recheck SplitBar upstream before updating antd ' + version);
+if (version !== '6.7.4' && version !== '6.7.5') throw Error('Recheck SplitBar upstream before updating antd ' + version);
 const fingerprints = {
   es: '46c4a0f2ac890619004f48063318d3f053a7a21aaf689c0aaf79a214b3ad75b0',
   lib: '2e953f1fea2413ffb890ce45024d619615c78a4a085d329ca565febb498f6c69',
