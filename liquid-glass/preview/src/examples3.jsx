@@ -1036,7 +1036,7 @@ export function StepsDemo() {
         current={current}
         onChange={setCurrent}
         items={items.map((item, index) => ({
-          ...item,
+          title: item.title,
           status: index < current ? 'finish' : index === current ? 'process' : 'wait',
         }))}
       />
@@ -1058,6 +1058,13 @@ export function StepsDemo() {
           </Button>
         </Space>
       </div>
+      <Divider />
+      <Steps
+        type="dot"
+        size="small"
+        current={current}
+        items={items.map(({ title }) => ({ title }))}
+      />
     </div>
   );
 }
@@ -1160,7 +1167,7 @@ export function WatermarkDemo() {
         <Watermark
           rotate={rotate}
           gap={[88, 84]}
-          font={{ color: 'color-mix(in srgb, ' + token.colorText + ' 14%, transparent)' }}
+          font={{ color: 'color-mix(in srgb, ' + token.colorText + ' 20%, transparent)' }}
           content={[
             { text: content, font: { fontSize: 16 } },
             { text: '林知远 · 2026-12-20', font: { fontSize: 12 } },

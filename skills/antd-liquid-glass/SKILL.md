@@ -37,20 +37,20 @@ description: 为 React 18/19 与 Ant Design 6 桌面 Web、Electron、Tauri WebV
 ## 前提检查
 
 1. 版本以 `liquid-glass/package.json` 为准：antd `^6`，react / react-dom `^18 || ^19`。
-   当前主题包版本为 `1.1.0`；分发状态见下节「包与分发」。
+   当前主题包版本为 `1.1.1`；分发状态见下节「包与分发」。
 2. 构建器能编译 `.tsx`：Vite/esbuild 默认支持；webpack 让 babel 或 ts-loader 的 include 覆盖主题目录，`jsx` 用 `react-jsx`。
 3. react、react-dom、antd 各只能有一份，否则 Provider 上下文与 `App.useApp` 会断。
 
 ## 包与分发
 
-安装 `npm install antd@6 antd-liquid-glass@1.1.0`，显式导入 `antd-liquid-glass/glass.css`。
-离线分发可取 [同版归档](https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.1.0.tgz)，用 `npm view antd-liquid-glass@1.1.0 dist.integrity` 校验完整性。
+安装 `npm install antd@6 antd-liquid-glass@1.1.1`，显式导入 `antd-liquid-glass/glass.css`。
+离线分发可取 [同版归档](https://qinfeng0214.github.io/ant-design/antd-liquid-glass-1.1.1.tgz)，用 `npm view antd-liquid-glass@1.1.1 dist.integrity` 校验完整性。
 
 源码开发与离线联调的方式如下。
 
 | 方式 | 做法 | 适用 |
 | --- | --- | --- |
-| tgz 安装 | `cd liquid-glass; npm pack` 产 `antd-liquid-glass-1.1.0.tgz`，宿主 `npm install /绝对路径/*.tgz` | 首选，跨仓联调 |
+| tgz 安装 | `cd liquid-glass; npm pack` 产 `antd-liquid-glass-1.1.1.tgz`，宿主 `npm install /绝对路径/*.tgz` | 首选，跨仓联调 |
 | 本地路径 | 宿主 `npm install file:../ant-design/liquid-glass`，需先手动 `npm run build` | 两仓在同机同盘 |
 | 源码直引 | 走下面「方式 A / B」从 `liquid-glass/src` 引 | 能编译 TS 的打包器 |
 

@@ -1,3 +1,4 @@
+import { version as glassVersion } from '../../package.json';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   App as AntdApp,
@@ -180,7 +181,7 @@ function Start() {
           <code>antd-liquid-glass</code>
         </a> 主题。
       </p>
-      <Code code={manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0'}>
+      <Code code={manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@' + glassVersion}>
         <Segmented options={['npm', 'pnpm', 'yarn']} value={manager} onChange={setManager} />
       </Code>
       <p>
@@ -616,7 +617,7 @@ function Preview({
             >
               <path d="M3 11 16 4 29 11 16 18Z M3 16.5 16 23.5 29 16.5 M3 22 16 29 29 22" />
             </svg>{' '}
-            Liquid Glass <small>1.1.0　/　Ant Design {version}</small>
+            Liquid Glass <small>{glassVersion}　/　Ant Design {version}</small>
           </a>
           <nav>
             <a href="#quick-start">指南</a>

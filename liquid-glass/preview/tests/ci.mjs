@@ -2,10 +2,26 @@ import { preview } from 'vite';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 
-// Render both builds in one environment without modifying the checked-in images.
+// The checked-in images and the same-runner reference must share one approval.
+const reference = resolve('../../reference/liquid-glass/preview');
+for (const mode of ['light', 'dark']) {
+  const local = resolve('tests/baselines', mode);
+  const approved = resolve(reference, 'tests/baselines', mode);
+  const images = (dir) => readdirSync(dir).filter((file) => file.endsWith('.png')).sort();
+  const files = images(approved);
+  assert.equal(files.length, 75);
+  assert.deepEqual(images(local), files, `Unexpected ${mode} baseline files`);
+  for (const file of files) {
+    const same = readFileSync(resolve(local, file)).equals(readFileSync(resolve(approved, file)));
+    assert.ok(same, `Unreviewed baseline: ${mode}/${file}`);
+  }
+}
+console.log('150 checked-in PNGs match the approved revision.');
+
 const BASELINE_DIR = mkdtempSync(resolve(tmpdir(), 'lg-approved-'));
 const BASE_URL = 'http://127.0.0.1:4188/ant-design/';
 // The preview server shares this event loop. Keep it responsive during each test.
@@ -20,10 +36,10 @@ const run = async (...args) => {
     throw error;
   }
 };
-for (const approved of [true, false]) {
+async function compare(approved) {
   const server = await preview({
     configFile: false, base: '/ant-design/',
-    build: { outDir: resolve(approved ? '../../reference/liquid-glass/preview/dist' : 'dist') },
+    build: { outDir: approved ? resolve(reference, 'dist') : resolve('dist') },
     preview: { host: '127.0.0.1', port: 4188, strictPort: true },
   });
   try {
@@ -35,4 +51,11 @@ for (const approved of [true, false]) {
   } finally {
     await server.close();
   }
+}
+
+try {
+  await compare(true);
+  await compare(false);
+} finally {
+  rmSync(BASELINE_DIR, { recursive: true, force: true });
 }

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import pkg from '../../package.json' with { type: 'json' };
 import { chromium } from 'playwright-core';
+import { checkDemoCoverage } from './demo-coverage.mjs';
 
 const base = process.env.BASE_URL || 'http://localhost:4188/ant-design/';
 const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
@@ -27,7 +29,7 @@ try {
     for (const manager of ['pnpm', 'yarn', 'npm']) {
       await install.getByText(manager, { exact: true }).click();
       const command = await install.locator('pre').innerText();
-      assert.equal(command, manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0');
+      assert.equal(command, manager + (manager === 'npm' ? ' install' : ' add') + ' antd@6 @ant-design/icons@6 antd-liquid-glass@' + pkg.version);
     }
     const admin = await go('admin');
     const rows = admin.locator('.ant-table-row');
@@ -65,6 +67,12 @@ try {
     await settings.getByLabel('取消静音').waitFor();
 
     const files = await go('files');
+    const scopes = files.locator('button[aria-pressed]');
+    assert.equal(await scopes.first().getAttribute('aria-pressed'), 'true');
+    await scopes.nth(1).click();
+    assert.equal(await scopes.nth(1).getAttribute('aria-pressed'), 'true');
+    assert.equal(await scopes.first().getAttribute('aria-pressed'), 'false');
+    await scopes.first().click();
     await files.locator('.ant-card').first().click();
     await page.getByText('文件详情', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
@@ -81,6 +89,7 @@ try {
     await submit.click();
     await page.getByText('确认提交', { exact: true }).click();
     await form.getByText('待审批', { exact: true }).waitFor();
+    await checkDemoCoverage(page);
     assert.deepEqual(errors, []);
     console.log(mode, '4 scenes passed');
     await page.close();

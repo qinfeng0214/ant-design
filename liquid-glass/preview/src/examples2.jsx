@@ -343,7 +343,9 @@ export function CarouselDemo() {
         >
           拍摄排期 · {index + 1}/{slides.length}
         </span>
-        <span style={{ fontSize: 13, color: token.colorTextSecondary }}>自动播放</span>
+        <span style={{ fontSize: 13, color: token.colorTextSecondary }}>
+          {reduce ? '已按系统设置暂停自动播放' : '自动播放'}
+        </span>
         <Switch size="small" aria-label="自动播放" checked={auto && !reduce} disabled={reduce} onChange={setAuto} />
         <Button
           size="small"
@@ -456,7 +458,7 @@ export function CollapseDemo() {
 export function DescriptionsDemo() {
   const { token } = theme.useToken();
   const [layout, setLayout] = useState('horizontal');
-  const [bordered, setBordered] = useState(false);
+  const [bordered, setBordered] = useState(true);
   const panel = {
     width: '100%',
     maxWidth: 740,
@@ -1109,13 +1111,15 @@ export function TagDemo() {
           ]}
         />
       </div>
-      <span style={{ color: token.colorTextSecondary, marginInlineEnd: 8 }}>筛选</span>
-      <Tag.CheckableTagGroup
-        multiple
-        options={['原片', '精修', '待审', '已交付', '婚纱', '产品', '外景', '棚拍']}
-        value={selected}
-        onChange={setSelected}
-      />
+      <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+        <span style={{ color: token.colorTextSecondary, fontSize: 13 }}>筛选</span>
+        <Tag.CheckableTagGroup
+          multiple
+          options={['原片', '精修', '待审', '已交付', '婚纱', '产品', '外景', '棚拍']}
+          value={selected}
+          onChange={setSelected}
+        />
+      </div>
       <div
         style={{
           display: 'flex',

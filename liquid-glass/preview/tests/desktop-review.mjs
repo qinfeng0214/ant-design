@@ -97,7 +97,17 @@ try {
     await breadcrumb.getByRole('button', { name: '素材库', exact: true }).press('Enter');
     await breadcrumb.getByText('2025 冬', { exact: true }).waitFor();
     const steps = await go('steps');
-    assert.equal(await steps.locator('.ant-steps').count(), 1);
+    assert.equal(await steps.locator('.ant-steps').count(), 2);
+    const navigation = steps.locator('.ant-steps-navigation');
+    const dots = steps.locator('.ant-steps-dot');
+    for (const group of [navigation, dots]) {
+      assert.equal(await group.count(), 1);
+      assert.equal(await group.locator('.ant-steps-item').count(), 4);
+    }
+    const currentStep = steps.locator('.ant-steps-item-process .ant-steps-item-title');
+    assert.deepEqual(await currentStep.allTextContents(), ['审核', '审核']);
+    await navigation.getByText('发货', { exact: true }).click();
+    assert.deepEqual(await currentStep.allTextContents(), ['发货', '发货']);
     const picker = await go('color-picker');
     await picker.locator('.ant-color-picker-trigger').first().click();
     const hue = page.locator('.ant-color-picker-slider [aria-valuemax="359"]').first();

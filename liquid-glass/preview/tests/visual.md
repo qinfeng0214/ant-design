@@ -13,7 +13,7 @@
 ## 依赖
 
 ```bash
-npm i -D playwright-core pngjs pixelmatch
+npm ci
 ```
 
 - 使用本机已安装的 **Chrome 或 Edge**，不需要 `npx playwright install`，也不需要 `@playwright/test`；
@@ -33,7 +33,7 @@ node tests/visual.mjs
 node tests/visual.mjs --update
 ```
 
-两种模式互斥：检查模式不会改基准，更新模式不做比对。首次使用或有意变更视觉后先跑 `--update`，再审阅基准图变化。
+两种模式互斥：检查模式不会改基准，更新模式不做比对。有意变更外观时，使用独立目录生成候选图，审阅后再更新仓库基准。
 
 ## 环境变量
 
@@ -84,9 +84,14 @@ tests/
 
 ## 基准维护
 
-仓库保存 Windows 桌面的 150 张基准。先检查差异，再按需用 `npm run visual:update` 刷新，经人工核对后提交。仅 `tests/diffs/` 用作临时报告。
+仓库的 150 张 PNG 和 GitHub Actions 固定的参照提交共同标识一版设计。日常回归不改图。外观调整按以下顺序处理。
 
-GitHub Actions 使用固定的已审查提交作为参照，在同一个 runner 上分别渲染参照版本和候选版本。这样两次截图使用相同的系统字体与 Chrome。工作流不会改写仓库图片。接受新的设计时，在评审通过后同步更新工作流中的参照提交。
+1. 先在 Windows 的 Chrome 上运行本地回归。记录外观、尺寸、像素与交互差异。设置 `BASELINE_DIR` 到独立目录，用 `npm run visual:update` 生成候选图，再次采图检验重复性。
+2. 完成人工审查并获得设计确认后，把审定截图与对应源码、锁文件一起提交。清除 `BASELINE_DIR`，运行 `npm run test:visual`，要求亮暗各 75 张通过。
+3. 在下一次提交中将[工作流](../../../.github/workflows/liquid-glass-visual.yml)的第二个 checkout 固定到上一步提交的完整 SHA。两次提交一并推送，避免参照指向旧设计。
+4. CI 先逐字节核对本地与参照提交的 150 张 PNG，再在同一台 Windows 运行器中分别渲染已审查构建和当前构建，执行场景测试与截图对照。临时参照图用后删除，差异报告由 Actions 保存。
+
+对照使用相同系统字体和浏览器，pixelmatch 阈值为 0.1，允许差异比例为 0。静态截图通过不改变[四端评级](../../DESKTOP-REPORT.md)。
 
 ## 已知限制
 

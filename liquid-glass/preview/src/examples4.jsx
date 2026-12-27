@@ -521,15 +521,24 @@ export function ProgressDemo() {
           {percent >= 100 ? '已完成' : status === 'exception' ? '已中断' : running ? '导出中' : '已暂停'}
         </Tag>
       </Flex>
-      <Progress
-        style={{ marginTop: 16 }}
-        percent={percent}
-        status={progressStatus}
-        size={{ height: 6 }}
-      />
-      <div style={{ margin: '6px 0 16px', fontVariantNumeric: 'tabular-nums' }}>
-        <Text role="status" type="secondary">已导出 {Math.floor(48 * percent / 100)} / 48 张</Text>
-      </div>
+      <Flex align="center" wrap gap={20} style={{ marginBlock: 18 }}>
+        <Progress type="circle" size={88} percent={percent} status={progressStatus} />
+        <Flex vertical gap={8} style={{ flex: '1 1 200px', minWidth: 0 }}>
+          <Text role="status" type="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            已导出 {Math.floor(48 * percent / 100)} / 48 张
+          </Text>
+          <Progress percent={percent} status={progressStatus} size={{ height: 6 }} showInfo={false} />
+          <Progress
+            percent={percent}
+            status={progressStatus}
+            steps={10}
+            style={{ width: '100%' }}
+            styles={{ body: { width: '100%', gap: 4 }, track: { flex: 1, borderRadius: 2 } }}
+            strokeLinecap="butt"
+            showInfo={false}
+          />
+        </Flex>
+      </Flex>
       <Space wrap>
         <Button
           type="primary"

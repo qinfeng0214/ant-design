@@ -4,14 +4,11 @@
 主题层位于 `liquid-glass/` 目录，Splitter 的反拖修复另见下文。
 通过设计令牌加材质样式层实现，可与上游持续同步。
 
-- 包名：`antd-liquid-glass@1.1.0`
+- 包名：`antd-liquid-glass@1.1.1`
 - 预览站：https://qinfeng0214.github.io/ant-design/
 - Agent skill（智能体技能包）：仓库内 `skills/antd-liquid-glass/SKILL.md`
 - 许可：MIT，保留上游 Ant Design 的版权与许可声明
 - 声明：这是 Web 层风格参考，不调用任何系统材质 API，不是 Apple 或 Ant Design 官方实现，与两家公司无关
-
-
-
 
 ## Splitter 快速反拖兼容补丁
 
@@ -19,7 +16,7 @@
 
 主题包仍将 antd 作为 peer。项目使用本版主题包且本地直接安装了 antd 6.7.4 或 6.7.5 时，可在项目根目录运行 `node node_modules/antd-liquid-glass/scripts/patch-splitter.mjs`，或把这条命令纳入本项目的安装流程。请先保留已有的本地改动。脚本仅接受已核对的版本和文件内容，不会自动调整外部项目的依赖。升级 antd 前需确认上游是否已修复并重新验证快速反拖与双击。
 
-## 1.1.0 新增组件
+## 桌面交互组件
 
 从 `antd-liquid-glass` 导入 `LiquidGlassTour` 和 `LiquidGlassRate`。导览由宿主管理 `open` 和 `onClose`，评分支持 `allowHalf`。这两个组件需要在使用处显式引入。
 
@@ -49,19 +46,19 @@
 
 ## 安装
 
-### 安装 1.1.0
+### 安装 1.1.1
 
 包已发布到 npm：[antd-liquid-glass](https://www.npmjs.com/package/antd-liquid-glass)。在宿主项目根目录按所用包管理器安装：
 
 ```bash
 # npm
-npm install antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0
+npm install antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.1
 
 # pnpm
-pnpm add antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0
+pnpm add antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.1
 
 # yarn
-yarn add antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.0
+yarn add antd@6 @ant-design/icons@6 antd-liquid-glass@1.1.1
 ```
 
 - `antd@6` 满足主题层 `peerDependencies` 要求的 `antd ^6.0.0`；宿主项目提供相同版本的 `react` 和 `react-dom`，支持 18 和 19。
@@ -231,16 +228,19 @@ npm run dev -- --port 4188     # optic 等测试脚本默认连 4188
 - `preview` 的 `vite.config.js` 用 alias 把 react / react-dom / antd 钉到 `preview/node_modules` 并 `dedupe`，
   少了这步会出现两份 React/antd。
 - 桌面测量表在线版：https://qinfeng0214.github.io/ant-design/desktop-71.html
-- 桌面示例页（1.0.0 新增）：`#admin`、`#settings`、`#files`、`#workflow`。
+- 桌面示例页：`#admin`、`#settings`、`#files`、`#workflow`。
   这四页覆盖后台管理、设置、文件与流程编排四类真实桌面布局，路由已在 `preview/src/App.jsx` 注册。
   四个场景的测试范围与限制见仓库 `liquid-glass/DESKTOP-REPORT.md`。
 
 ## 测试与验收
 
+1.1.1 采用审定后的 150 张亮暗截图。四端评级为 61 个 S、9 个 A、1 个动效暂缓。完整判定与保留项见[桌面验收记录](https://github.com/qinfeng0214/ant-design/blob/feat/liquid-glass-ios27/liquid-glass/DESKTOP-REPORT.md)。
+
 在 `liquid-glass/preview` 执行 `npm ci` 并启动预览站，另开终端在同一目录运行测试。浏览器默认使用本机 Chrome。
 
 ```powershell
 node tests/scenarios.mjs
+node tests/desktop-review.mjs
 node tests/optics.mjs
 npm run test:visual
 npm run test:perf
@@ -259,7 +259,7 @@ npm run test:perf
 
 - 可选环境变量：`BASE_URL`（默认 `http://localhost:4188/ant-design/`）、`CHROME_PATH`（缺省自动探测）。
 - 任一断言失败退出码为 1；跑不过先查预览站是否起在 4188。
-- 验收结论按 Chrome / WebView2 分开写：WebView2 运行时版本独立，Chrome 通过不代表它通过。
+- 分别记录 Chrome、Edge、Electron 和 Tauri / WebView2 的验收结论。
   详细验收清单与禁止事项见 `skills/antd-liquid-glass/SKILL.md`。
 
 ## 已知限制
@@ -269,7 +269,6 @@ npm run test:perf
 - 大面积玻璃与折射会增加浏览器合成开销；低端设备建议开启降低透明度。
 - 浏览器不支持 `backdrop-filter` 时走接近实色的兜底，不要删。
 - 浮层默认挂 body，变量在 `html` 上照常生效；挂进 Shadow DOM 时变量可继承，但 `glass.css` 选择器不穿透边界。
-
 
 ## 故障排查
 

@@ -167,9 +167,9 @@ export default function Files() {
           <aside style={{ display: 'flex', flexDirection: 'column', width: 150, flex: 'none', padding: '10px 8px', borderRight: `1px solid ${token.colorBorderSecondary}`, background: withAlpha(token.colorBgContainer, 0.16) }}>
             <div style={{ padding: '2px 8px 8px', fontSize: 10.5, letterSpacing: 0.6, color: token.colorTextTertiary }}>位置</div>
             {NAV.map(([key, label, Icon]) => (
-              <button key={key} type="button" onClick={() => setScope(key)} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', marginBottom: 2, padding: '7px 9px', border: 0, borderRadius: 8, background: scope === key ? withAlpha(token.colorPrimary, 0.12) : 'transparent', color: scope === key ? token.colorPrimary : token.colorTextSecondary, fontSize: 12.5, textAlign: 'left', cursor: 'pointer' }}>
+              <button key={key} type="button" aria-pressed={scope === key} onClick={() => setScope(key)} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', marginBottom: 2, padding: '7px 9px', border: 0, borderRadius: 8, background: scope === key ? 'var(--lg-selection)' : 'transparent', color: scope === key ? 'var(--lg-selection-text)' : token.colorTextSecondary, fontSize: 12.5, textAlign: 'left', cursor: 'pointer' }}>
                 <Icon style={{ fontSize: 13 }} />{label}
-                <span style={{ marginLeft: 'auto', fontSize: 11, color: scope === key ? token.colorPrimary : token.colorTextTertiary }}>{navCount(key)}</span>
+                <span style={{ marginLeft: 'auto', fontSize: 11, color: scope === key ? 'var(--lg-selection-text)' : token.colorTextTertiary }}>{navCount(key)}</span>
               </button>
             ))}
             <div style={{ marginTop: 'auto', padding: '10px 9px 2px', fontSize: 10.5, lineHeight: 1.6, color: token.colorTextTertiary }}>云盘 3.2 GB / 10 GB<br />示例数据 · 仅本地</div>
